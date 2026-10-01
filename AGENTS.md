@@ -1,0 +1,116 @@
+# Projektkontext: Photo Album – Software Engineering II.1
+
+## Bei Arbeitsbeginn und nach Kontextkomprimierung
+
+- Diese Datei und anschließend `REQUIREMENTS.md` vollständig lesen. Weitere Artefakte nur dann als vorhanden behandeln, wenn sie tatsächlich im Ordner liegen.
+- Diese Datei ist das dauerhafte Projektgedächtnis. Bei Änderungen den aktuellen Stand, Entscheidungen, Quellen und offenen Punkte nachführen. Sie ersetzt bei Detailfragen nicht die Originalfolien.
+- Auf Deutsch antworten. Antworten kurz, direkt und sachlich halten, sofern der Nutzer nichts anderes verlangt. Kein Lob, keine Beschwichtigung, kein Füllmaterial. Schwache Argumente konkret benennen und begründen. Strategie vor Höflichkeitsfloskeln.
+- Nutzerentscheidungen, belegte Kursvorgaben, Lehrbeispiele und eigene Annahmen ausdrücklich auseinanderhalten. Fehlende Auftraggeberantworten niemals erfinden. Für den Projektumfang ist die Projektbeschreibung v3-2 maßgeblich; Folien ergänzen die Methodik. Widersprüche benennen, nicht verdeckt entscheiden.
+
+## Stand am 01.10.2026
+
+- Alle drei Vorlesungs-PDFs (149 Seiten) und die nachgereichte Projektbeschreibung v3-2 (7 Seiten) wurden vollständig gelesen und visuell gesichtet: insgesamt 156 PDF-Seiten.
+- `REQUIREMENTS.md` bearbeitet die **Übung auf der gedruckten Folie 9 aus Block 2** (Stakeholder/Systemgrenze) sowie **Seite 13 „Use-Case-Analyse und Ableitung von Anforderungen“**. Es ist noch nicht die vollständige Requirements-v1 des gesamten Blocks.
+- In Block 2 sind Folien 8 und 9 vertauscht: **PDF-Seite 8 = gedruckte Folie 9 (Stakeholder-Matrix); PDF-Seite 9 = gedruckte Folie 8 (Kontextdiagramm)**. Auch später weichen PDF-Seiten und aufgedruckte Nummern ab. Quellen deshalb bevorzugt mit PDF-Seite nennen.
+- Der Ordner enthält vier PDFs, `AGENTS.md`, `REQUIREMENTS.md` und das Use-Case-Diagramm als SVG/PNG unter `docs/design/`. Bei Erstellung gab es hier kein `.git`, keinen Anwendungscode, kein Build und keine Tests. Kein Commit, Review oder Auftraggebergespräch wurde durchgeführt.
+- Moodle-Vorlagen, Teamprotokolle und veröffentlichte Antworten aus den Auftraggeber-Sprechstunden liegen nicht vor. Die Projektbeschreibung liegt inzwischen vor und ist eingearbeitet.
+- `REQUIREMENTS.md` v0.5 enthält die Analyse des Ausgangsdiagramms, acht Pflicht-Use-Cases, ein ausgearbeitetes SVG-/PNG-Diagramm mit derselben Mermaid-Textdefinition, UC-05 „Foto hinzufügen“ mit sechs Standardschritten, zwei ausführlichen Alternativen und vier ergänzenden Fehler-/Abbruchfällen sowie FA-01 bis FA-03. Bestätigte Vorgaben, Entwurfsannahmen und offene Fachentscheidungen bleiben getrennt.
+- Diagrammdateien: `docs/design/use-case-photo-album.svg` (bearbeitbare Vektorgrafik), `docs/design/use-case-photo-album.png` (3680 × 2900 Pixel). Vom Nutzer ausdrücklich gewünschter Stil: **monochrom wie das Diagramm auf Folie 12, ohne rote Akzente**. Menschlicher Akteur als Strichfigur, technische Akteure mit «actor», echte Ellipsen, Rechteck-Systemgrenze. OPT-01 erweitert UC-08 per «extend»; keine künstlich eingeführten Include-Beziehungen. Grafiken bei Modelländerungen mit REQUIREMENTS.md synchron halten.
+- Separat lesbare Use-Case-Beschreibung: `docs/use-cases/UC-05-foto-hinzufuegen.md`. Maßgeblich bleibt der UC-05-Abschnitt in REQUIREMENTS.md; beide Fassungen synchron halten. A3 = ungültige Bilddatei, A4 = Album voll, A5 = Speicherfehler, A6 = Nutzerabbruch. Existenz eines Albums ist eine Vorbedingung, keine Include-/Extend-Beziehung zu „Album erstellen“.
+- Aktuelle IDs: UC-01 Album erstellen, UC-02 Album anzeigen, UC-03 Album umbenennen, UC-04 Album löschen, UC-05 Foto hinzufügen, UC-06 Foto anzeigen, UC-07 Foto entfernen, UC-08 Foto beschreiben; OPT-01 optionale KI-Beschreibung. Nur UC-05 ist bisher ausführlich beschrieben.
+- FA-01 = neues Foto nach erfolgreichem Hinzufügen anzeigen (UC-05/S6); FA-02 = Duplikat ablehnen, Grund anzeigen, Album unverändert lassen (UC-05/A1); FA-03 = Hinzufügen auf bestehendes geöffnetes Album beschränken (UC-05/V1, Annahme A-03). A2 ist der Alternativablauf „Datei nicht lesbar“. Nicht mit Annahme A-02 verwechseln.
+- A-03 übernimmt das geöffnete Zielalbum aus dem Folienbeispiel; noch keine bestätigte Sprechstundenentscheidung. A-04 ordnet die optionale KI-Erweiterung „Foto beschreiben“ zu. Identitätsdefinition, erlaubte Formate und Kapazität bleiben offen (O-01). Nächster Gesamtstand braucht weitere FA, 3–5 NFA, zweiten Use Case und Akzeptanzkriterien.
+- Die Akteurfrage auf Seite 13 ist nicht eindeutig: Das unverdeckte Diagramm (PDF-S. 14) klassifiziert nicht primär/sekundär. Nach der festgelegten Systemgrenze sind Dateisystem und optionaler KI-Dienst zulässige externe unterstützende Akteure; die eigene Speicheranbindung ist intern. Keinen pauschalen UML-Fehler erfinden. „Eingaben validieren“ wurde als interner Prüfschritt aus der fachlichen Zielübersicht entfernt.
+
+## Quellen und Orientierung
+
+| Datei | Umfang | Inhalt und wichtige Fundstellen (PDF-Seiten) |
+| --- | --- | --- |
+| `Block1-Vorgehsmodelle.pdf` | 48 Seiten | Kursfahrplan S. 2; Photo-Management-Challenge S. 8–11; Wasserfall, iterativ/inkrementell, Prototyping S. 13–24; Agiles Manifest, Scrum, Kanban, Skalierung S. 25–40; Vergleich und KI-Diskussion S. 41–47. |
+| `Block_2_Requirements_Engineering.pdf` | 56 Seiten | Stakeholder/Systemgrenze S. 7–9; Use Cases und Ableitung S. 11–21; SOPHIST S. 23–33; Akzeptanzkriterien, Clinic, Review S. 35–42; KI/Agenten/Skills/MCP S. 44–52; Auftraggeber und Abgabe S. 53–55. |
+| `Block_3_Entwurf_und_Entwurfsmuster.pdf` | 45 Seiten | Schichten und Entwurfsprinzipien S. 7–15; Nomen-Analyse/CRC/Klassen S. 17–21; Sequenzen S. 23–25; Patterns S. 27–35; KI-Architektur S. 37–39; ADR, Review und Abgabe S. 40–44. |
+| `SE_II_1_Projektbeschreibung_Photo_Album_v3-2.pdf` | 7 Seiten | Verbindlicher Projektauftrag: Organisation/Meilensteine §§ 3–4, Pflichtfunktionen § 5.1, Geschäftsregeln § 5.2, Technik § 6, RE § 7, Architektur § 8, Git/CI § 9, Tests § 10, CR/Refactoring §§ 11–12, KI § 13, Risiken/Abgabe/Bewertung §§ 14–18. |
+
+Kurs: DHBW Heilbronn, Software Engineering II.1, WS 2026/27, Dr. rer. nat. Ana Nicolaescu. Durchgängiges Gruppenprojekt **Photo Album**: Fotoalben erstellen und verwalten, Zielgruppe Jugendliche und junge Erwachsene. Jeder Block liefert prüfbare Artefakte ins Repository.
+
+**Auftraggeberin ist die Dozentin** (§ 4), in der Rolle des beauftragenden Unternehmens. Ihre Antworten gelten für alle Teams und werden in Moodle veröffentlicht. „Das entscheiden Sie“ erlaubt eine dokumentierte Teamannahme. Zusatzfeatures bringen keine bessere Bewertung; nachvollziehbare Qualität und kontrollierte Änderungen zählen. Die Folien verweisen auf eine ältere Gliederung: Pflichtfunktionen/Geschäftsregeln stehen in v3-2 in **5.1/5.2**, nicht 4.1/4.2.
+
+## Systemumfang und offene Fachentscheidungen
+
+- Zum System gehören Albumverwaltung, Fotoverwaltung, Geschäftsregeln und Oberfläche. Menschen, Dateisystem/Speicherdienst und externe Dienste liegen außerhalb der fachlichen Systemgrenze. Der eigene Code zur Speicheranbindung gehört trotzdem zur Anwendung.
+- Druck- und Bezahldienste sind laut Block 2, PDF-S. 9 außerhalb des Auftrags. Die DM-Integration aus Block 1 ist ein Beispiel der Erhebungsübung, keine bestätigte Pflichtfunktion.
+- Pflichtfunktionen (§ 5.1): Album erstellen/anzeigen/umbenennen/löschen; Fotos hinzufügen/anzeigen/entfernen; Titel bzw. Beschreibung vergeben; ungültige Eingaben und definierte Fehler mit fachlicher Meldung und unverändertem Zustand behandeln.
+- KI-Umsetzung ist optional; KI-Komponentenentwurf und Eval-Set sind Pflicht (§§ 8/10). Authentifizierung, Cloud, Container, Microservices, externe APIs, Chat, Bezahlung und Datenbanken sind nicht verpflichtend (§ 6). Zusätzliche Technologien brauchen eine fachliche Begründung im ADR und CI ohne manuelle Installation.
+- Technik (§ 6): **Java 21**, Maven oder Gradle **mit Wrapper**, Dependency Management, **JUnit 5**, CI mit Build/Tests je PR, Git mit geschütztem `main`, PRs und Reviews, lokale Datenhaltung im Dateisystem mit dokumentiertem Format. UI: JavaFX, Swing oder Konsole. Build-Werkzeug, UI-Technik und Dateiformat sind noch nicht gewählt. Paketstruktur laut Block 3: `domain`, `application`, `infrastructure`, `ui`.
+- § 5.2 bestätigt: Albumname nicht leer und mit definierter Länge, begrenzte Fotoanzahl je Album, begrenzte Titel-/Beschreibungslänge, keine identischen Fotos mehrfach im selben Album. **Konkrete Werte, Identitätsdefinition und Dateitypen sind ausdrücklich beim Auftraggeber zu erfragen.**
+- Block 2, PDF-S. 39 nennt als Sprechstundenregeln 100 Fotos und 100 Zeichen für Fototitel; Block 3, PDF-S. 7/12 nennt Albumnamen von 1–50 Zeichen und zeigt einen Inhalts-Hash. Diese sind vorhandene Quellenhinweise, aber mangels Moodle-/Teamprotokoll noch nicht als bestätigte Auftraggeberentscheidungen für das Team dokumentiert. Nicht ungeprüft festschreiben; Name, Titel und Beschreibung getrennt behandeln.
+- JPEG/PNG, 20 MB, 2 Sekunden, Löschung innerhalb 24 Stunden und KI-Timeout 5 Sekunden erscheinen als Beispiele. Nicht ohne bestätigte Übernahme als Projektvorgaben ausgeben. Leerzeichenbehandlung und Zeichenbegriff ebenfalls präzisieren.
+- Löschsemantik klären: Block 2, PDF-S. 30/32 beschreibt physische Aufbewahrung bis zum Entfernen aus dem letzten Album. Block 3, PDF-S. 25 nennt Albumlöschung mit Bestätigung und Mitlöschen enthaltener Fotos. Mehrfachzuordnung, Originaldateien, Anwendungskopien und Löschfehler müssen widerspruchsfrei geregelt werden.
+- Folienbeispiele nicht blind kopieren: Block 3, PDF-S. 17 nennt `1..100`, das Klassendiagramm auf S. 20 `0..100`. Leere Alben erfordern die Untergrenze 0. Beispielcode auf S. 12 setzt den Namen `final`, während spätere Entwürfe Umbenennen vorsehen.
+
+## Arbeitsweise aus Block 1
+
+- Inkrementell = Funktionsumfang schrittweise erweitern; iterativ = vorhandene Lösung durch Feedback verbessern.
+- Prototypen dienen Anforderungsklärung, Machbarkeit und frühem Feedback. Wegwerfprototyp und evolutionären Prototyp unterscheiden.
+- Scrum arbeitet in Sprints; Product Owner verantwortet Produktwert und Product Backlog. Unfertige Einträge zählen nicht zum fertigen Inkrement und gehen zurück ins Product Backlog.
+- Kanban visualisiert den Arbeitsfluss, begrenzt parallele Arbeit und verbessert den Flow kontinuierlich. Vorgehensmodell passend zum Projekt wählen und begründen; keines ist hier bereits als Teamentscheidung festgelegt.
+
+## Regeln für Requirements
+
+- Funktionale Anforderungen (FA) aus Use-Case-Vorbedingungen, Systemschritten, Alternativen und Nachbedingungen ableiten. Keine Features zum Auffüllen einer Quote erfinden.
+- FA beschreiben beobachtbares Systemverhalten; nichtfunktionale Anforderungen (NFA) enthalten Qualitätsmerkmal, Messgröße und Messbedingung.
+- Satzschablonen: „Das System muss …“, „Wenn …, muss das System …“, „Das System muss der Nutzerin die Möglichkeit bieten, …“ oder „Das System muss fähig sein, … von/an … zu …“.
+- `muss` = verbindliche Abnahme; `sollte` = begründbar abweichbarer Wunsch; `wird` = zukünftige Absicht. Ein Entwurf mit „muss“ ist erst nach fachlicher Bestätigung eine beschlossene Projektanforderung.
+- SOPHIST: aktiv formulieren, Verben statt Substantivierungen, Universalwörter prüfen, Vergleiche vervollständigen, unklare Adjektive messbar machen, Bedingungen und Mengen nennen.
+- Stabile IDs verwenden: `SH-xx` für Stakeholderbedarfe, `UC-xx` für Use Cases, `FA-xx` für funktionale Anforderungen; später `NFA-xx`, `AK-xx.n`, `TC-xx.n`. Vorhandene IDs nicht mit den Beispielnummern aus den Folien überschreiben. Bedarf → Use Case → Anforderung → Akzeptanzkriterium → Test nachvollziehbar verknüpfen.
+- Given/When/Then: Ausgangszustand, eine auslösende Aktion, beobachtbares Ergebnis. Normal-, Fehler- und relevante Grenzfälle berücksichtigen. Für die Geschäftsregelübung mindestens drei Kriterien je gewählter Regel.
+- Validierung prüft fachliche Richtigkeit und Nutzen; Verifikation prüft die Übereinstimmung mit der Spezifikation.
+
+## Zielartefakte und spätere Abgaben
+
+| Block | Erwartetes Ergebnis |
+| --- | --- |
+| 1 | Team, Repository, `README.md`, begründetes Vorgehen und erste Anforderungserhebung/Prototypen; Tag `block-1`. |
+| 2 | `REQUIREMENTS.md` v1: Stakeholder + Kontextdiagramm, 6–10 FA, 3–5 messbare NFA, zwei vollständig beschriebene Use Cases einschließlich Alternativen, Akzeptanzkriterien für alle Muss-Anforderungen, Auftraggeberentscheidungen und offene Fragen. |
+| 2 ergänzend | UI-Prototyp für beide Use Cases unter `docs/`; Peer-Review-Issue und Einarbeitung; `AI_USAGE.md` mit Aufgabe, Werkzeug, Ergebnis, Bewertung und Entscheidung. „Grill me“-Durchlauf mit mindestens einem begründet verworfenen Vorschlag. User Stories im `Issues.md`-Backlog. |
+| 3 | `ARCHITECTURE.md` mit Komponenten, Verantwortlichkeiten, Schnittstellen und Begründungen; CRC-Material und Klassen-/Sequenzdiagramme unter `docs/design/`; Sequenz „Foto hinzufügen“ mit Duplikat-Fehlerpfad; mindestens ein ADR unter `docs/adr/`. |
+| 3 ergänzend | Review einarbeiten, Tag `block-3`; Projektgerüst und grüner Build; Teamzugriff auf GitHub und PR-Pflicht für `main`; zweiter KI-Nutzungsfall zum Klassendiagramm-Review mit begründet übernommenem und verworfenem Vorschlag. |
+| 4 | Pflichtfunktionalität, Build, PRs/Reviews/CI, `AGENTS.md`, versionierte Prompts/Skills/Modellkonfiguration; `CHANGELOG.md`, Release `v0.1.0`, Tag `block-4`. |
+| 5 | `TESTING.md`, mindestens 10 Unit- und 2 Integrationstests, Blackbox-Ableitung, Usability-Protokoll, Security-/Performancetests und KI-Eval-Set; Tag `block-5`. |
+| 6 | JaCoCo-Coverage je Schicht interpretieren; vor CR-Umsetzung `CHANGE_REQUEST.md` mit Impact Analysis und anschließendem Rückblick; verhaltensneutrales Refactoring in `docs/REFACTORING.md`; Regressionstests; Release `v1.1.0`, Tag `block-6`. |
+| 7 | `RISK_ANALYSIS.md`, begründete Release-Entscheidung und Abschlusspräsentation als PDF in `docs/presentation/`; verbindlicher Tag `final`. |
+
+Zwischenstände per `block-1` bis `block-6`, vorgeschlagen jeweils am Vorabend des Folgeblocks. **Finale Abgabe spätestens 23. November 2026** (`final`; Jahreszahl aus WS 2026/27). Weitere Pflicht-Tags: `v0.1.0`, `v1.0.0` für Pflichtfunktionalität, `v1.1.0` nach CR. Der jeweilige Tag wird bewertet; Verbesserungen bis `final` zählen für die Endbewertung. Lehrübungen mit Peer-Teams oder Auftraggebern nicht als erledigt dokumentieren.
+
+## Git-, Test- und Abschlussregeln aus dem Projektauftrag
+
+- Jede Änderung im späteren Projekt-Repository: Issue → Branch → PR → Review → CI → Merge. Mindestens ein dokumentiertes Code Review je Person; substanzielle Teambeiträge in der Git-Historie. Konventionelle Commits mit Anforderungs-/Issue-ID; keine bloßen „fix“-/„WIP“-Commits auf `main`. Agenten-PRs erhalten `ai-assisted` und denselben Reviewprozess.
+- Unit-Tests müssen fachliche Normal-, Fehler- und Grenzfälle prüfen; Fehlerfälle auch auf unveränderten Zustand testen. Integrationstests nutzen echte Infrastruktur und beantworten eine fachliche Frage. Akzeptanzkriterium → Blackbox-Verfahren → Testmethode verknüpfen.
+- Blackbox-Vorgabe ist innerhalb der Quelle uneinheitlich: Meilensteintabelle § 3 fordert zwei Verfahren; § 10 mindestens eines, empfohlen zwei. **Zwei einplanen**, damit beide Stellen erfüllt sind. Weitere Nachweise: JaCoCo je Schicht, Usability-Protokoll, Dateieingabe-Sicherheit, Performance-Messung zu einer NFA, Regressionstests, Eval-Set auch bei nur entworfener KI.
+- Change Request wird erst in Block 6 bekannt gegeben. Zuerst betroffene FA/AK, Modell/Architektur/ADRs, Regression/neue Tests, Risiken, Aufwand und Reihenfolge analysieren; danach umsetzen und Schätzung mit tatsächlichem Aufwand vergleichen. Inhalt nicht vorweg erfinden.
+- Refactoring: Ausgangssituation mit Klasse/Metrik/Smell belegen; Problem, Schritte mit jeweils grünen Tests, Ergebnis und Absicherung dokumentieren. Verhaltensneutrale Commits von fachlichen Änderungen trennen. Verbindlicher Pfad nach §§ 12/15: `docs/REFACTORING.md`.
+- `RISK_ANALYSIS.md`: mindestens drei Risiken (darunter Produkt- und Projektrisiko), Wahrscheinlichkeit/Auswirkung/Begründung, Maßnahmen mit Verantwortlichen, 4–6 belegte Quality Gates, Rollout/Migration/Rollback, KI-Governance, Entscheidung ja/nein/unter Bedingungen.
+- Vollständige Abgabe (§ 15): `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `TESTING.md`, `CHANGE_REQUEST.md`, `docs/REFACTORING.md`, `AI_USAGE.md`, `RISK_ANALYSIS.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/adr/`, `docs/design/`, `docs/presentation/`, Code/Tests, Build-Wrapper, CI und Pflicht-Tags.
+- Bewertung: Projekt 50 %, Präsentation/Diskussion 30 %, aktive Teilnahme 20 %. Projektpunkte: RE 15, Architektur 20, Implementierung 20, Tests 25, Prozess/Git/CI 10, Weiterentwicklung/Reflexion/KI 10. Präsentation: 10 Minuten + 5 Minuten Diskussion, maximal 8 Folien, Demo maximal 90 Sekunden; alle tragen substanziell bei und erklären das Gesamtprojekt.
+- Teamgröße ist uneinheitlich genannt: Übersicht/Präsentation vier Personen, § 3 drei bis vier. Tatsächliche Zuteilung nicht erfinden.
+
+## Entwurfsregeln aus Block 3
+
+- Schichten: UI nimmt Eingaben an; Anwendung koordiniert Use Cases und definiert Ports; Domäne schützt Geschäftsregeln; Infrastruktur implementiert Speicher-/Hashing-/KI-Anbindungen.
+- Abhängigkeiten nach innen: UI → Anwendung → Domäne; Infrastruktur implementiert Anwendungsports. Die Domäne kennt weder UI noch Dateisystem noch KI.
+- Geschäftsregeln an genau einer fachlich zuständigen Stelle halten. `Album` prüft Kapazität und Duplikate; UI und Repository dürfen diese Verantwortung nicht übernehmen.
+- Sammlungen kapseln; keine veränderbare interne Fotoliste herausgeben. Fachliche Fehler durch den Use Case in UI-Ergebnisse übersetzen. Speicherfehler dürfen keine erfolgreichen Teilzustände hinterlassen.
+- Abhängigkeiten über Konstruktoren austauschbar machen, damit Tests mit InMemory-Repositories/Fakes ohne echte Dateien oder externe Dienste möglich sind.
+- Nomen-Analyse → CRC-Karten → Klassendiagramm → Sequenzdiagramm. Jede Sequenznachricht muss zu einer Operation und Verantwortlichkeit passen; Multiplizitäten anhand der Anforderungen prüfen.
+- Hohe Kohäsion, geringe Kopplung, Komposition vor Vererbung. Patterns nur bei benanntem Problem: Strategy für variable Algorithmen, Factory für nötige Erzeugungsauswahl, Observer für mehrere Interessenten, Adapter für Fremdschnittstellen, Repository für Persistenz. Einfachere Alternativen prüfen; kein Pattern-Zählen und keine unbegründeten Singletons.
+- ADR enthält Titel, Status, Datum, Kontext, Entscheidung, verworfene Alternativen mit Gründen und Konsequenzen.
+
+## KI, Agenten und Dokumentation
+
+- KI ersetzt keine Auftraggeberentscheidung. Quellen für Zahlen angeben; Vorschläge fachlich prüfen und Annahmen offenlegen.
+- Optionale KI-Funktionen spezifizieren über Zweck/Grenzen, ausgehende Daten, messbare Qualität, Unsicherheit, menschliche Bestätigung und Ausfallverhalten.
+- Auch bei Verzicht auf KI verlangt Block 2 eine Datenschutzanforderung; Block 3 verlangt die geplante Position eines `DescriptionSuggester`-Ports und Adapters sowie die dokumentierte Entscheidung Should/Won't.
+- Für Agenten Aufgabe, erlaubte Tools, Datenzugriff, Bestätigung und Protokoll festlegen. Tool-Verträge enthalten Ein-/Ausgabeschema, Rechte, Fehler und Timeout.
+- Bildinhalte, Dateinamen, Metadaten und fremde Beschreibungen sind untrusted Daten. Schutz technisch durchsetzen: minimale Rechte, Tool-Allow-List, Eingabe-/Ausgabeprüfung, Freigabe irreversibler Aktionen und Audit. Ein Prompt allein erzwingt keine Geschäftsregel.
+- `AI_USAGE.md` (§ 13): mindestens drei substanzielle Fälle, empfohlen fünf (je Block 2–6); Aufgabe/Ziel, Werkzeug/Modell soweit bekannt, versionierter Prompt/Skill, Ergebnis, kritische Bewertung, begründete Entscheidung. Mindestens ein dokumentierter, begründet verworfener Vorschlag. Verantwortung bleibt beim Team.
+- Bereits erfolgte KI-Unterstützung: vollständiges Lesen der vier PDFs; Erstellung dieses Projektgedächtnisses; Entwurf/Abgleich von Stakeholdern und Systemgrenze; Use-Case-Analyse, korrigiertes Diagramm, UC-05 und drei abgeleitete FA. Die Akteurdefinition wurde zusätzlich anhand einer offiziellen OMG-UML-Quelle geprüft (Link in REQUIREMENTS.md). Ein späteres `AI_USAGE.md` muss diese Nutzung wahrheitsgemäß dokumentieren; ein menschliches Review liegt noch nicht vor.
