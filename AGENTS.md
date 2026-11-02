@@ -8,6 +8,8 @@
 - Aktuelle Abgabe laut Teamklärung: 07.12.2026; der unten genannte ältere Termin 23.11. ist überholt. Keine vorhandene Implementierung oder ausgeführte Tests aus dieser Dokumentationsübernahme ableiten.
 
 
+- Umsetzungsplan: `docs/UMSETZUNGSPLAN.md` mit vorgeschlagener Aufteilung auf alle fünf Mitglieder, Abhängigkeiten, Reviews und Zielterminen. Erst gemeinsamer Build/Verträge, dann v1.0, anschließend CR-1 und Migration. Plan ist keine Behauptung vorhandener Implementierung oder abgeschlossener Tests.
+
 ## Bei Arbeitsbeginn und nach Kontextkomprimierung
 
 - Diese Datei und anschließend `REQUIREMENTS.md` vollständig lesen. Weitere Artefakte nur dann als vorhanden behandeln, wenn sie tatsächlich im Ordner liegen.

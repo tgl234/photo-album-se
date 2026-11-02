@@ -14,3 +14,5 @@ und Migration für v1.1.0. TW-01 (direkte globale Fotolöschung) bleibt bis zur
 Auftraggeberfreigabe ausgeschlossen. Issue → Branch → Pull Request → Review
 → grüne CI → Merge bleibt der vorgesehene Arbeitsablauf. Die technische
 Build-/CI-Einrichtung ist noch Teil der Umsetzung.
+
+Der [Umsetzungsplan](docs/UMSETZUNGSPLAN.md) enthält die vorgeschlagene Aufgabenaufteilung auf Lennart, Tom, Robin, Joseph und Niklas, Abhängigkeiten und interne Zieltermine bis zur Abgabe. Die Verteilung ist eine Planung, kein Umsetzungsnachweis.
