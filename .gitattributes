@@ -1,0 +1,5 @@
+# Shell-Skripte immer mit LF, sonst scheitert ./mvnw unter macOS/Linux und in der CI
+mvnw text eol=lf
+*.sh text eol=lf
+# Windows-Skripte mit CRLF
+*.cmd text eol=crlf
