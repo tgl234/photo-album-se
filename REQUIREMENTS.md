@@ -1,8 +1,10 @@
 # Photo Album – Anforderungen
 
-Version 2.1 · Stand: 02.11.2026 · Status: konsolidierter Teamentwurf; globale Fotolöschung bedarf Auftraggeberfreigabe
+Version 2.2 · Stand: 02.11.2026 · Status: konsolidierter Teamentwurf; globale Fotolöschung bedarf Auftraggeberfreigabe
 
 Diese Fassung bündelt den aktuellen Anforderungsstand. Frühere Entwürfe sind keine parallelen Spezifikationen. FA-01 bis FA-11 beschreiben den Kern; der bekannte Change Request CR-1 ist als geplante Erweiterung für v1.1.0 gesondert ausgewiesen. Die Anforderungen beschreiben das Sollverhalten, keinen Implementierungs- oder Testnachweis.
+
+**Änderungen in 2.2 (Teamreview 02.11.2026):** Das Dateisystem wird nicht mehr als Use-Case-Akteur geführt. Die automatische Migration v1.0 → v1.1 (UD-20 bis UD-22) und „Datei reparieren“ (UD-23) sind als optionale Erweiterungen (Could) eingestuft; Pflicht ist nur, dass v1.1 die v1.0-Daten weiter einlesen kann. Hinweis zur FA-Nummerierung ergänzt, Tabellenfehler bei GR-15 behoben.
 
 ## Ziel und Systemgrenze
 
@@ -70,10 +72,10 @@ Interesse und Einfluss sind Arbeitseinschätzungen. Die Bedarfe von Eltern und a
 | UD-17 | Teamentscheidung vom 02.11.2026: Entwicklung und dokumentierter Start der JavaFX-Anwendung auf Windows und macOS mit JDK 21 und Maven-Wrapper. Installationspakete sind keine Abgabevoraussetzung; unterstützte konkrete Versionen und Architekturen werden beim Test protokolliert. |
 | UD-18 | **Neue Teamentscheidung vom 02.11.2026 für v1.0:** Jedes Foto gehört in v1.0 genau einem Album; dieselbe Bilddatei in verschiedenen Alben erzeugt unabhängige Anwendungskopien. Beim Entfernen muss die UI vor der Entfernung ausdrücklich warnen, dass seine FrameVault-Anwendungskopie und Metadaten endgültig gelöscht werden; das externe Original bleibt unverändert. Nur nach Bestätigung erfolgen Entfernung und Kopielöschung als zusammengehöriger Vorgang. Bei Abbruch oder Fehler bleiben Foto, Zuordnung und Kopie erhalten. Für die v1.1-Version gilt abweichend CR-1.2: Entfernen löscht nur die Albumzuordnung, das danach nicht mehr zugeordnete Foto bleibt über eine eigene Ansicht erreichbar. Dies ist eine bewusst dokumentierte Verhaltensänderung. |
 | UD-19 | **Geplante CR-1-Ergänzung ab v1.1:** Nutzer:innen können bei einem bereits in FrameVault gespeicherten Foto „Zu anderem Album hinzufügen“ wählen. Die Auswahl eines weiteren Albums erzeugt nur eine neue Zuordnung und benötigt weder die ursprüngliche Importdatei noch eine weitere Anwendungskopie. Kapazität und Duplikatverbot gelten weiter. |
-| UD-20 | **Automatische Einmalmigration v1.0 → v1.1:** Beim ersten Start von v1.1 mit v1.0-Daten wird nach Erkennen der gespeicherten Datenformatversion automatisch ein vollständiges und überprüftes Backup von JSON-Daten und Anwendungskopien angelegt. Inhaltsgleiche v1.0-Kopien werden per SHA-256 zu einer gemeinsamen Bildressource zusammengeführt; sämtliche bisherigen Albumzuordnungen bleiben erhalten. Eine temporär erzeugte v1.1-Struktur wird validiert und erst anschließend aktiviert; überflüssige alte Kopien werden erst nach gesichertem Erfolg entfernt. Keine Nutzereingabe und kein Migrationsassistent erforderlich. Ein kurzer Abschlussstatus und ein lokaler Bericht werden bereitgestellt; Fehlerbehandlung nach UD-22. v1.0 speichert hierfür Datenformatversion und stabile Importreihenfolge. |
-| UD-21 | **Deterministische Metadatenzusammenführung:** Zusammenzuführende v1.0-Fotos werden nach ihrer stabil gespeicherten Importreihenfolge verarbeitet. Für Titel und Beschreibung wird unabhängig voneinander jeweils der erste nichtleere Wert übernommen; sind alle leer, bleibt das Feld leer. Weitere abweichende nichtleere Werte werden mit Herkunft im lokalen Migrationsbericht aufgeführt. Es gibt keinen Konfliktdialog und keine dadurch blockierte Zusammenführung. Bei fehlender oder gleicher Importposition wird eine dokumentierte stabile Foto-ID als Tie-Breaker verwendet. |
-| UD-22 | **Migrationsfehler:** Vor dem Upgrade wird ein validierbares vollständiges Backup erstellt. Bei Abbruch oder Fehler wird der vorherige konsistente v1.0-Zustand wiederhergestellt; beim nächsten Start wird die Migration erneut angeboten. Keine alten Kopien vor validiertem erfolgreichem Abschluss löschen. |
-| UD-23 | **Bedienung und Qualität:** Mehrfachimport verarbeitet Dateien in der sichtbaren Auswahllisten-Reihenfolge bis zur Kapazitätsgrenze; valide Einzelimporte bleiben bestehen, übrige Dateien werden mit Gründen übersprungen. Fehlende Bildkopien sind über „Datei reparieren“ nur durch Dateien gleichen SHA-256-Inhaltshashes wiederherstellbar. Bei abweichendem Hash bleiben Platzhalter und Daten bestehen. Die ersten 30 Vorschauen werden schrittweise geladen, volle Auflösung erst bei Fotoöffnung. Die NFA-05 gilt als erfüllt, wenn mindestens 9 von 10 definierten Cold-Cache-Messläufen maximal 2.000 ms dauern; Testgerät und Datensatz sind zu dokumentieren. JSON-Metadaten sollen atomisch ersetzt und die letzte gültige Version als Backup erhalten werden (Ausarbeitung im Architekturentwurf). |
+| UD-20 | **Optional (Could), nur bei verbleibender Zeit nach v1.1.0 – automatische Einmalmigration v1.0 → v1.1:** Pflicht ist nur, dass v1.1 die mit v1.0 gespeicherten Alben, Fotos und Texte weiter einliest; in v1.0 doppelt gespeicherte Inhalte dürfen als getrennte Fotos bestehen bleiben. Falls umgesetzt, gilt: Beim ersten Start von v1.1 mit v1.0-Daten wird nach Erkennen der gespeicherten Datenformatversion automatisch ein vollständiges und überprüftes Backup von JSON-Daten und Anwendungskopien angelegt. Inhaltsgleiche v1.0-Kopien werden per SHA-256 zu einer gemeinsamen Bildressource zusammengeführt; sämtliche bisherigen Albumzuordnungen bleiben erhalten. Eine temporär erzeugte v1.1-Struktur wird validiert und erst anschließend aktiviert; überflüssige alte Kopien werden erst nach gesichertem Erfolg entfernt. Keine Nutzereingabe und kein Migrationsassistent erforderlich. Ein kurzer Abschlussstatus und ein lokaler Bericht werden bereitgestellt; Fehlerbehandlung nach UD-22. v1.0 speichert hierfür Datenformatversion und stabile Importreihenfolge. |
+| UD-21 | **Deterministische Metadatenzusammenführung (nur bei Umsetzung von UD-20):** Zusammenzuführende v1.0-Fotos werden nach ihrer stabil gespeicherten Importreihenfolge verarbeitet. Für Titel und Beschreibung wird unabhängig voneinander jeweils der erste nichtleere Wert übernommen; sind alle leer, bleibt das Feld leer. Weitere abweichende nichtleere Werte werden mit Herkunft im lokalen Migrationsbericht aufgeführt. Es gibt keinen Konfliktdialog und keine dadurch blockierte Zusammenführung. Bei fehlender oder gleicher Importposition wird eine dokumentierte stabile Foto-ID als Tie-Breaker verwendet. |
+| UD-22 | **Migrationsfehler (nur bei Umsetzung von UD-20):** Vor dem Upgrade wird ein validierbares vollständiges Backup erstellt. Bei Abbruch oder Fehler wird der vorherige konsistente v1.0-Zustand wiederhergestellt; beim nächsten Start wird die Migration erneut angeboten. Keine alten Kopien vor validiertem erfolgreichem Abschluss löschen. |
+| UD-23 | **Bedienung und Qualität:** Mehrfachimport verarbeitet Dateien in der sichtbaren Auswahllisten-Reihenfolge bis zur Kapazitätsgrenze; valide Einzelimporte bleiben bestehen, übrige Dateien werden mit Gründen übersprungen. Optional (Could): Fehlende Bildkopien sind über „Datei reparieren“ nur durch Dateien gleichen SHA-256-Inhaltshashes wiederherstellbar. Bei abweichendem Hash bleiben Platzhalter und Daten bestehen. Die ersten 30 Vorschauen werden schrittweise geladen, volle Auflösung erst bei Fotoöffnung. Die NFA-05 gilt als erfüllt, wenn mindestens 9 von 10 definierten Cold-Cache-Messläufen maximal 2.000 ms dauern; Testgerät und Datensatz sind zu dokumentieren. JSON-Metadaten sollen atomisch ersetzt und die letzte gültige Version als Backup erhalten werden (Ausarbeitung im Architekturentwurf). |
 | UD-24 | **Projekt- und Entwicklungsentscheidung:** Schlichte, zweckmäßige JavaFX-Oberfläche, Funktionalität vor Gestaltung. Gemeinsames GitHub-Repository mit Issue → kurzem Feature-Branch → Pull Request → Review → grüne CI → Merge auf geschütztes `main`. Implementierung bewusst nacheinander: zunächst eine tatsächlich funktionsfähige v1.0.0, danach CR-1/Migration und v1.1.0. KI-Unterstützung wird dokumentiert und reviewed. |
 | TW-01 | Noch **nicht freigegebener Teamwunsch** vom 02.11.2026: Die Aktion „Foto löschen“ innerhalb eines Albums soll ein Foto nach Bestätigung aus sämtlichen Alben entfernen und die verwaltete Anwendungskopie samt Foto-Metadaten endgültig löschen (niemals die Originaldatei). Dies erweitert/ändert die Bedingung aus CR-1.2 und ist **nicht** als bestätigte Pflichtfunktion anzusehen. Bis zur Freigabe: zuerst „Aus allen Alben entfernen“, danach im Bereich „Nicht zugeordnete Fotos“ nach gesonderter Bestätigung endgültig löschen. |
 
@@ -99,14 +101,13 @@ Die Regeln gelten für die zugeordneten Funktionen. Eine Änderung, die eine anw
 | GR-12 | Mehrfachimport verarbeitet jede Datei einzeln. Erfolgreiche Einzelimporte bleiben erhalten, auch wenn andere Dateien scheitern; abschließend werden Erfolge und Ablehnungsgründe pro Datei zusammengefasst. | UD-13. |
 | GR-13 | Fehlt eine Anwendungskopie, zeigt die Anwendung einen Platzhalter und einen Fehlerhinweis und behält den Datensatz bei. Ab v1.1 bleiben nicht zugeordnete Fotos in einer eigenen Ansicht auffindbar; v1.0 verwendet die bestätigte Löschregel GR-15. | UD-14/18. |
 | GR-14 | Tags besitzen nach Entfernen von Rand-Leerraum 1–20 Unicode-Codepoints, einschließlich innerer Leerzeichen; Tags nur aus Leerraum sind ungültig. Tags desselben Fotos sind ohne Unterscheidung von Groß-/Kleinschreibung eindeutig. | CR-1.3; UD-12/15. |
-
 | GR-15 | **Nur v1.0:** Beim Entfernen eines Fotos aus seinem Album werden nach ausdrücklich bestätigter Warnung die Albumzuordnung, die FrameVault-Anwendungskopie und ihre Foto-Metadaten gelöscht. Bei Abbruch oder fehlgeschlagener Datei-/Metadatenoperation bleiben diese erhalten; Originaldateien außerhalb von FrameVault bleiben immer unverändert. | UD-18; ab v1.1 durch CR-1.2 abgelöst. |
 | GR-16 | **Ab v1.1:** Entfernen aus einem Album entfernt ausschließlich die Zuordnung. Ohne übrige Albumzuordnung bleibt das Foto unter „Nicht zugeordnete Fotos“ sichtbar und erst eine eigene bestätigte Löschaktion entfernt Kopie und Metadaten. | CR-1.2; UD-14/18. |
 | GR-17 | **Ab v1.1:** Ein bereits verwaltetes Foto kann ohne Dateiimport aus der Fotoansicht einem weiteren Album zugeordnet werden; eine zweite Anwendungskopie entsteht dabei nicht. | UD-19; CR-1.1. |
 
 ## Funktionale Anforderungen
 
-Jede FA beschreibt eine Systemfunktion. Gemeinsame Prüfregeln stehen unter GR-01 bis GR-17; Fehlerbehandlung unter NFA-01/02. Verbindlichkeit: **muss**. Offene Fachparameter werden dadurch nicht als bestätigt ausgegeben. FA-01 bis FA-10 bilden den bisherigen Block-2-Kern; FA-11 ergänzt ihn nach UD-02 und CR-1, ohne die bestehenden IDs zu ändern.
+Jede FA beschreibt eine Systemfunktion. Gemeinsame Prüfregeln stehen unter GR-01 bis GR-17; Fehlerbehandlung unter NFA-01/02. Verbindlichkeit: **muss**. Offene Fachparameter werden dadurch nicht als bestätigt ausgegeben. FA-01 bis FA-10 bilden den Block-2-Kern; FA-11 ergänzt ihn nach UD-02 und CR-1. Gegenüber Fassung 1.3 wurde die FA-Nummerierung neu geordnet; die Zuordnung zu den Use Cases steht in der Use-Case-Tabelle.
 
 | ID | Anforderung | Use Case / Regeln | Klärungsstand |
 | --- | --- | --- | --- |
@@ -141,7 +142,7 @@ Die Duplikatregel gilt weiterhin je Album. Ein Foto zählt in jedem Album, dem e
 
 **Ab v1.1:** Das Entfernen einer Fotozuordnung oder das Löschen eines Albums löscht keine gemeinsame Bilddatei automatisch. Fotos ohne übrige Albumzuordnung erscheinen unter „Nicht zugeordnete Fotos“. Die Bestätigungsabfrage vor der Albumlöschung erläutert genau diesen Effekt sowie den Erhalt anderer Albumzuordnungen. Eine endgültige Löschung ist erst als separate bestätigte Aktion auf einem nicht mehr zugeordneten Foto zulässig (CR-1.2).
 
-**Migration v1.0 → v1.1 (vereinbarte Umsetzungspräzisierung, kein eigener offizieller CR-Funktionspunkt):** Beim ersten Start mit Datenformat v1.0 erfolgt die automatische Einmalmigration (UD-20/21/22): vorher vollständiges Backup, Erkennung identischer Inhalte über SHA-256, gemeinsame Bilddatei und Erhalt aller Albumzuordnungen, deterministische Übernahme des jeweils ersten nichtleeren Titels und der Beschreibung nach Importreihenfolge sowie lokaler Bericht über abweichende Werte. Nach erfolgreicher Validierung wird die v1.1-Struktur aktiviert und nicht mehr benötigte Anwendungskopien werden entfernt. Bei Fehler bleibt beziehungsweise wird der konsistente v1.0-Zustand wiederhergestellt; beim nächsten Start erfolgt ein neuer Versuch. Technische Umsetzung und Tests stehen in ARCHITECTURE.md bzw. TESTING.md.
+**Datenübernahme v1.0 → v1.1:** Pflicht ist, dass v1.1 die mit v1.0 gespeicherten Daten weiter einliest. **Optional (Could), kein CR-Funktionspunkt – automatische Migration:** Beim ersten Start mit Datenformat v1.0 erfolgt die automatische Einmalmigration (UD-20/21/22): vorher vollständiges Backup, Erkennung identischer Inhalte über SHA-256, gemeinsame Bilddatei und Erhalt aller Albumzuordnungen, deterministische Übernahme des jeweils ersten nichtleeren Titels und der Beschreibung nach Importreihenfolge sowie lokaler Bericht über abweichende Werte. Nach erfolgreicher Validierung wird die v1.1-Struktur aktiviert und nicht mehr benötigte Anwendungskopien werden entfernt. Bei Fehler bleibt beziehungsweise wird der konsistente v1.0-Zustand wiederhergestellt; beim nächsten Start erfolgt ein neuer Versuch. Technische Umsetzung und Tests stehen in ARCHITECTURE.md bzw. TESTING.md.
 
 ### Ergänzung zur geplanten Löschbedienung (TW-01; Freigabe ausstehend)
 
@@ -159,7 +160,7 @@ Die Benutzeroberfläche unterscheidet fachlich zwischen **„Aus Album entfernen
 
 ## Use Cases
 
-Primäre Akteure sind Nutzer:innen. Das lokale Dateisystem unterstützt Speicherung und Anzeige. Ein externer KI-Dienst gehört nach UD-08 nicht zum geplanten Produkt. Stakeholder sind nicht automatisch Systemakteure.
+Einziger Akteur sind die Nutzer:innen. Das lokale Dateisystem ist kein Akteur, da es kein eigenes Ziel verfolgt; es ist die technische Schnittstelle S-02 (siehe Kontextdiagramm). Ein externer KI-Dienst gehört nach UD-08 nicht zum geplanten Produkt. Stakeholder sind nicht automatisch Systemakteure.
 
 | ID | Nutzerziel | Anforderung |
 | --- | --- | --- |
@@ -182,7 +183,6 @@ Primäre Akteure sind Nutzer:innen. Das lokale Dateisystem unterstützt Speicher
 ```mermaid
 flowchart LR
     U["«actor» Nutzer:innen"]
-    FS["«actor» Dateisystem"]
     subgraph APP["Photo Album"]
         U1(["UC-01 Album erstellen"])
         U2(["UC-02 Album anzeigen"])
@@ -199,9 +199,8 @@ flowchart LR
         U13(["UC-13 Zu anderem Album hinzufügen · CR-1"])
     end
     U --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9 & U10 & U11 & U12 & U13
-    U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9 & U10 & U11 & U12 & U13 --- FS
     classDef mono fill:#f3f3f3,stroke:#333,color:#111;
-    class U,FS,U1,U2,U3,U4,U5,U6,U7,U8,U9,U10,U11,U12,U13 mono;
+    class U,U1,U2,U3,U4,U5,U6,U7,U8,U9,U10,U11,U12,U13 mono;
     style APP fill:#fff,stroke:#333,color:#111
 ```
 
@@ -211,7 +210,7 @@ Albumexistenz ist eine Vorbedingung des Hinzufügens; sie erzeugt keine Include-
 
 | Merkmal | Beschreibung |
 | --- | --- |
-| Ziel / Akteure | Ein leeres, benanntes Album anlegen; Nutzer:innen und Dateisystem. |
+| Ziel / Akteure | Ein leeres, benanntes Album anlegen; Primärakteur: Nutzer:innen (Dateisystem = Schnittstelle S-02, kein Akteur). |
 | Vorbedingung | Anwendung gestartet, Albumübersicht geöffnet. Kein Benutzerkonto erforderlich. |
 | Auslöser | Nutzer:innen starten „Album erstellen“. |
 | Erfolg | Ein zusätzliches leeres Album ist gespeichert und mit seinem Namen in der Übersicht sichtbar. |
@@ -239,7 +238,7 @@ Albumexistenz ist eine Vorbedingung des Hinzufügens; sie erzeugt keine Include-
 
 | Merkmal | Beschreibung |
 | --- | --- |
-| Ziel / Akteure | Ein lokales Foto einem Album hinzufügen; Nutzer:innen und Dateisystem. |
+| Ziel / Akteure | Ein lokales Foto einem Album hinzufügen; Primärakteur: Nutzer:innen (Dateisystem = Schnittstelle S-02, kein Akteur). |
 | Vorbedingung | Ein bestehendes Zielalbum ist zur Bearbeitung ausgewählt (A-03). |
 | Auslöser | Nutzer:innen starten „Foto hinzufügen“. |
 | Erfolg | Das Foto ist genau einmal zusätzlich zugeordnet und gespeichert; es erscheint in der Albumansicht, die Fotoanzahl steigt um eins. |
@@ -361,20 +360,20 @@ Ein Entfernen aus nur einem von mehreren Alben wird bereits durch AK-08.1 geprü
 | AK-07.4 · FA-07/GR-16 (ab v1.1) | Album A enthält Foto X, das keinem anderen Album zugeordnet ist, und Foto Y, das zusätzlich in B liegt. | Nutzer:innen wählen „Album löschen“ und bestätigen die Warnung zu den Folgen. | A verschwindet; X bleibt unter „Nicht zugeordnete Fotos“ mit Bildkopie erhalten, Y bleibt in B; nichts wird automatisch physisch gelöscht. |
 | AK-CR-1.5 · CR-1.1/UD-19 (ab v1.1) | Foto X ist bereits in A gespeichert, Originalimportdatei nicht mehr vorhanden; B hat Platz und enthält X noch nicht. | Nutzer:innen wählen am Foto „Zu anderem Album hinzufügen“ und B. | X ist anschließend auch in B sichtbar, behält dieselbe Foto-ID, Titel und Beschreibung; es entsteht keine weitere Bildkopie. |
 | AK-CR-1.6 · CR-1.1/UD-19 (ab v1.1) | Foto X gehört zu A; Zielalbum B ist voll oder enthält X bereits. | Nutzer:innen versuchen, X auch B zuzuordnen. | Fachliche Ablehnung mit zutreffendem Grund; keine neue Zuordnung und keine Bildkopie, bisherige Daten unverändert. |
-| AK-MIG-01 · UD-20 (Upgrade auf v1.1) | In v1.0 sind identische Bildinhalte in zwei Alben als getrennte Anwendungskopien mit gleichen Metadaten gespeichert. | v1.1 wird erstmals mit dem v1.0-Datenbestand gestartet. | Die Migration startet ohne Nutzerdialog, beide Zuordnungen bleiben erhalten, eine verwaltete Bildkopie und ein gemeinsamer Fotoeintrag sind vorhanden; vorab wurde ein vollständiges Backup erstellt. |
-| AK-MIG-02 · UD-20/21 (Upgrade auf v1.1) | Zwei Kopien mit gleichem Bildinhalt besitzen unterschiedliche, nichtleere Titel oder Beschreibungen und eine eindeutige Importreihenfolge. | Die automatische Migration führt die Fotos zusammen. | Je Feld wird der erste nichtleere Wert in Importreihenfolge übernommen; die abweichenden Werte und ihre Herkunft stehen im lokalen Migrationsbericht. Alle Albumzuordnungen bleiben erhalten und es bleibt nur eine Anwendungskopie; kein Dialog blockiert die Migration. |
-| AK-MIG-03 · UD-20/22 (Upgrade auf v1.1) | Ein vollständiges Backup ist validiert; Migration wird unterbrochen oder schlägt fehl. | Anwendung wird erneut gestartet. | Der konsistente v1.0-Zustand ist aus dem Backup wiederhergestellt, keine verlorenen Daten oder doppelten Zuordnungen; die Migration wird erneut angeboten. |
+| AK-MIG-01 (optional) · UD-20 (Upgrade auf v1.1) | In v1.0 sind identische Bildinhalte in zwei Alben als getrennte Anwendungskopien mit gleichen Metadaten gespeichert. | v1.1 wird erstmals mit dem v1.0-Datenbestand gestartet. | Die Migration startet ohne Nutzerdialog, beide Zuordnungen bleiben erhalten, eine verwaltete Bildkopie und ein gemeinsamer Fotoeintrag sind vorhanden; vorab wurde ein vollständiges Backup erstellt. |
+| AK-MIG-02 (optional) · UD-20/21 (Upgrade auf v1.1) | Zwei Kopien mit gleichem Bildinhalt besitzen unterschiedliche, nichtleere Titel oder Beschreibungen und eine eindeutige Importreihenfolge. | Die automatische Migration führt die Fotos zusammen. | Je Feld wird der erste nichtleere Wert in Importreihenfolge übernommen; die abweichenden Werte und ihre Herkunft stehen im lokalen Migrationsbericht. Alle Albumzuordnungen bleiben erhalten und es bleibt nur eine Anwendungskopie; kein Dialog blockiert die Migration. |
+| AK-MIG-03 (optional) · UD-20/22 (Upgrade auf v1.1) | Ein vollständiges Backup ist validiert; Migration wird unterbrochen oder schlägt fehl. | Anwendung wird erneut gestartet. | Der konsistente v1.0-Zustand ist aus dem Backup wiederhergestellt, keine verlorenen Daten oder doppelten Zuordnungen; die Migration wird erneut angeboten. |
 
 ### Ergänzende Abnahmekriterien – letzte fachliche Entscheidungen
 
 | ID / Bezug | Given | When | Then |
 | --- | --- | --- | --- |
-| AK-MIG-04 · UD-21 | Zwei inhaltsgleiche Kopien haben jeweils für Titel oder Beschreibung identische Werte oder nur einen nichtleeren Wert. | Migration vereinheitlicht die Metadaten. | Identische bzw. einzige nichtleere Werte werden je Feld ohne Rückfrage übernommen; alle Albumzuordnungen bleiben erhalten. |
-| AK-MIG-05 · UD-21 | Für eine Kopiengruppe bestehen zwei unterschiedliche nichtleere Titel, die Beschreibung ist identisch. | Die automatische Migration läuft ohne Nutzereingabe. | Der zuerst importierte nichtleere Titel und die identische Beschreibung sind global gespeichert; der andere Titel ist mit seiner Herkunft im Migrationsbericht dokumentiert; keine zweite Bildkopie. |
-| AK-MIG-06 · UD-22 | Während einer Migration mit validiertem Backup tritt ein Fehler auf. | FrameVault wird erneut gestartet. | Der konsistente v1.0-Datenbestand ist vorhanden und die Migration wird erneut angeboten; keine stillschweigende Teilmigration. |
+| AK-MIG-04 (optional) · UD-21 | Zwei inhaltsgleiche Kopien haben jeweils für Titel oder Beschreibung identische Werte oder nur einen nichtleeren Wert. | Migration vereinheitlicht die Metadaten. | Identische bzw. einzige nichtleere Werte werden je Feld ohne Rückfrage übernommen; alle Albumzuordnungen bleiben erhalten. |
+| AK-MIG-05 (optional) · UD-21 | Für eine Kopiengruppe bestehen zwei unterschiedliche nichtleere Titel, die Beschreibung ist identisch. | Die automatische Migration läuft ohne Nutzereingabe. | Der zuerst importierte nichtleere Titel und die identische Beschreibung sind global gespeichert; der andere Titel ist mit seiner Herkunft im Migrationsbericht dokumentiert; keine zweite Bildkopie. |
+| AK-MIG-06 (optional) · UD-22 | Während einer Migration mit validiertem Backup tritt ein Fehler auf. | FrameVault wird erneut gestartet. | Der konsistente v1.0-Datenbestand ist vorhanden und die Migration wird erneut angeboten; keine stillschweigende Teilmigration. |
 | AK-IMP-01 · UD-13/23 | Ein Album hat noch drei freie Plätze; fünf gültige, unterschiedliche Fotos sind in bestimmter Reihenfolge ausgewählt. | Nutzer:innen starten den Mehrfachimport. | Die ersten drei gültigen Bilder werden importiert, die übrigen wegen Kapazität übersprungen und in der Zusammenfassung erklärt. |
-| AK-IMG-02 · UD-14/23 | Der Metadateneintrag eines Fotos mit bekanntem SHA-256 verweist auf eine fehlende Anwendungskopie. | Nutzer:innen betätigen „Datei reparieren“ und wählen eine Datei mit gleichem Inhalts-Hash. | Die Bildkopie ist wiederhergestellt und ohne Änderung von Metadaten und Zuordnungen sichtbar. |
-| AK-IMG-03 · UD-14/23 | Ein gespeichertes Foto besitzt keine vorhandene Bildkopie. | Nutzer:innen versuchen die Reparatur mit anderem Inhaltshash. | Reparatur wird mit fachlichem Hinweis abgelehnt; Platzhalter, Metadaten und Zuordnungen bleiben unverändert. |
+| AK-IMG-02 (optional) · UD-14/23 | Der Metadateneintrag eines Fotos mit bekanntem SHA-256 verweist auf eine fehlende Anwendungskopie. | Nutzer:innen betätigen „Datei reparieren“ und wählen eine Datei mit gleichem Inhalts-Hash. | Die Bildkopie ist wiederhergestellt und ohne Änderung von Metadaten und Zuordnungen sichtbar. |
+| AK-IMG-03 (optional) · UD-14/23 | Ein gespeichertes Foto besitzt keine vorhandene Bildkopie. | Nutzer:innen versuchen die Reparatur mit anderem Inhaltshash. | Reparatur wird mit fachlichem Hinweis abgelehnt; Platzhalter, Metadaten und Zuordnungen bleiben unverändert. |
 | AK-PERSIST-01 · NFA-02/UD-23 | Ein gültiger gespeicherter Zustand besteht, ein Schreibfehler wird beim Ersetzen der Metadaten provoziert. | Eine Änderung wird versucht und die App erneut gestartet. | Letzter gültiger Zustand ist lesbar, abgebrochene Änderung wurde nicht teilweise übernommen; Backup- oder Wiederherstellungsmechanismus ist nachweisbar. |
 
 ### Qualitätskriterien
@@ -428,13 +427,13 @@ Die folgenden historischen IDs bleiben für die Nachvollziehbarkeit erhalten. Te
 
 ### Versionierung und Abnahmegrenzen
 
-Die Kernfunktionen FA-01 bis FA-11 sowie der vereinbarte Mehrfachimport sind Ziel der Grundversion v1.0.0, unter Beachtung der **nur in v1.0 gültigen** Löschregel GR-15. Der Wechsel zu GR-16 und die Migration gehören zur v1.1.0-Weiterentwicklung. Die folgenden Akzeptanzkriterien setzen Mehrfachzuordnung voraus und sind daher **erst ab v1.1.0/CR-1** abnahmefähig, auch wenn ihre ursprünglichen IDs aus Gründen der Rückverfolgbarkeit erhalten bleiben: **AK-02.3, AK-08.1 und AK-11.1**. Für v1.0.0 prüfen andere Kriterien die jeweiligen Einzelalbumfunktionen. Die v1.1.0-Erweiterung umfasst CR-1.1 bis CR-1.4, den internen Zuordnungsweg UC-13 und die Migration nach UD-20 bis UD-22; TW-01 darf ohne explizite Freigabe nicht als CR-Anforderung behandelt werden.
+Die Kernfunktionen FA-01 bis FA-11 sowie der vereinbarte Mehrfachimport sind Ziel der Grundversion v1.0.0, unter Beachtung der **nur in v1.0 gültigen** Löschregel GR-15. Der Wechsel zu GR-16 und die Migration gehören zur v1.1.0-Weiterentwicklung. Die folgenden Akzeptanzkriterien setzen Mehrfachzuordnung voraus und sind daher **erst ab v1.1.0/CR-1** abnahmefähig, auch wenn ihre ursprünglichen IDs aus Gründen der Rückverfolgbarkeit erhalten bleiben: **AK-02.3, AK-08.1 und AK-11.1**. Für v1.0.0 prüfen andere Kriterien die jeweiligen Einzelalbumfunktionen. Die v1.1.0-Erweiterung umfasst CR-1.1 bis CR-1.4, den internen Zuordnungsweg UC-13 und das Einlesen der v1.0-Daten; die automatische Migration nach UD-20 bis UD-22 ist optional. Die mit „(optional)“ markierten Kriterien (AK-MIG-01 bis AK-MIG-06, AK-IMG-02/03) gehören nicht zur Pflichtabnahme; TW-01 darf ohne explizite Freigabe nicht als CR-Anforderung behandelt werden.
 
 Die Struktur einer globalen Foto-ID und der Foto-Album-Zuordnung sowie Dateischreib-/Löschtransaktionen wird in ARCHITECTURE.md festgelegt; diese Requirements schreiben keine konkrete Java-Klasse und keine Datenbank vor.
 
 ### Weitere fachliche und technische Präzisierungen vor der Implementierung
 
-- **Migration ohne Konfliktdialog (fachlich entschieden):** Titel und Beschreibung unabhängig behandeln; jeweils den ersten nichtleeren Wert nach stabiler Importreihenfolge übernehmen, andere nichtleere Werte mitsamt Herkunft lokal berichten (UD-21). Die Migration darf nicht wegen unterschiedlicher Texte unvollständig bleiben.
+- **Migration ohne Konfliktdialog (fachlich entschieden, nur falls die optionale Migration umgesetzt wird):** Titel und Beschreibung unabhängig behandeln; jeweils den ersten nichtleeren Wert nach stabiler Importreihenfolge übernehmen, andere nichtleere Werte mitsamt Herkunft lokal berichten (UD-21). Die Migration darf nicht wegen unterschiedlicher Texte unvollständig bleiben.
 - **Albumlöschung v1.0 (technische Absicherung):** Eine bestätigte Sammellöschung darf bei Datei- oder Metadatenfehlern keine inkonsistenten Teilzustände als Erfolg melden. Ob intern ein Staging-/Rollback-Verfahren eingesetzt wird, steht in ARCHITECTURE.md.
 - **Zeitpunkt der Löschwarnung:** Die Warnung erfolgt vor einer destruktiven Operation; der Text muss ausdrücklich klarstellen, dass nur die FrameVault-Kopie, niemals das externe Original betroffen ist.
 - **Vorschauleistung:** Das Testgerät, der Datensatz und der Umgang mit dem Dateisystem-Cache müssen vor Messung in TESTING.md festgelegt werden. Festgelegt sind zehn Läufe mit mindestens neun bestandenen Messungen (UD-23).
@@ -444,7 +443,7 @@ Die Struktur einer globalen Foto-ID und der Foto-Album-Zuordnung sowie Dateischr
 
 - **Oberfläche:** bewusst schlicht und funktional; vorrangig zuverlässige Bedienbarkeit der Use Cases, nicht visuelle Effekte (UD-24).
 - **Zusammenarbeit:** fünf Teammitglieder in einem gemeinsamen GitHub-Repository. Pro Arbeitspaket Issue, eigener Branch, kleine Commits, Pull Request, Review durch ein anderes Mitglied, grüner CI-Build und erst dann Merge in `main`. Alle leisten nachvollziehbare Beiträge.
-- **Versionierung:** funktionierende v1.0.0 mit eigenen Tests und dokumentiertem Speicherformat vor v1.1.0. CR-1 und Migration anschließend getrennt analysieren, implementieren und testen. Keine nachträgliche Umdeklaration einer direkt final entwickelten Anwendung als historisch getrennte Releases.
+- **Versionierung:** funktionierende v1.0.0 mit eigenen Tests und dokumentiertem Speicherformat vor v1.1.0. CR-1 (und optional die Migration) anschließend getrennt analysieren, implementieren und testen. Keine nachträgliche Umdeklaration einer direkt final entwickelten Anwendung als historisch getrennte Releases.
 - **Nachweise:** README, REQUIREMENTS, ARCHITECTURE, ADRs, TESTING, CHANGE_REQUEST, AI_USAGE, RISK_ANALYSIS, AGENTS, CHANGELOG und geforderte Tags/CI/PRs werden als echte Projektartefakte nachgeführt.
 
 ## KI und Sicherheit
