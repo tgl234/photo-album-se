@@ -1,13 +1,13 @@
 # FrameVault – Umsetzungsplan
 
-Stand: 02.11.2026 · Grundlage: REQUIREMENTS.md v2.1 vollständig gelesen · Zielabgabe: 07.12.2026
+Stand: 02.11.2026 · Grundlage: REQUIREMENTS.md v2.2 · Zielabgabe: 07.12.2026
 
 Dieser Plan beschreibt vorgeschlagene Arbeitspakete und Verantwortlichkeiten, keine bereits geleistete Umsetzung. Team: Lennart, Tom, Robin, Joseph und Niklas. Die Aufteilung berücksichtigt denselben grundlegenden Kenntnisstand; Lennart entwickelt auf macOS, die übrigen Mitglieder auf Windows. Termine sind interne Zieltermine und werden nach Abgleich der verfügbaren Stunden angepasst.
 
 ## 1. Reihenfolge und verbindliche Grenzen
 
-1. Eine tatsächlich lauffähige und getestete Grundversion v1.0.0 entwickeln. Sie enthält FA-01 bis FA-11, Mehrfachimport, Originalschutz, Platzhalter/Reparatur und die v1.0-Löschregeln.
-2. Erst nach dem echten v1.0.0-Release die Impact Analysis abschließen und CR-1 samt Migration für v1.1.0 implementieren. Architekturvorbereitung und offene technische Entscheidungen dürfen vorher dokumentiert werden; keine v1.1-Funktion als bereits implementierte v1.0 ausgeben.
+1. Eine tatsächlich lauffähige und getestete Grundversion v1.0.0 entwickeln. Sie enthält FA-01 bis FA-11, Mehrfachimport, Originalschutz, Platzhalter für fehlende Bildkopien und die v1.0-Löschregeln. „Datei reparieren“ ist optional.
+2. Erst nach dem echten v1.0.0-Release die Impact Analysis abschließen und CR-1 für v1.1.0 implementieren. Die automatische Migration ist optional (siehe Abschnitt 5). Architekturvorbereitung und offene technische Entscheidungen dürfen vorher dokumentiert werden; keine v1.1-Funktion als bereits implementierte v1.0 ausgeben.
 3. Danach Regression, Leistungs-/Usability-/Sicherheitstests, Refactoringnachweis, Risikobewertung und Abschlussunterlagen vervollständigen.
 
 **Versionsgrenze:** In v1.0 besitzt jedes Foto genau eine Albumzuordnung; identischer Inhalt in verschiedenen Alben erzeugt unabhängige Kopien. Entfernen bzw. Albumlöschung löscht nach Warnung und Bestätigung die betroffenen Anwendungskopien und Metadaten. Ab v1.1 werden nur Zuordnungen entfernt; nicht zugeordnete Fotos bleiben in einer eigenen Ansicht erreichbar und benötigen eine separate bestätigte endgültige Löschung. Originaldateien bleiben immer erhalten.
@@ -35,7 +35,7 @@ Vor der Aufteilung festhalten:
 | Albumanwendung | Erstellen, Auflisten, Umbenennen, bestätigtes Löschen; Meldungen zu Name/Kollision/Schreibfehler | Tom + Niklas |
 | Fotoanwendung | Geordneter Einzel-/Mehrfachimport mit Ergebnis je Datei; Foto öffnen, Text ändern und bestätigtes Entfernen | Joseph + Niklas |
 | Speicherzugriff | Lesen, konsistente Änderung speichern, Bildkopie anlegen/entfernen, Rollback/Recovery; Fehler werden an die Anwendung gemeldet | Robin + Joseph |
-| Anzeige und Reparatur | Vorschau-/Detaildaten, fehlende Kopie als Platzhalter, Wiederherstellen nur bei gleichem Hash | Lennart + Niklas |
+| Anzeige und Platzhalter | Vorschau-/Detaildaten, fehlende Kopie als Platzhalter; optional Wiederherstellen nur bei gleichem Hash | Lennart + Niklas |
 
 Die konkreten Java-Namen sind ein Entwurfsdetail. Ein gemeinsamer Vertrag wird genau einmal definiert. Neue fachliche Regeln oder Vertragsänderungen werden mit den betroffenen Personen abgestimmt und im Issue festgehalten.
 
@@ -45,7 +45,7 @@ Jeder verantwortet Implementierung, passende Tests und kurze Dokumentation seine
 
 | Paket / Besitzer | Konkreter erster Auftrag | Fertig, wenn … | Abhängigkeit / Reviewer |
 | --- | --- | --- | --- |
-| **PL-01 – Lennart** | Maven-/JavaFX-Grundgerüst, JUnit 5, Paketstruktur, dokumentierter Start und CI mit Windows-/macOS-Build. Anschließend Platzhalter-/Reparaturanwendungsfall gemeinsam mit Foto-UI anbinden. | Frischer Checkout baut/testet auf beiden Systemen; leeres JavaFX-Fenster startet manuell auf Mac und Windows. Später Reparatur mit gleichem Hash erfolgreich, mit anderem Hash ohne Datenänderung abgelehnt. | Bootstrap zuerst; Reparatur nach Speicher-/Fotoverträgen. **Review: Robin.** |
+| **PL-01 – Lennart** | Maven-/JavaFX-Grundgerüst, JUnit 5, Paketstruktur, dokumentierter Start und CI mit Windows-/macOS-Build. Ausgangspunkt ist das vorbereitete Gerüst aus der Build-Übung (`framevault-geruest`: Wrapper, JavaFX-Startfenster, JaCoCo, CI-Matrix, ADR-001). Anschließend Platzhalter für fehlende Bildkopien gemeinsam mit der Foto-UI anbinden; „Datei reparieren“ nur optional. | Frischer Checkout baut/testet auf beiden Systemen; leeres JavaFX-Fenster startet manuell auf Mac und Windows. Später fehlende Bildkopie als Platzhalter angezeigt, ohne Datenverlust. | Bootstrap zuerst; Reparatur nach Speicher-/Fotoverträgen. **Review: Robin.** |
 | **PL-02 – Tom** | Album-/Foto-Grundmodell und Albumanwendungsfälle: Name bereinigen, Unicode-Codepoints zählen, Eindeutigkeit ohne Groß-/Kleinschreibung, einmalige „1“-Anpassung, Erstellen/Anzeigen/Umbenennen. Schlichte Albumformulare mit Niklas abstimmen. | Leere und zu lange Namen abgelehnt; 1/50 Codepoints akzeptiert; „Urlaub“ kollidiert mit „urlaub“; belegter oder überlanger Ersatzname führt zu neuer Eingabe. Neustartanzeige gemeinsam mit Robin geprüft. | Modellskizze gemeinsam festlegen; danach InMemory-Speicher nutzbar. **Review: Joseph.** |
 | **PL-03 – Robin** | JSON-Persistenz und Bildablage im Benutzerprofil; Speicherformatversion und Importreihenfolge; sichere Schreib-/Löschstrategie mit wiederherstellbarem letzten Zustand. Echte Dateisystemtests. | Album/Fotodaten nach Neustart erhalten; Dateikopien inhaltsgleich, Originale unverändert. Provozierte Schreib-/Löschfehler hinterlassen keinen erfolgreichen Teilzustand. Wiederanlauf nach Unterbrechung wird geprüft. | Gemeinsames Datenformat; darf zunächst mit kleinen Testdatensätzen arbeiten. **Review: Tom.** |
 | **PL-04 – Joseph** | Fotoimport und Fotometadaten: JPEG/PNG anhand verarbeitbaren Inhalts, höchstens 20.971.520 Byte, SHA-256, 1.000er-Kapazität, Einzelimport; danach geordneter Mehrfachimport samt Ergebnisliste. Titel/Beschreibung bereinigen und begrenzen. | 999 → 1.000 gelingt, weiterer Import scheitert; Duplikat wird abgelehnt; Duplikat plus volles Album nennt beide Gründe. Gemischte Dateiauswahl übernimmt nur gültige Einzelimporte; Titel 0–50 und Beschreibung 0–250 Codepoints. | Gemeinsame Modelle und Speicherports; zunächst Fakes verwenden. **Review: Niklas.** |
@@ -60,24 +60,24 @@ Jeder verantwortet Implementierung, passende Tests und kurze Dokumentation seine
 | **I-01: gemeinsamer Start** | PL-01-Grundgerüst und gemeinsame Modell-/Port-Skelette | Jeder startet dieselbe Anwendung; CI führt echte automatisierte Tests aus. |
 | **I-02: erster vollständiger Ablauf** | Toms Albumfunktion + Robins Speicherung + einfache Oberfläche | Album anlegen → App schließen → neu starten → Album wieder anzeigen. Ungültige Namen und Speicherfehler verändern den Bestand nicht. |
 | **I-03: ein Foto** | Josephs Einzelimport + Bildkopie + Niklas' Galerie | Foto importieren → anzeigen → neu laden; Titel/Beschreibung ändern. Originaldatei erhalten. Duplikate und Größenfehler geprüft. |
-| **I-04: vollständiger v1.0-Umfang** | Mehrfachimport, v1.0-Foto-/Albumlöschung, Platzhalter/Reparatur, Vorschauleistung | Gemischte Auswahl und Kapazitätsgrenze; Warnung/Bestätigung/Abbruch; Fehler und Wiederanlauf. Keine gemeinsame Fotoressource über mehrere Alben in v1.0. |
+| **I-04: vollständiger v1.0-Umfang** | Mehrfachimport, v1.0-Foto-/Albumlöschung, Platzhalter, Vorschauleistung | Gemischte Auswahl und Kapazitätsgrenze; Warnung/Bestätigung/Abbruch; Fehler und Wiederanlauf. Keine gemeinsame Fotoressource über mehrere Alben in v1.0. |
 | **I-05: v1.0-Abnahme** | Gesamte v1.0 gegen zugehörige AK prüfen; README, ARCHITECTURE und TESTING aktualisieren | Windows/macOS, echte Speicherung und Originalschutz belegt. Tags/Release `v1.0.0` erst für den erreichten, geprüften Stand. v1.0-Testdaten für den späteren Upgrade-Test sichern. |
 
-Eine frühe tatsächlich lauffähige Zwischenversion kann als `v0.1.0` veröffentlicht werden. Keine nachträglichen Releases oder Block-Tags als angebliche frühere Ergebnisse erzeugen. AK-02.3, AK-08.1 und AK-11.1 benötigen Mehrfachzuordnung und werden erst ab v1.1 abgenommen; passende v1.0-Einzelalbumtests bleiben erforderlich.
+Eine frühe tatsächlich lauffähige Zwischenversion kann als `v0.1.0` veröffentlicht werden. **Pflicht-Tags `block-1` bis `block-6`:** Der Repository-Owner (Tom) setzt sie auf den jeweils letzten Commit vor dem Folgeblock. Die Tag-Nachricht beschreibt ehrlich den damaligen Stand (z. B. „block-3: Anforderungen und Entwurf, noch kein Code“); Abweichungen werden in CHANGELOG.md erklärt. Keine Release-Tags (`v0.1.0`, `v1.0.0`) auf Ständen, die diese Funktionen nicht hatten. AK-02.3, AK-08.1 und AK-11.1 benötigen Mehrfachzuordnung und werden erst ab v1.1 abgenommen; passende v1.0-Einzelalbumtests bleiben erforderlich.
 
 ## 5. CR-1 und Migration nach dem v1.0.0-Release
 
-Vor Umsetzung: CHANGE_REQUEST.md mit betroffenen FA/AK, Datenformat/Modell, Oberfläche, Speicherverhalten, neuen und Regressionstests, Risiken, Schätzung und Reihenfolge. Die Migrationsgrundlage bilden UD-20 bis UD-22. Die folgende Aufteilung ist die Planung dafür, keine bereits durchgeführte Impact Analysis.
+Vor Umsetzung: CHANGE_REQUEST.md (Dateiname laut Abgabeliste) mit betroffenen FA/AK, Datenformat/Modell, Oberfläche, Speicherverhalten, neuen und Regressionstests, Risiken, Schätzung und Reihenfolge. Pflicht ist das Einlesen der v1.0-Daten; die automatische Migration nach UD-20 bis UD-22 ist optional. Die folgende Aufteilung ist die Planung dafür, keine bereits durchgeführte Impact Analysis.
 
 | Paket / Besitzer | Aufgabe für v1.1.0 | Fertigstellungsbedingung / Review |
 | --- | --- | --- |
 | **CR-A – Tom** | Neues Modell mit Foto-Album-Zuordnungen; Kapazität und Duplikate je Album; gemeinsame Titel/Beschreibungen; interner Zuordnungsweg UC-13 | Gleiches Foto in A/B mit einer Bilddatei, Änderungen in beiden sichtbar; Zuordnung ohne Originalimportdatei. **Review: Joseph.** |
-| **CR-B – Robin** | SHA-256-Zusammenführung und persistente Umstellung auf gemeinsame Fotos; neue Datenformatversion | Zuordnungen vollständig erhalten; eine Kopie je Inhalt; keine Löschung alter Kopien vor validiertem Erfolg. **Review: Tom.** |
-| **CR-C – Lennart** | Migrations-Backup, Start-/Wiederanlauflogik, Recovery und lokaler Migrationsbericht, mit Robin abgestimmt | Vollständiges Backup zuerst validieren; temporäre Zielstruktur prüfen, dann aktivieren. Abbruch-/Fehlerfälle stellen v1.0 konsistent wieder her; erneuter Versuch beim nächsten Start. **Review: Robin.** |
-| **CR-D – Joseph** | Tags und Filterlogik; Metadatenzusammenführung je Feld nach Importreihenfolge, mit stabilem ID-Tie-Breaker | Höchstens fünf Tags, 1–20 Codepoints nach Bereinigung, Eindeutigkeit ohne Groß-/Kleinschreibung. Titel und Beschreibung unabhängig: erster nichtleerer Wert; abweichende Werte mit Herkunft im Bericht. **Review: Niklas.** |
+| **CR-B – Robin** | Persistente Umstellung auf Foto-Album-Zuordnungen und neue Datenformatversion; v1.0-Daten einlesen (Einzelzuordnung → Zuordnungsliste) | Ein mit v1.0 erzeugter Datenbestand wird von v1.1 vollständig eingelesen; Zuordnungen, Titel und Beschreibungen bleiben erhalten; neue Mehrfachzuordnungen speichern die Bilddatei nur einmal. **Review: Tom.** |
+| **CR-C – Lennart (optional, Could)** | Erst wenn CR-A, CR-B, CR-D und CR-E fertig und getestet sind: automatische Migration mit Backup, Wiederanlauf und lokalem Bericht, mit Robin abgestimmt. Bis dahin unterstützt Lennart Regression und Tests von CR-1. | Vollständiges Backup zuerst validieren; temporäre Zielstruktur prüfen, dann aktivieren. Abbruch-/Fehlerfälle stellen v1.0 konsistent wieder her; erneuter Versuch beim nächsten Start. **Review: Robin.** |
+| **CR-D – Joseph** | Tags und Filterlogik; Metadatenzusammenführung je Feld nur, falls die optionale Migration umgesetzt wird | Höchstens fünf Tags, 1–20 Codepoints nach Bereinigung, Eindeutigkeit ohne Groß-/Kleinschreibung. Nur bei optionaler Migration: Titel und Beschreibung unabhängig, erster nichtleerer Wert, abweichende Werte mit Herkunft im Bericht. **Review: Niklas.** |
 | **CR-E – Niklas** | UC-13-Auswahl, Tagbedienung, Filter/Trefferzahl/Reset und Ansicht nicht zugeordneter Fotos; neue Löschwarnungen | Entfernen/Albumlöschung lässt gemeinsame Bilddateien bestehen; endgültiges Löschen nur bei null Zuordnungen und nach Bestätigung. Filter-„×“ löscht keine Tags. **Review: Lennart.** |
 
-Robin besitzt die Speicherumstellung, Lennart die Wiederanlaufsteuerung, Joseph die reine Metadaten-Auswahlregel. Schnittstellen und Änderungsbereiche vor Beginn trennen. Für die Migration werden echte, mit v1.0 erzeugte Bestände verwendet: verschiedene Texte, leere Texte, doppelte Inhalte in unterschiedlichen Alben und unterbrochene Schreibvorgänge. Wiederholter Start nach erfolgreicher Migration darf keine zweite Migration oder doppelte Zuordnungen erzeugen.
+Robin besitzt die Speicherumstellung; Lennart (Wiederanlauf) und Joseph (Metadaten-Auswahlregel) nur bei optionaler Migration. Schnittstellen und Änderungsbereiche vor Beginn trennen. Falls die Migration umgesetzt wird, werden für sie echte, mit v1.0 erzeugte Bestände verwendet: verschiedene Texte, leere Texte, doppelte Inhalte in unterschiedlichen Alben und unterbrochene Schreibvorgänge. Wiederholter Start nach erfolgreicher Migration darf keine zweite Migration oder doppelte Zuordnungen erzeugen.
 
 ## 6. Technische Entscheidungen vor den betroffenen Funktionen
 
@@ -111,13 +111,13 @@ Ein Paket ist fertig, wenn sein AK-Bezug und Versionsumfang stimmen, fachliche N
 | --- | --- | --- |
 | **02.–03.11.** | Requirements-Review, Zugriff, Bootstrap, Verträge, Datenformatbeispiel, erste fünf Issues | Alle können bauen/starten; Verantwortlichkeiten und nächster Integrationszeitpunkt stehen fest. |
 | **Bis 06.11.** | I-02 und möglichst I-03; frühes `v0.1.0` nur bei tatsächlich lauffähigem Stand | Album plus Speicherung/Neustart; anschließend ein Foto als vollständiger Ablauf. |
-| **Bis 15.11.** | I-04/I-05, echte Grundversion `v1.0.0` | Pflichtumfang einschließlich Mehrfachimport, Kopielöschung, Reparatur und zugehöriger Tests; Datenbestand für Migration gesichert. |
-| **16.–26.11.** | Impact Analysis, CR-A bis CR-E, Migration und Regression | CR-1, neue Löschregeln und Migrationsfehler geprüft; tatsächliches Release `v1.1.0`. |
+| **Bis 15.11.** | I-04/I-05, echte Grundversion `v1.0.0` | Pflichtumfang einschließlich Mehrfachimport, Kopielöschung, Platzhalter und zugehöriger Tests; v1.0-Testdatenbestand für den Einlesetest in v1.1 gesichert. |
+| **16.–26.11.** | Impact Analysis, CR-A, CR-B, CR-D, CR-E und Regression; Migration (CR-C) nur bei Zeitpuffer | CR-1, neue Löschregeln und Einlesen der v1.0-Daten geprüft; tatsächliches Release `v1.1.0`. |
 | **27.11.–03.12.** | Gesamtabnahme, Performance/Usability, Coverage/Refactoring, Risikobewertung und Dokumentation | Belegte Ergebnisse und bekannte Einschränkungen; technische Restpunkte abgeschlossen. |
 | **04.–06.12.** | Reserve, frischer Checkout auf beiden Systemen, Abgabeprüfung und Präsentationsprobe | Endgültiger Stand reproduzierbar; keine geplanten Features als fertig ausgeben. |
 | **07.12.** | Finale Abgabe laut Teamklärung | Tag `final` auf geprüftem Commit und vollständige geforderte Artefakte. |
 
-Bei Verzug zuerst freiwillige Zusatzarbeit und Gestaltung kürzen; v1.0-/v1.1-Sicherheits- und Datenkonsistenzregeln nicht stillschweigend streichen. Offene Pflichtumfänge mit der Auftraggeberin klären. Die bereits vereinbarte Migration ist ein erheblicher Aufwand und darf nicht erst in der letzten Woche beginnen.
+Bei Verzug zuerst freiwillige Zusatzarbeit und Gestaltung kürzen; v1.0-/v1.1-Sicherheits- und Datenkonsistenzregeln nicht stillschweigend streichen. Offene Pflichtumfänge mit der Auftraggeberin klären. Die automatische Migration ist optional und wird nur begonnen, wenn CR-1 vollständig umgesetzt und getestet ist.
 
 ## 9. Zusammenarbeit von zu Hause
 
