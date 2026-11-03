@@ -1,5 +1,15 @@
 # Projektkontext: Photo Album – Software Engineering II.1
 
+## Aktueller Arbeitsstand am 02.11.2026
+
+- Maßgeblich ist REQUIREMENTS.md v2.1, die finale Arbeitsdatei für den Beginn der konkreten Umsetzung. Ältere Requirements-Dateien und der unten dokumentierte Stand vom 01.10. sind historisch; bei Abweichungen gilt v2.1.
+- Desktop-App mit Java 21, JavaFX, Maven-Wrapper, JUnit 5, JSON und lokalen Bildkopien; Entwicklung unter Windows und macOS. Originaldateien bleiben erhalten.
+- Zuerst v1.0.0, danach CR-1/Migration für v1.1.0. Die unterschiedlichen Löschregeln je Version sind verbindlich zu beachten. TW-01 ist ohne Auftraggeberfreigabe nicht umzusetzen.
+- Aktuelle Abgabe laut Teamklärung: 07.12.2026; der unten genannte ältere Termin 23.11. ist überholt. Keine vorhandene Implementierung oder ausgeführte Tests aus dieser Dokumentationsübernahme ableiten.
+
+
+- Umsetzungsplan: `docs/UMSETZUNGSPLAN.md` mit vorgeschlagener Aufteilung auf alle fünf Mitglieder, Abhängigkeiten, Reviews und Zielterminen. Erst gemeinsamer Build/Verträge, dann v1.0, anschließend CR-1 und Migration. Plan ist keine Behauptung vorhandener Implementierung oder abgeschlossener Tests.
+
 ## Bei Arbeitsbeginn und nach Kontextkomprimierung
 
 - Diese Datei und anschließend `REQUIREMENTS.md` vollständig lesen. Weitere Artefakte nur dann als vorhanden behandeln, wenn sie tatsächlich im Ordner liegen.
