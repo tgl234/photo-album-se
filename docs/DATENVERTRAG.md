@@ -1,0 +1,238 @@
+# FrameVault – Datenvertrag v1.0 zur Teamabstimmung
+
+Stand: 05.11.2026 · Überarbeiteter Entwurf von PL-02/PL-03 · **eingearbeitet: Rückmeldungen Joseph (A–M), Lennart (D3, D5, D6) und Niklas (D3, D4, 06.11.2026)**
+
+Grundlage: REQUIREMENTS.md v2.2, bisheriger Datenvertragsentwurf und angepasster Umsetzungsplan.
+
+**Status: Nicht freigegeben.** Dieses Dokument sammelt Vorschläge und prüfbare offene Entscheidungen. Es behauptet weder Zustimmung noch vorhandene Implementierung. Bestehende Requirements bleiben verbindlich; abweichende Wünsche benötigen eine ausdrücklich dokumentierte Änderung.
+
+## 1. Ziel und unveränderte Vorgaben
+
+Tom und Robin verantworten gemeinsam Datenmodell, Albumverwaltung, JSON-Persistenz und lokale Bildablage. Joseph verantwortet primär Fotoimport und Fotometadatenlogik, Niklas die Oberfläche; Lennart unterstützt Build, Integration und Recovery. Reviews gemeinsamer Duo-Änderungen erfolgen durch ein nicht beteiligtes Teammitglied.
+
+Für v1.0 gilt:
+
+- Jedes Foto gehört genau einem Album. Derselbe Inhalt in verschiedenen Alben erzeugt getrennte Anwendungskopien.
+- Externe Originaldateien bleiben unverändert.
+- Formatversion, stabile IDs, relativer Bildpfad, SHA-256 und stabile Importreihenfolge werden gespeichert.
+- Albumname: bereinigt 1–50 Unicode-Codepoints; Eindeutigkeit ohne Groß-/Kleinschreibung; bei Kollision genau einmal „1“ anhängen. Der eigene unveränderte Name kollidiert beim Umbenennen nicht.
+- JPEG/PNG, höchstens 20.971.520 Byte, höchstens 1.000 Fotos je Album, keine Inhaltsduplikate im selben Album.
+- Titel und Beschreibung sind optional, bereinigt höchstens 50 beziehungsweise 250 Codepoints.
+- Fehlgeschlagene Einzeländerungen dürfen nach erneutem Laden keine übernommenen Teiländerungen hinterlassen. Fehlgeschlagene Löschungen müssen den vorherigen Zustand erhalten oder wiederherstellen.
+- Fehlende Bildkopien ergeben Platzhalter; ihre Metadateneinträge werden nicht automatisch entfernt.
+- Erst v1.0, danach CR-1/v1.1. Automatische Zusammenführung alter Kopien ist optional; Einlesen von v1.0-Daten in v1.1 bleibt Pflicht.
+
+## 2. Speicherstruktur – Vorschlag
+
+Eine JSON-Datei enthält den gesamten fachlichen Bestand. Bildinhalte liegen separat als verwaltete Kopien vor. Keine Datenbank und kein zusätzliches Transaktionsframework sind vorgesehen.
+
+| Umgebung | Vorgeschlagener Datenordner |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\FrameVault` (Lennart D5: Bildbestände gehören in den lokalen, nicht in den servergespiegelten Anwendungsdatenordner) |
+| macOS | `~/Library/Application Support/FrameVault` |
+| Linux | `~/.local/share/FrameVault` |
+| Tests | Injizierter temporärer Ordner; alternativ Systemeigenschaft `framevault.home` |
+
+Vorgeschlagene Bestandteile: `framevault-data.json`, letzter wiederherstellbarer Stand und `images/`. Temporäre Ablage, Sicherungen und ihre Namen werden erst mit Entscheidung D6 festgelegt.
+
+Bilddateinamen bestehen aus Foto-ID und Endung. Das verhindert Kollisionen zwischen getrennten v1.0-Kopien desselben Inhalts. Gespeicherte Pfade sind relativ und verwenden `/`.
+
+Die aktive JSON-Datei beschreibt den bestätigten fachlichen Bestand. **Sie ersetzt kein Recovery-Konzept für Bilddateien.** Dateien ohne aktive Referenz sind nicht automatisch löschbar: Sie können zu einer laufenden Änderung oder einer benötigten Sicherung gehören.
+
+## 3. JSON-Format v1 – Vorschlag
+
+Das Beispiel beschreibt ein Album mit einem Foto. Der Hash ist ein syntaktischer Beispielwert, kein Nachweis einer echten Bilddatei.
+
+```json
+{
+  "formatVersion": 1,
+  "nextImportPosition": 2,
+  "albums": [
+    {
+      "id": "0f8b6c2e-6c1d-4a63-9a0e-3b4f2d7e9a11",
+      "name": "Urlaub",
+      "createdAt": "2026-11-05T09:15:00Z"
+    }
+  ],
+  "photos": [
+    {
+      "id": "7c1e4b52-2f7a-4d0e-8a43-5e1b9d0c6f20",
+      "albumId": "0f8b6c2e-6c1d-4a63-9a0e-3b4f2d7e9a11",
+      "imageFile": "images/7c1e4b52-2f7a-4d0e-8a43-5e1b9d0c6f20.jpg",
+      "format": "JPEG",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "sizeBytes": 2483112,
+      "originalFileName": "IMG_2041.jpg",
+      "title": "Strand",
+      "description": null,
+      "importPosition": 1,
+      "importedAt": "2026-11-05T09:16:42Z"
+    }
+  ]
+}
+```
+
+### Feldregeln zur Bestätigung durch Joseph, Tom und Robin
+
+- IDs: UUID als Text, stabil und nicht wiederverwendet; jede Fotozuordnung verweist auf ein vorhandenes Album.
+- `nextImportPosition`: nächste freie globale Importposition, größer als alle vergebenen Positionen; bei Löschung nicht zurücksetzen. Zuweisung und Fortschreibung gehören zur selben Änderung wie der Import.
+- `imageFile`: ausschließlich kontrollierter relativer Pfad unter `images/`; keine absoluten Pfade und kein `..`. Auch die tatsächliche Dateiauflösung muss innerhalb des erlaubten Bereichs bleiben. **(Joseph A)** Die Endung kommt aus `format`, nie aus `originalFileName`: Eine PNG-Datei namens `IMG_1.jpg` wird als `images/<id>.png` gespeichert.
+- `format`: JPEG oder PNG nach verarbeitetem Bildinhalt; `sha256`: 64 kleine Hex-Zeichen über den vollständigen Inhalt.
+- `sizeBytes`: positive tatsächliche Dateigröße, höchstens 20.971.520 Byte.
+- `originalFileName`: nur Anzeigename, niemals Grundlage des Zielpfads.
+- `title` und `description`: bereinigter Text innerhalb der Grenzen oder `null` für leer. **(Joseph B)** Leer wird immer als `null` gespeichert, nie als `""`. Beim Laden läuft der Wert durch dieselben Wertobjekte wie bei der Eingabe.
+- Zeitpunkte: ISO-8601 UTC. Für `importedAt` gilt dieselbe Darstellung wie für `createdAt`.
+- Eindeutige Importpositionen; die Speicheranbindung prüft zusätzlich strukturelle Integrität, IDs und Referenzen beim Laden. **(Joseph C)** Nur erfolgreiche Importe erhalten eine `importPosition`; abgelehnte Dateien verbrauchen keine. Lücken sind erlaubt (entstehen ohnehin durch Löschen); es zählt nur die Reihenfolge, beim Laden wird keine Lückenlosigkeit geprüft.
+- Fehlende/beschädigte Felder und unbekannte Formatversionen dürfen nicht stillschweigend zu einem leeren, anschließend überschriebenen Bestand werden.
+
+**Anzeige (Niklas, bestätigt 06.11.):** Alben nach Erstellzeitpunkt mit stabilem ID-Tie-Breaker, Fotos nach Importposition.
+
+Es werden keine zusätzlichen EXIF-/GPS-Felder ins JSON übernommen. **Die unveränderten Bildkopien können weiterhin eingebettete EXIF-Daten enthalten.** Es wird keine Metadatenbereinigung der Bilder zugesagt.
+
+## 4. Gemeinsame Typen, Schnittstellen und Verantwortlichkeiten
+
+### Vorgeschlagene Typen
+
+| Bereich | Vorschlag | Abstimmung |
+| --- | --- | --- |
+| Domäne | Vorhandenes `AlbumName` weiterverwenden; `AlbumId`, `PhotoId`, `Album`, `Photo`, unveränderlicher `Bestand` ergänzen | Tom + Robin, Joseph |
+| Fototexte | `FotoTitel`, `FotoBeschreibung` als Wertobjekte. **(Joseph D)** Nie leer: `FotoTitel.aus(eingabe)` liefert `Optional.empty()` bei leerer Eingabe oder nur Leerraum, über 50 Codepoints einen Fehler; `FotoBeschreibung` genauso mit 250. Im JSON: `null`. | **Joseph (bestätigt 05.11.)** |
+| Textregeln | **(Joseph E/F)** Eine gemeinsame Domänenklasse `TextRegeln`: Rand-Leerraum entfernen und Codepoints zählen, genutzt von `AlbumName`, `FotoTitel`, `FotoBeschreibung` und später Tags. Als Leerraum gilt jedes Zeichen mit `Character.isWhitespace` **oder** `Character.isSpaceChar`, also auch das geschützte Leerzeichen U+00A0 (`String.strip()` entfernt es nicht). | Tom baut `TextRegeln` und stellt `AlbumName` darauf um; Review Joseph |
+| Speicherbezogene Werte | `Sha256`, `Bildformat`, `BildPfad` | Tom + Robin mit Joseph |
+| Anwendung | `AlbumService`, `ImportService`, Speicherports und fachliche Ergebnisse | Tom + Robin, Joseph, Niklas |
+| Infrastruktur | JSON- und Dateisystemimplementierung der vereinbarten Ports | Tom + Robin, Lennart |
+
+Domäne ohne JavaFX, JSON oder Dateisystemzugriffe. Anwendung koordiniert Abläufe; Infrastruktur implementiert die Ports. Domäne darf nicht von Fehlerklassen aus der Anwendungsschicht abhängig werden.
+
+**Regeln einmal implementieren (Joseph G–I, übernommen):**
+
+- **G – Ort der Prüfung:** Kapazität und Duplikate prüft der **`Bestand`**, nicht das `Album`: `Set<HinzufuegenFehler> pruefeHinzufuegen(AlbumId, Sha256)` liefert **alle** Verstöße (`ALBUM_VOLL`, `DUPLIKAT_IM_ALBUM`), damit die Meldung beide Gründe nennt (AK-02.4). Der Bestand kennt alle Fotos eines Albums – in v1.0 wie in v1.1 mit Mehrfachzuordnung –, die Regel muss bei CR-1 also nicht umziehen. Die Abweichung von der Vorlesungsfolie („Album prüft“) wird im ADR begründet.
+- **H – einmal implementiert, zweimal aufgerufen:** Der `ImportService` prüft vor dem Kopieren, `Bestand.mitFoto(...)` beim Hinzufügen noch einmal mit derselben Methode. Beim Mehrfachimport wird jede Datei gegen den aktuellen Bestand geprüft; dieselbe Datei zweimal ausgewählt wird als Duplikat erkannt.
+- **I – Grenzwerte in der Domäne:** 20.971.520 Byte und {JPEG, PNG} samt Prüfung liegen in der Domäne, ohne Dateizugriff testbar (NFA-03). Datei lesen, dekodieren und hashen gehört in die Infrastruktur; den Ablauf steuert der `ImportService`.
+
+Die Bildablage verifiziert zusätzlich die übernommene Kopie. Keine voneinander abweichenden Regelimplementierungen in UI, Import und Speicheradapter.
+
+### Benötigte Operationen – noch keine endgültigen Java-Signaturen
+
+| Vertrag | Benötigtes Verhalten | Rückmeldung von |
+| --- | --- | --- |
+| `BestandSpeicher` | Validierten Bestand laden und eine konsistente Änderung speichern; erstmaligen leeren Start von beschädigten oder unterbrochenen Beständen unterscheiden | Joseph, Lennart |
+| `BildAnalyse` **(Joseph J, neu)** | `analysiere(Path original)` liefert Größe, Format und SHA-256 und liest nur. Die Größe kommt zuerst aus den Dateiattributen, damit zu große Dateien gar nicht erst gelesen werden. Getrennt vom Ablegen der Kopie. | Joseph |
+| `BildAblage` | Original nur lesen, Kopie übernehmen und Hash prüfen (bleibt, weil sich das Original zwischen Analyse und Kopie ändern kann – Joseph K); Existenz und sicheren Anzeigezugriff liefern | Joseph, Niklas |
+| Änderungskoordinator **(Lennart D3)** | Ein gemeinsamer Koordinator führt zusammengehörige JSON- und Bildänderungen einschließlich Recovery aus. `BestandSpeicher` und `BildAblage` melden **nicht unabhängig voneinander Erfolg**; nur der Koordinator liefert das Ergebnis. Für die Oberfläche unterscheidbar: **übernommen**, **nicht übernommen**, **Wiederherstellung erforderlich**. Ein isoliertes `loeschen(pfad)` ist kein hinreichender Gesamtvertrag. | Lennart, Joseph, Niklas |
+| `AlbumService` | Erstellen, Auflisten, Umbenennen und bestätigtes Löschen | Niklas |
+| `ImportService` | Geordnete Einzelimporte, eindeutiges Ergebnis je Datei; gültige frühere Importe bleiben bei späterem Fehler bestehen. **(Joseph L)** `List<ImportErgebnis> importiere(AlbumId, List<Path>)` in Auswahlreihenfolge; `ImportErgebnis = Erfolg(dateiname, fotoId) | Abgelehnt(dateiname, Set<Grund>)` mit `Grund` ∈ {`NICHT_LESBAR`, `KEIN_BILD`, `FORMAT_UNZULAESSIG`, `ZU_GROSS`, `DUPLIKAT_IM_ALBUM`, `ALBUM_VOLL`, `SPEICHERFEHLER`}. Texte formuliert Niklas; Vorschlag: 50-Wort-Grenze (NFA-01) je Datei. **(Joseph M)** Textänderungen über `aendereTitel` / `aendereBeschreibung(FotoId, String)` mit Erfolg oder Grund (z. B. `TITEL_ZU_LANG`). | Joseph, Niklas |
+
+Für die Umsetzung legen wir Namen, Parameter, Rückgabetypen und Fehlerdarstellung einmal zentral fest (D3). Der frühere Schnittstellenvorschlag ist damit noch keine eingefrorene API.
+
+### Rückmeldung Niklas (06.11.2026) – Grundlage für die Oberfläche
+
+- **Albumansicht:** je Album ID und Anzeigename.
+- **Fotoansicht:** Foto-ID, Dateiname (`originalFileName`), optional Titel und Beschreibung sowie ein **sicherer Zugriff auf die verwaltete Bildkopie über die Foto-ID**. Fehlt die Kopie, zeigt die UI einen Platzhalter (GR-13).
+- **Mehrfachimport (Antwort auf Joseph M):** **kein** Fortschritts-Rückruf nötig. Ein Ladehinweis und am Ende eine Übersicht je Datei in Reihenfolge der übergebenen Liste genügen. Die Oberfläche bleibt währenddessen bedienbar (Import im Hintergrund-Thread).
+- **Ergebnisse (Antwort auf Joseph L):** strukturierte Ergebnisse passen; die UI muss erfolgreiche Importe und **alle** zutreffenden Gründe gleichzeitig anzeigen können (z. B. „Duplikat“ und „Album voll“). Niklas formuliert die Texte; technische Ausnahmeinhalte werden nicht ungefiltert angezeigt (NFA-01).
+- **Namensanpassung:** Ergebnis mit Album, eingegebenem und gespeichertem Namen sowie Hinweis genügt.
+- **Albumformulare:** Tom in Abstimmung mit Niklas; Niklas übernimmt Navigation und Fotoansicht.
+- **Destruktive Aktionen:** Die UI fragt vorher nach und benennt ausdrücklich die betroffenen Anwendungskopien und Metadaten. „Abbrechen“ schließt nur den Dialog, ohne Aufruf der Anwendungslogik.
+- **D6-Ergebnis:** „Änderung übernommen, Bereinigung ausstehend“ kann die UI als eigenen Hinweis anzeigen (unterstützt den Vorschlag zu O-D6). Den Abgleich mit den Akzeptanzkriterien übernimmt Lennart.
+- **Bitte an Tom/Robin:** Bescheid geben, sobald gemeinsame Methoden und Ergebnistypen im Repository stehen, damit die Oberfläche daran angebunden werden kann.
+
+## 5. Konsistenz und Wiederanlauf – gemeinsam mit Lennart konkretisieren
+
+### Nicht freigabefähiger Teil des ursprünglichen Entwurfs
+
+„Erst JSON ohne Eintrag speichern, danach Bild löschen; bei Fehler beim nächsten Start aufräumen“ erfüllt die geforderte Fehlersemantik nicht. Bei fehlgeschlagener Löschung wäre der Eintrag bereits weg. Einfaches Vertauschen der Schritte löst das Problem ebenfalls nicht.
+
+### Anforderungen des Imports (Joseph K)
+
+Der Import braucht eine **vorläufige Bildkopie**, die erst zusammen mit dem neuen Bestand gültig wird und sonst wieder verschwindet. Die Übernahme einer Datei ist ganz oder gar nicht: Schlägt sie fehl, bleibt kein Teilzustand (AK-10.5); frühere erfolgreiche Dateien desselben Mehrfachimports bleiben bestehen. Den Ablauf selbst entwerfen Tom, Robin und Lennart.
+
+### Empfohlene Richtung, noch keine fertige Transaktionsbeschreibung
+
+Ein kleines Staging-/Rollback-Verfahren für zusammengehörige Änderungen. Vor einem unumkehrbaren Schritt müssen benötigte Metadaten und Bildkopien wiederherstellbar sein. Änderungen werden innerhalb einer App-Instanz nacheinander ausgeführt, damit Laden–Ändern–Speichern keine parallele Änderung überschreibt.
+
+| Vorgang | Festzulegender Ablauf / Abnahmepunkt |
+| --- | --- |
+| JSON speichern | Temporär schreiben und validieren, vorherigen gültigen Stand sichern, Austausch vornehmen. Unterstütztes Verhalten und Grenzen von `ATOMIC_MOVE` festlegen; bei nicht unterstütztem Austausch keine stillschweigende Atomaritätszusage. |
+| Import | Kopie temporär erstellen und Inhalt prüfen; Bild und Metadaten als koordinierte Änderung übernehmen. Ein fehlgeschlagener Import bleibt fachlich unübernommen und wird beim Wiederanlauf eindeutig behandelt. |
+| Foto-/Albumlöschung | Benötigte Bilder reversibel sichern/verschieben; Fehler vor erfolgreichem Abschluss führen zum bisherigen Bestand zurück. Sammellöschung darf nicht teilweise erfolgreich erscheinen. Zeitpunkt endgültiger Bereinigung und Umgang mit deren Fehlern ausdrücklich festlegen. |
+| App-Start | Zuerst unterbrochene Änderungen erkennen und einen konsistenten Bestand herstellen. Erst danach regulär laden und eindeutig entbehrliche Reste bereinigen. |
+| Backup | Festlegen, welche Bilder zur gesicherten JSON-Version gehören und wie lange sie erhalten bleiben. Eine `.bak` ohne ihre Bilddateien ist keine vollständige Wiederherstellung. |
+| Beschädigtes JSON | Nicht überschreiben; definierte Wiederherstellung oder Fehlermeldung. Kein Aufräumen aus einem ungeprüften oder künstlich leeren Bestand ableiten. |
+
+**Vor Umsetzung gemeinsam schriftlich festlegen:** Operationsreihenfolge, Commitpunkt, zulässiger Zustand vor/nach Commit, Verhalten bei Fehler und Absturz an jedem Schritt, Backup-Retention und Bereinigung. Auch zweite gleichzeitig gestartete App-Instanzen berücksichtigen; als einfache Variante prüfen, ob Schreibzugriff auf eine Instanz beschränkt wird.
+
+### Ablauf nach Lennart (Grundlage für D6, noch nicht freigegeben)
+
+Ersetzt den ersten Staging-Vorschlag aus Toms Entwurf.
+
+1. Alten und neuen JSON-Bestand sowie ein **Journal** mit den betroffenen Bildern und ihren Prüfsummen sichern.
+2. Zu löschende Anwendungskopien zunächst **reversibel in einen Recovery-Ordner verschieben**. Beim Import die neue Kopie zunächst vollständig schreiben und prüfen.
+3. Erst danach die aktive JSON-Datei atomar ersetzen. **Dieser Austausch ist der Commitpunkt.**
+4. Bei Fehlern vor dem Commit **alle** Bildänderungen zurücknehmen; bei einer fehlgeschlagenen Albumlöschung gilt das für das gesamte Album.
+5. Beim Neustart zuerst das Journal auswerten: **alter JSON-Stand → zurückrollen, neuer Stand → Bereinigung abschließen.** Unklare oder beschädigte Zustände werden niemals als leerer Bestand überschrieben.
+
+Zusätzlich: Änderungen innerhalb der App nacheinander ausführen; eine zweite App-Instanz über eine Dateisperre (z. B. `FileChannel.tryLock`) ausschließen.
+
+**Ausdrücklich offene Entscheidung (O-D6):** Nach dem Commit können noch Recovery-Kopien existieren. Scheitert ihre Bereinigung, ist die fachliche Änderung bereits übernommen; das darf weder als vollständig abgeschlossene Löschung noch als unveränderter Fehlschlag gemeldet werden. *Vorschlag Tom zur Diskussion:* Ergebnis **übernommen** mit Hinweis „Aufräumen wird beim nächsten Start abgeschlossen“; das Journal hält die offene Bereinigung fest, der nächste Start schließt sie ab. Abgleich mit AK-08.3 und AK-07.3 nötig (gilt eine Recovery-Kopie bis zur Bereinigung als noch vorhandene Anwendungskopie?). Niklas kann „Änderung übernommen, Bereinigung ausstehend“ als eigenen Hinweis anzeigen; den AK-Abgleich übernimmt Lennart.
+
+**Vor Freigabe der Implementierung:** Fehler- und Neustarttests, insbesondere für **unterbrochene Sammellöschungen** (Albumlöschung mit mehreren Bildern). Lennart übernimmt das unabhängige Speicher-/Recovery-Review und den macOS-Nachweis.
+
+Lennart prüft gemeinsam mit dem Duo die technische Lösung. Ein OK ersetzt nicht den Nachweis gegen NFA-02 und die Löschkriterien. Ein atomarer Dateiaustausch allein beweist keine Gesamtkonsistenz oder Stromausfallsicherheit.
+
+## 6. Bibliothek und technische Entscheidungen
+
+Vorschlag Lennart (ersetzt `jackson-databind` 2.18.2 aus Toms Entwurf): Jackson über die **BOM `com.fasterxml.jackson:jackson-bom` 2.21.8**, dazu `jackson-databind` und für die Zeitwerte `jackson-datatype-jsr310`. Die BOM hält die Modulversionen zueinander kompatibel; 2.21 ist eine gepflegte LTS-Reihe, 2.21.8 enthält dokumentierte Sicherheitskorrekturen ([Release 2.21](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.21), [Advisory](https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-m8xf-2cr7-77ph)). **Buildnachweis in unserem Projekt steht noch aus**; erst danach in die `pom.xml` übernehmen.
+
+**Sprachkonvention (Joseph, D5 teilweise):** deutsche Fachbegriffe wie bei `AlbumName` (`FotoTitel`, `Bestand`, `ImportService` …). Offen: JSON-Schlüssel englisch oder deutsch.
+
+Ein ADR soll die getroffene Entscheidung begründen. `ADR-002` ist ein geplanter Bezeichner; die Existenz einer separaten Datei ist hier nicht nachgewiesen. Die Speicher-/Recovery-Entscheidung kann wegen ihres Umfangs separat dokumentiert werden.
+
+## 7. Rückmeldungen und gemeinsame Freigabe
+
+Bitte je Entscheidung antworten: **OK / Änderung nötig / noch offen**, bei Änderungen mit konkretem Gegenvorschlag. Keine Antwort gilt nicht als Zustimmung. Tom und Robin sammeln die Rückmeldungen und veröffentlichen eine konsolidierte Fassung; Änderungen an bereits besprochenen Verträgen werden den Betroffenen erneut vorgelegt.
+
+| ID | Entscheidung | Benötigte Beteiligte | Status |
+| --- | --- | --- | --- |
+| D1 | Foto-/Albumfelder, JSON-Darstellung, IDs und Importposition | Tom, Robin, Joseph | **Joseph OK** mit A–C (eingearbeitet); Tom/Robin bestätigen |
+| D2 | Verantwortung für Textwertobjekte und gemeinsame Fachregeln | Tom, Robin, Joseph | **Joseph OK**, übernimmt `FotoTitel`/`FotoBeschreibung`; D–I eingearbeitet; offen: Tom bestätigt Umbau `AlbumName` auf `TextRegeln` (E) |
+| D3 | Konkrete Ports, Ergebnis-/Fehlertypen und Anzeigezugriff | Tom, Robin, Joseph, Niklas; Lennart für Recovery-Auswirkungen | Joseph J, L, M, Lennart (Änderungskoordinator, drei Ergebniszustände) und **Niklas OK** (06.11.) eingearbeitet |
+| D4 | Anzeige-Reihenfolge, Namensanpassung, Warnungen, Albumformulare | Tom, Robin, Niklas | **Niklas OK** (06.11.); Albumformulare: Tom mit Niklas |
+| D5 | Datenordner, Testkonfiguration, JSON-Bibliothek samt Version, Sprachkonventionen | Tom, Robin, Lennart; Joseph/Niklas für gemeinsame Namen | Lennart: `%LOCALAPPDATA%`, Jackson-BOM 2.21.8 + jsr310 (eingearbeitet, Buildnachweis offen); deutsche Fachbegriffe (Joseph); offen: Sprache der JSON-Schlüssel |
+| D6 | Commitpunkt, Löschung, Backup, Bereinigung, Wiederanlauf und koordinierte Schreibzugriffe | Tom, Robin, Lennart; Joseph für Importvertrag | Lennarts Journal-Ablauf als Grundlage eingearbeitet (§5); **offen: O-D6** und Fehler-/Neustarttests vor Freigabe |
+
+### Kopierbare Antwortvorlage
+
+```text
+Name:
+Geprüfte Fassung/Datum:
+D1: OK / Änderung nötig / offen – Begründung oder Vorschlag
+D2: OK / Änderung nötig / offen – Begründung oder Vorschlag
+D3: OK / Änderung nötig / offen – Begründung oder Vorschlag
+D4: OK / Änderung nötig / offen – Begründung oder Vorschlag
+D5: OK / Änderung nötig / offen – Begründung oder Vorschlag
+D6: OK / Änderung nötig / offen – Begründung oder Vorschlag
+Nur die für mich relevanten Punkte beantwortet; weitere Hinweise:
+```
+
+### Freigabestand der konsolidierten Fassung
+
+- [ ] Tom und Robin haben alle Rückmeldungen eingearbeitet oder offene Widersprüche sichtbar geklärt.
+- [x] Joseph bestätigt seine betroffenen Felder, Regeln und Schnittstellen (05.11.2026, mit Präzisierungen A–M).
+- [x] Niklas bestätigt die für Oberfläche und Bedienung relevanten Verträge (06.11.2026).
+- [ ] Lennart bestätigt die mit ihm abgestimmten Infrastruktur- und Recovery-Entscheidungen. *(05.11.: Rückmeldung eingearbeitet; Freigabe von D6 steht aus.)*
+- [ ] Keine requirementswidrige Lösch-/Fehlersemantik bleibt offen.
+- [ ] Die finale Fassung und konkreten Schnittstellen liegen als gemeinsame Grundlage im Repository vor.
+
+## 8. Danach in kleinen Schritten umsetzen
+
+1. Freigegebene Typen und Albumlogik mit InMemory-Speicher; bestehendes `AlbumName` wiederverwenden. Tests für Namen, einmalige Anpassung, Umbenennen und unveränderten Zustand bei Fehlern.
+2. JSON-Speicherung und erneutes Laden mit echten temporären Dateien. Beschädigte Daten, unbekannte Version, Schreibfehler und koordinierte Änderungen prüfen. Erster Integrationsnachweis mit Niklas: Album anlegen → Neustart → Anzeige.
+3. Bildkopien mit Josephs Import verbinden: Inhalt erhalten, Originalschutz, Fehlerpfade und Neustart prüfen.
+4. Bestätigtes Foto-/Albumlöschen und Recovery nach dem verabschiedeten Konzept. Fehler und Unterbrechungen vor/nach Commit einschließlich fehlgeschlagener Sammellöschung und Backup-Wiederherstellung testen.
+
+Jeder Teil umfasst passende Tests, kurze Dokumentation, unabhängiges Review und grüne CI. Diese Liste ist ein Plan, kein Nachweis ausgeführter Tests oder vorhandenen Codes.
+
+## 9. Ausblick v1.1
+
+Eine neue Formatversion wird Mehrfachzuordnungen und Tags abbilden; Löschregeln ändern sich ebenfalls. `albumId` → `albumIds` ist nur ein möglicher Teil der späteren Änderung, nicht die vollständige Spezifikation. v1.0-Bestände müssen lesbar bleiben. Automatische Deduplikation und Metadatenzusammenführung bleiben optional und werden jetzt nicht implementiert.

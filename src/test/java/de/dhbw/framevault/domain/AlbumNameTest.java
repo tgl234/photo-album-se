@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** Grenzwert- und Äquivalenzklassentests zu GR-01/GR-02 (AK-05.1–05.3, AK-05.5, AK-05.7). */
 class AlbumNameTest {
 
-    private static final String EMOJI = "📷"; // 📷 = 1 Codepoint, 2 UTF-16-Einheiten
+    private static final String EMOJI = "\uD83D\uDCF7"; // 📷 = 1 Codepoint, 2 UTF-16-Einheiten
 
     @Test
     void entferntRandLeerraum() {
@@ -19,7 +19,13 @@ class AlbumNameTest {
 
     @Test
     void lehntNurLeerraumAb() {
-        assertThrows(IllegalArgumentException.class, () -> new AlbumName("   "));
+        RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> new AlbumName("   "));
+        assertEquals(RegelVerletzung.Art.NAME_LEER, fehler.art());
+    }
+
+    @Test
+    void lehntNurGeschuetzteLeerzeichenAb() {
+        assertThrows(RegelVerletzung.class, () -> new AlbumName("\u00A0\u00A0"));
     }
 
     @Test
@@ -40,7 +46,8 @@ class AlbumNameTest {
 
     @Test
     void lehntEinundfuenfzigZeichenAb() {
-        assertThrows(IllegalArgumentException.class, () -> new AlbumName("a".repeat(51)));
+        RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> new AlbumName("a".repeat(51)));
+        assertEquals(RegelVerletzung.Art.NAME_ZU_LANG, fehler.art());
     }
 
     @Test
@@ -51,7 +58,7 @@ class AlbumNameTest {
 
     @Test
     void lehntEinundfuenfzigEmojisAb() {
-        assertThrows(IllegalArgumentException.class, () -> new AlbumName(EMOJI.repeat(51)));
+        assertThrows(RegelVerletzung.class, () -> new AlbumName(EMOJI.repeat(51)));
     }
 
     @Test
@@ -62,5 +69,15 @@ class AlbumNameTest {
     @Test
     void urlaub1IstEinAndererName() {
         assertFalse(new AlbumName("Urlaub").kollidiertMit(new AlbumName("Urlaub1")));
+    }
+
+    @Test
+    void haengtEinmalEinsAn() {
+        assertEquals("Urlaub1", new AlbumName("Urlaub").mitAnhangEins().orElseThrow().wert());
+    }
+
+    @Test
+    void haengtBeiFuenfzigZeichenNichtsAn() {
+        assertTrue(new AlbumName("a".repeat(50)).mitAnhangEins().isEmpty());
     }
 }
