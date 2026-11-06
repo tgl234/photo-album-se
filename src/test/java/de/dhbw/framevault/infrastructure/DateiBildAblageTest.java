@@ -1,0 +1,86 @@
+package de.dhbw.framevault.infrastructure;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.dhbw.framevault.TestDaten;
+import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.BildPfad;
+import de.dhbw.framevault.domain.Bildformat;
+import de.dhbw.framevault.domain.PhotoId;
+import de.dhbw.framevault.domain.Sha256;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** GR-11 / AK-10.3: Kopie mit Hashprüfung, Original bleibt unverändert (echte Dateien). */
+class DateiBildAblageTest {
+
+    @TempDir
+    Path temp;
+
+    private Path daten;
+    private Path original;
+    private DateiBildAblage ablage;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        daten = temp.resolve("daten");
+        original = temp.resolve("benutzer").resolve("IMG_1.jpg");
+        Files.createDirectories(original.getParent());
+        Files.write(original, new byte[] {(byte) 0xFF, (byte) 0xD8, 1, 2, 3, 4, 5});
+        ablage = new DateiBildAblage(daten);
+    }
+
+    @Test
+    void ak10_3_kopieIstInhaltsgleichUndOriginalUnveraendert() throws IOException {
+        FileTime vorher = Files.getLastModifiedTime(original);
+        byte[] inhaltVorher = Files.readAllBytes(original);
+        PhotoId id = PhotoId.neu();
+
+        BildPfad pfad = ablage.uebernehmen(original, id, Bildformat.PNG, Hashing.sha256(original));
+
+        assertEquals("images/" + id + ".png", pfad.wert());
+        assertArrayEquals(inhaltVorher, Files.readAllBytes(ablage.aufloesen(pfad)));
+        assertArrayEquals(inhaltVorher, Files.readAllBytes(original));
+        assertEquals(vorher, Files.getLastModifiedTime(original));
+        assertTrue(ablage.existiert(pfad));
+        assertFalse(ablage.aufloesen(pfad).startsWith(original.getParent()));
+    }
+
+    @Test
+    void abweichenderInhaltHinterlaesstKeineDatei() throws IOException {
+        PhotoId id = PhotoId.neu();
+        Sha256 falsch = TestDaten.hash(42);
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class,
+                () -> ablage.uebernehmen(original, id, Bildformat.JPEG, falsch));
+        assertEquals(SpeicherFehler.Art.KOPIE_FEHLERHAFT, fehler.art());
+        assertFalse(ablage.existiert(BildPfad.fuer(id, Bildformat.JPEG)));
+        try (Stream<Path> reste = Files.list(daten.resolve("images"))) {
+            assertEquals(0, reste.count());
+        }
+    }
+
+    @Test
+    void fehlendeQuelleWirdGemeldet() {
+        Path fehlt = temp.resolve("gibt-es-nicht.jpg");
+        assertThrows(SpeicherFehler.class,
+                () -> ablage.uebernehmen(fehlt, PhotoId.neu(), Bildformat.JPEG, TestDaten.hash(1)));
+    }
+
+    @Test
+    void verwerfenEntferntNichtUebernommeneKopie() throws IOException {
+        BildPfad pfad = ablage.uebernehmen(original, PhotoId.neu(), Bildformat.JPEG, Hashing.sha256(original));
+        ablage.verwerfen(pfad);
+        assertFalse(ablage.existiert(pfad));
+        assertTrue(Files.exists(original));
+    }
+}

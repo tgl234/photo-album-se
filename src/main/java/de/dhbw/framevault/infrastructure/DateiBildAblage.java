@@ -1,0 +1,87 @@
+package de.dhbw.framevault.infrastructure;
+
+import de.dhbw.framevault.application.BildAblage;
+import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.BildPfad;
+import de.dhbw.framevault.domain.Bildformat;
+import de.dhbw.framevault.domain.PhotoId;
+import de.dhbw.framevault.domain.Sha256;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Objects;
+
+/**
+ * Verwaltete Bildkopien im Ordner {@code images/} des Datenordners (GR-11, Datenvertrag §2).
+ *
+ * <p>Ablauf beim Übernehmen: Original nach {@code images/<id>.<endung>.tmp} kopieren
+ * (Original wird nur gelesen) → Inhalt per SHA-256 prüfen → atomar umbenennen. Bei jedem
+ * Fehler wird die temporäre Datei entfernt, und es entsteht keine halbe Kopie.
+ */
+public class DateiBildAblage implements BildAblage {
+
+    private final Path bildOrdner;
+
+    public DateiBildAblage(Path datenordner) {
+        this.bildOrdner = Objects.requireNonNull(datenordner).toAbsolutePath().normalize()
+                .resolve(BildPfad.ORDNER.substring(0, BildPfad.ORDNER.length() - 1));
+    }
+
+    @Override
+    public BildPfad uebernehmen(Path original, PhotoId id, Bildformat format, Sha256 erwarteterInhalt) {
+        BildPfad pfad = BildPfad.fuer(id, format);
+        Path ziel = aufloesen(pfad);
+        Path temp = ziel.resolveSibling(ziel.getFileName() + ".tmp");
+        try {
+            Files.createDirectories(bildOrdner);
+            if (Files.exists(ziel)) {
+                throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Für dieses Foto existiert bereits eine Kopie.");
+            }
+            Files.copy(original, temp, StandardCopyOption.REPLACE_EXISTING);
+            Sha256 tatsaechlich = Hashing.sha256(temp);
+            if (!tatsaechlich.equals(erwarteterInhalt)) {
+                throw new SpeicherFehler(SpeicherFehler.Art.KOPIE_FEHLERHAFT,
+                        "Die Kopie weicht vom geprüften Original ab. Wurde die Datei inzwischen geändert?");
+            }
+            Files.move(temp, ziel, StandardCopyOption.ATOMIC_MOVE);
+            return pfad;
+        } catch (IOException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Das Bild konnte nicht übernommen werden.", e);
+        } finally {
+            loescheStill(temp);
+        }
+    }
+
+    @Override
+    public void verwerfen(BildPfad pfad) {
+        try {
+            Files.deleteIfExists(aufloesen(pfad));
+        } catch (IOException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Die Kopie konnte nicht entfernt werden.", e);
+        }
+    }
+
+    @Override
+    public boolean existiert(BildPfad pfad) {
+        return Files.isRegularFile(aufloesen(pfad));
+    }
+
+    @Override
+    public Path aufloesen(BildPfad pfad) {
+        Path aufgeloest = bildOrdner.resolve(pfad.dateiname()).normalize();
+        if (!aufgeloest.getParent().equals(bildOrdner)) {
+            throw new IllegalArgumentException("Bildpfad liegt außerhalb der Ablage: " + pfad);
+        }
+        return aufgeloest;
+    }
+
+    private static void loescheStill(Path datei) {
+        try {
+            Files.deleteIfExists(datei);
+        } catch (IOException ignoriert) {
+            // Rest wird beim nächsten Start aufgeräumt (D6).
+        }
+    }
+}
