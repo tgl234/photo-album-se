@@ -1,0 +1,196 @@
+package de.dhbw.framevault.infrastructure;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import de.dhbw.framevault.application.BestandSpeicher;
+import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.Album;
+import de.dhbw.framevault.domain.AlbumId;
+import de.dhbw.framevault.domain.AlbumName;
+import de.dhbw.framevault.domain.Bestand;
+import de.dhbw.framevault.domain.BildPfad;
+import de.dhbw.framevault.domain.Bildformat;
+import de.dhbw.framevault.domain.FotoBeschreibung;
+import de.dhbw.framevault.domain.FotoTitel;
+import de.dhbw.framevault.domain.Photo;
+import de.dhbw.framevault.domain.PhotoId;
+import de.dhbw.framevault.domain.Sha256;
+
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Speichert den Bestand als {@code framevault-data.json} (Datenvertrag §3, ADR-002).
+ *
+ * <p><b>Schreiben:</b> neuen Stand in {@code .tmp} schreiben und zurücklesen → bisherige Datei
+ * als {@code .bak} sichern → {@code .tmp} atomar über die Hauptdatei verschieben. Schlägt ein
+ * Schritt fehl, bleibt die bisherige Hauptdatei gültig. Ohne Unterstützung für atomares
+ * Verschieben wird nicht stillschweigend unsicher gespeichert, sondern ein Fehler gemeldet.
+ *
+ * <p><b>Laden:</b> fehlt die Hauptdatei ganz, ist der Bestand leer. Gibt es nur noch Reste
+ * ({@code .tmp}/{@code .bak}) oder ist die Datei beschädigt oder von unbekannter Version,
+ * wird ein {@link SpeicherFehler} gemeldet und nichts überschrieben.
+ */
+public class JsonBestandSpeicher implements BestandSpeicher {
+
+    public static final int FORMAT_VERSION = 1;
+    static final String DATEINAME = "framevault-data.json";
+
+    private final Path datei;
+    private final Path temp;
+    private final Path sicherung;
+    private final ObjectMapper mapper;
+
+    public JsonBestandSpeicher(Path datenordner) {
+        Path ordner = Objects.requireNonNull(datenordner).toAbsolutePath().normalize();
+        this.datei = ordner.resolve(DATEINAME);
+        this.temp = ordner.resolve(DATEINAME + ".tmp");
+        this.sicherung = ordner.resolve(DATEINAME + ".bak");
+        this.mapper = new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .enable(SerializationFeature.INDENT_OUTPUT)
+                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
+    }
+
+    @Override
+    public Bestand laden() {
+        if (!Files.exists(datei)) {
+            if (Files.exists(sicherung) || Files.exists(temp)) {
+                throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND,
+                        "Die Daten wurden möglicherweise nicht vollständig gespeichert. Bitte nicht weiterarbeiten "
+                                + "und das Team informieren.");
+            }
+            return Bestand.leer();
+        }
+        byte[] inhalt;
+        try {
+            inhalt = Files.readAllBytes(datei);
+        } catch (IOException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
+        }
+        return lese(inhalt);
+    }
+
+    @Override
+    public void speichern(Bestand neu) {
+        Objects.requireNonNull(neu);
+        try {
+            byte[] inhalt = mapper.writeValueAsBytes(BestandDto.aus(neu));
+            Files.createDirectories(datei.getParent());
+            Files.write(temp, inhalt);
+            if (!lese(Files.readAllBytes(temp)).equals(neu)) {
+                throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Die Daten wurden fehlerhaft geschrieben.");
+            }
+            if (Files.exists(datei)) {
+                Files.copy(datei, sicherung, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.move(temp, datei, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            loescheTemp();
+            throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER,
+                    "Der Speicherort unterstützt kein sicheres Ersetzen. Es wurde nichts geändert.", e);
+        } catch (IOException e) {
+            loescheTemp();
+            throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Die Änderung konnte nicht gespeichert werden.", e);
+        } catch (SpeicherFehler e) {
+            loescheTemp();
+            throw e;
+        }
+    }
+
+    private Bestand lese(byte[] inhalt) {
+        BestandDto dto;
+        try {
+            dto = mapper.readValue(inhalt, BestandDto.class);
+        } catch (JsonProcessingException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten sind beschädigt.", e);
+        } catch (IOException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
+        }
+        if (dto.formatVersion() != FORMAT_VERSION) {
+            throw new SpeicherFehler(SpeicherFehler.Art.UNBEKANNTE_VERSION,
+                    "Die Daten stammen aus einer anderen FrameVault-Version (" + dto.formatVersion() + ").");
+        }
+        try {
+            return dto.zuBestand();
+        } catch (RuntimeException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten sind ungültig.", e);
+        }
+    }
+
+    private void loescheTemp() {
+        try {
+            Files.deleteIfExists(temp);
+        } catch (IOException ignoriert) {
+            // ein Rest-.tmp führt beim Laden zu keinem falschen Bestand, weil die Hauptdatei gilt
+        }
+    }
+
+    // ------------------------------------------------------------------ JSON-Format v1
+
+    record BestandDto(int formatVersion, long nextImportPosition, List<AlbumDto> albums, List<PhotoDto> photos) {
+
+        BestandDto {
+            Objects.requireNonNull(albums, "albums fehlt");
+            Objects.requireNonNull(photos, "photos fehlt");
+        }
+
+        static BestandDto aus(Bestand b) {
+            return new BestandDto(FORMAT_VERSION, b.naechsteImportPosition(),
+                    b.alben().stream().map(AlbumDto::aus).toList(),
+                    b.fotos().stream().map(PhotoDto::aus).toList());
+        }
+
+        Bestand zuBestand() {
+            return new Bestand(albums.stream().map(AlbumDto::zuAlbum).toList(),
+                    photos.stream().map(PhotoDto::zuFoto).toList(), nextImportPosition);
+        }
+    }
+
+    record AlbumDto(String id, String name, Instant createdAt) {
+
+        static AlbumDto aus(Album a) {
+            return new AlbumDto(a.id().toString(), a.name().wert(), a.erstelltAm());
+        }
+
+        Album zuAlbum() {
+            return new Album(AlbumId.aus(id), new AlbumName(name), Objects.requireNonNull(createdAt));
+        }
+    }
+
+    record PhotoDto(String id, String albumId, String imageFile, String format, String sha256, long sizeBytes,
+                    String originalFileName, String title, String description, long importPosition,
+                    Instant importedAt) {
+
+        static PhotoDto aus(Photo f) {
+            return new PhotoDto(f.id().toString(), f.albumId().toString(), f.bildDatei().wert(), f.format().name(),
+                    f.sha256().hex(), f.groesseBytes(), f.originalDateiname(),
+                    f.titel().map(FotoTitel::wert).orElse(null),
+                    f.beschreibung().map(FotoBeschreibung::wert).orElse(null),
+                    f.importPosition(), f.importiertAm());
+        }
+
+        Photo zuFoto() {
+            if ("".equals(title) || "".equals(description)) {
+                throw new IllegalArgumentException("Leere Texte werden als null gespeichert, nie als \"\".");
+            }
+            return new Photo(PhotoId.aus(id), AlbumId.aus(albumId), new BildPfad(imageFile),
+                    Bildformat.valueOf(format), new Sha256(sha256), sizeBytes, originalFileName,
+                    FotoTitel.aus(title), FotoBeschreibung.aus(description), importPosition,
+                    Objects.requireNonNull(importedAt));
+        }
+    }
+}

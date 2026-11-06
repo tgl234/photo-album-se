@@ -1,0 +1,121 @@
+package de.dhbw.framevault.infrastructure;
+
+import static de.dhbw.framevault.TestDaten.album;
+import static de.dhbw.framevault.TestDaten.foto;
+import static de.dhbw.framevault.TestDaten.hash;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.Album;
+import de.dhbw.framevault.domain.Bestand;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** C2/C5 und AK-PERSIST-01: Speichern, Neustart, beschädigte Daten, Schreibfehler (echte Dateien). */
+class JsonBestandSpeicherTest {
+
+    @TempDir
+    Path ordner;
+
+    private Path datei() {
+        return ordner.resolve(JsonBestandSpeicher.DATEINAME);
+    }
+
+    @Test
+    void ohneDateiIstDerBestandLeer() {
+        assertEquals(Bestand.leer(), new JsonBestandSpeicher(ordner).laden());
+    }
+
+    @Test
+    void i02_albumBleibtNachNeustartErhalten() {
+        new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Urlaub");
+
+        AlbumService nachNeustart = new AlbumService(new JsonBestandSpeicher(ordner));
+
+        assertEquals("Urlaub", nachNeustart.alle().get(0).name().wert());
+    }
+
+    @Test
+    void speichernUndLadenErhaeltAlleWerte() {
+        Album a = album("Urlaub");
+        Bestand bestand = Bestand.leer().mitAlbum(a).mitFoto(foto(a.id(), 1, hash(1)));
+        new JsonBestandSpeicher(ordner).speichern(bestand);
+
+        assertEquals(bestand, new JsonBestandSpeicher(ordner).laden());
+    }
+
+    @Test
+    void jsonFolgtDemDatenvertrag() throws IOException {
+        Album a = album("Urlaub");
+        new JsonBestandSpeicher(ordner).speichern(Bestand.leer().mitAlbum(a).mitFoto(foto(a.id(), 1, hash(1))));
+        String json = Files.readString(datei());
+
+        assertTrue(json.contains("\"formatVersion\" : 1"));
+        assertTrue(json.contains("\"albumId\""));
+        assertTrue(json.contains("\"description\" : null"));
+        assertTrue(json.contains("\"createdAt\" : \"2026-11-05T09:15:00Z\""));
+        assertFalse(json.contains(ordner.toString()));
+    }
+
+    @Test
+    void zweitesSpeichernLegtSicherungAn() {
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        speicher.speichern(Bestand.leer().mitAlbum(album("A")));
+        speicher.speichern(speicher.laden().mitAlbum(album("B")));
+        assertTrue(Files.exists(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".bak")));
+    }
+
+    @Test
+    void beschaedigteDateiWirdGemeldetUndNichtUeberschrieben() throws IOException {
+        Files.writeString(datei(), "{ kaputt", StandardCharsets.UTF_8);
+        byte[] vorher = Files.readAllBytes(datei());
+
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
+
+        assertEquals(SpeicherFehler.Art.BESCHAEDIGT, fehler.art());
+        assertArrayEquals(vorher, Files.readAllBytes(datei()));
+    }
+
+    @Test
+    void unbekannteVersionWirdGemeldet() throws IOException {
+        Files.writeString(datei(), "{\"formatVersion\":2,\"nextImportPosition\":1,\"albums\":[],\"photos\":[]}");
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
+        assertEquals(SpeicherFehler.Art.UNBEKANNTE_VERSION, fehler.art());
+    }
+
+    @Test
+    void leererTextStattNullGiltAlsBeschaedigt() throws IOException {
+        Album a = album("Urlaub");
+        new JsonBestandSpeicher(ordner).speichern(Bestand.leer().mitAlbum(a).mitFoto(foto(a.id(), 1, hash(1))));
+        Files.writeString(datei(), Files.readString(datei()).replace("\"description\" : null", "\"description\" : \"\""));
+        assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
+    }
+
+    @Test
+    void nurNochSicherungVorhandenIstUnklarerZustand() throws IOException {
+        Files.writeString(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".bak"), "{}");
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
+        assertEquals(SpeicherFehler.Art.UNKLARER_ZUSTAND, fehler.art());
+    }
+
+    @Test
+    void akPersist01_schreibfehlerLaesstAltenStandGueltig() throws IOException {
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        speicher.speichern(Bestand.leer().mitAlbum(album("Urlaub")));
+        Bestand vorher = speicher.laden();
+        Files.createDirectory(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".tmp")); // Schreiben scheitert
+
+        assertThrows(SpeicherFehler.class, () -> speicher.speichern(vorher.mitAlbum(album("Reise"))));
+
+        assertEquals(vorher, new JsonBestandSpeicher(ordner).laden());
+    }
+}
