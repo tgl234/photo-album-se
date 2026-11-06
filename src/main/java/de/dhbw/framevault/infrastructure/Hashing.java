@@ -17,12 +17,7 @@ public final class Hashing {
     }
 
     public static Sha256 sha256(Path datei) throws IOException {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 nicht verfügbar", e);
-        }
+        MessageDigest digest = neuerDigest();
         try (InputStream in = Files.newInputStream(datei)) {
             byte[] puffer = new byte[64 * 1024];
             int gelesen;
@@ -31,5 +26,18 @@ public final class Hashing {
             }
         }
         return new Sha256(HexFormat.of().formatHex(digest.digest()));
+    }
+
+    /** SHA-256 über einen bereits eingelesenen Inhalt, z. B. bei der Bildanalyse. */
+    public static Sha256 sha256(byte[] inhalt) {
+        return new Sha256(HexFormat.of().formatHex(neuerDigest().digest(inhalt)));
+    }
+
+    private static MessageDigest neuerDigest() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 nicht verfügbar", e);
+        }
     }
 }
