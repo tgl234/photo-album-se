@@ -1,0 +1,37 @@
+package de.dhbw.framevault.domain;
+
+import java.util.Objects;
+
+/**
+ * Fachliche Ablehnung einer Eingabe oder Änderung (NFA-01).
+ *
+ * <p>Die Meldung ist für Nutzer:innen formuliert und hat höchstens 50 Wörter.
+ * Die {@link Art} erlaubt der Oberfläche, eigene Texte zu wählen.
+ */
+public class RegelVerletzung extends IllegalArgumentException {
+
+    /** Art der Regelverletzung. */
+    public enum Art {
+        NAME_LEER,
+        NAME_ZU_LANG,
+        NAME_VERGEBEN,
+        ALBUM_NICHT_GEFUNDEN,
+        TITEL_ZU_LANG,
+        BESCHREIBUNG_ZU_LANG,
+        HINZUFUEGEN_ABGELEHNT,
+        BESTAND_UNGUELTIG
+    }
+
+    private static final long serialVersionUID = 1L;
+
+    private final Art art;
+
+    public RegelVerletzung(Art art, String meldung) {
+        super(meldung);
+        this.art = Objects.requireNonNull(art);
+    }
+
+    public Art art() {
+        return art;
+    }
+}
