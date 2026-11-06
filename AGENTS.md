@@ -1,5 +1,13 @@
 # Projektkontext: Photo Album – Software Engineering II.1
 
+## Aktueller Arbeitsstand am 06.11.2026 – PL-05, erster Schritt
+
+- Die tatsächlich vorhandene `REQUIREMENTS.md` ist v2.2; sie und `docs/UMSETZUNGSPLAN.md` ersetzen die älteren Versionsverweise unten.
+- Auf `feature/pl-05-navigation` zeigt die JavaFX-Oberfläche eine Albumübersicht, die Fotoeinträge eines gewählten Albums und eine Rückkehr zur Übersicht; leere Alben haben einen eigenen Hinweis. Bezug: UC-02/FA-06, Anzeigeanteil von AK-06.1.
+- Im geprüften Branch fehlen Anwendungsdienste. Auf Niklas' Auftrag stammen die Daten deshalb ausschließlich aus `ui/NavigationTestdaten.java`, bleiben im Arbeitsspeicher und werden als Testdaten gekennzeichnet. `AlbumNavigation` enthält nur paketinterne Anzeigedaten, keine neuen gemeinsamen Verträge. Die Datenquelle wird in `FrameVaultApp.start` eingesetzt und später ersetzt.
+- Dieser Schritt umfasst keine Albumformulare (Tom), keinen Import, Speicherzugriff, Löschung, Tags oder Bildvorschauen. PL-05 insgesamt ist noch nicht fertig.
+- `mvnw.cmd verify` war unter Windows mit lokalem JDK 25 und Compilerziel Java 21 erfolgreich (10 bestehende Tests). Die Fotoeintragsansicht wurde visuell gesichtet; die vollständige Klickprüfung bleibt offen, da die Fensterautomation scheiterte. Details und manuelle Prüfschritte: `TESTING.md`, `docs/ENTWICKLUNG.md`. JDK-21-/macOS-Nachweis, menschliches Review und CI dieses Branchstands stehen aus. Commit und Push übernimmt Niklas.
+
 ## Aktueller Arbeitsstand am 02.11.2026
 
 - Maßgeblich ist REQUIREMENTS.md v2.1, die finale Arbeitsdatei für den Beginn der konkreten Umsetzung. Ältere Requirements-Dateien und der unten dokumentierte Stand vom 01.10. sind historisch; bei Abweichungen gilt v2.1.

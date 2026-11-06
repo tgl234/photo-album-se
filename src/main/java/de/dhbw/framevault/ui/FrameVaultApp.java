@@ -10,7 +10,7 @@ import javafx.stage.Stage;
 /**
  * JavaFX-Oberfläche von FrameVault.
  *
- * <p>Vorerst nur ein leeres Startfenster (PL-01). Die Albumübersicht folgt mit PL-05.
+ * <p>PL-05: Navigation mit flüchtigen Testdaten, bis abgestimmte Anwendungsdienste vorliegen.
  */
 public class FrameVaultApp extends Application {
 
@@ -18,11 +18,17 @@ public class FrameVaultApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        Label platzhalter = new Label("FrameVault – noch keine Alben");
-        BorderPane wurzel = new BorderPane(platzhalter);
+        // Einziger Einstieg für die Testdaten; später durch Anwendungsdienste ersetzen.
+        BorderPane wurzel = new BorderPane(new AlbumNavigation(NavigationTestdaten.alben()));
         wurzel.setPadding(new Insets(24));
+        Label testdatenHinweis = new Label("Testdaten – nur zur Ansicht, werden nicht gespeichert.");
+        testdatenHinweis.setWrapText(true);
+        BorderPane.setMargin(testdatenHinweis, new Insets(16, 0, 0, 0));
+        wurzel.setBottom(testdatenHinweis);
 
         stage.setTitle(TITEL);
+        stage.setMinWidth(520);
+        stage.setMinHeight(360);
         stage.setScene(new Scene(wurzel, 960, 640));
         stage.show();
     }
