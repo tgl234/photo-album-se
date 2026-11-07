@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -67,21 +68,42 @@ public class JsonBestandSpeicher implements BestandSpeicher {
 
     @Override
     public Bestand laden() {
-        if (!Files.exists(datei)) {
-            if (Files.exists(sicherung) || Files.exists(temp)) {
-                throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND,
-                        "Die Daten wurden möglicherweise nicht vollständig gespeichert. Bitte nicht weiterarbeiten "
-                                + "und das Team informieren.");
-            }
-            return Bestand.leer();
-        }
-        byte[] inhalt;
         try {
-            inhalt = Files.readAllBytes(datei);
+            byte[] inhalt;
+            try {
+                inhalt = Files.readAllBytes(datei);
+            } catch (NoSuchFileException fehlt) {
+                // Ein fehlender Erstbestand ist erlaubt, ein unzugänglicher oder ungültiger
+                // Ordnerpfad nicht. Files.exists() würde diese Fälle nicht unterscheiden.
+                for (Path eltern = datei.getParent(); eltern != null; eltern = eltern.getParent()) {
+                    try {
+                        if (!Files.readAttributes(eltern, BasicFileAttributes.class).isDirectory()) {
+                            throw new IOException("Der Datenordnerpfad enthält eine Datei.");
+                        }
+                        break;
+                    } catch (NoSuchFileException ordnerFehlt) {
+                        if (eltern.getParent() == null) {
+                            throw ordnerFehlt;
+                        }
+                        // Auch ein noch nicht angelegter Datenordner ist beim Erststart erlaubt.
+                    }
+                }
+                for (Path rest : List.of(sicherung, temp)) {
+                    try {
+                        Files.readAttributes(rest, BasicFileAttributes.class);
+                        throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND,
+                                "Die Daten wurden möglicherweise nicht vollständig gespeichert. Bitte nicht weiterarbeiten "
+                                        + "und das Team informieren.");
+                    } catch (NoSuchFileException restFehlt) {
+                        // Nur tatsächlich fehlende Reste erlauben einen leeren Erstbestand.
+                    }
+                }
+                return Bestand.leer();
+            }
+            return lese(inhalt);
         } catch (IOException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
         }
-        return lese(inhalt);
     }
 
     @Override
@@ -119,6 +141,9 @@ public class JsonBestandSpeicher implements BestandSpeicher {
             throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten sind beschädigt.", e);
         } catch (IOException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
+        }
+        if (dto == null) {
+            throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten enthalten keinen Bestand.");
         }
         if (dto.formatVersion() != FORMAT_VERSION) {
             throw new SpeicherFehler(SpeicherFehler.Art.UNBEKANNTE_VERSION,

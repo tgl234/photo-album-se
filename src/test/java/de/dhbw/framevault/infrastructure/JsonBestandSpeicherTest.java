@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,27 @@ class JsonBestandSpeicherTest {
     @Test
     void ohneDateiIstDerBestandLeer() {
         assertEquals(Bestand.leer(), new JsonBestandSpeicher(ordner).laden());
+    }
+
+    @Test
+    void nochNichtAngelegterDatenordnerIstLeerUndWirdNichtAngelegt() {
+        Path neu = ordner.resolve("noch-nicht").resolve("FrameVault");
+
+        assertEquals(Bestand.leer(), new JsonBestandSpeicher(neu).laden());
+        assertFalse(Files.exists(neu));
+    }
+
+    @Test
+    void dateiImDatenordnerpfadIstLesefehlerUndKeinLeererBestand() throws IOException {
+        Path blockiert = ordner.resolve("datei-statt-ordner");
+        Files.writeString(blockiert, "unveraendert", StandardCharsets.UTF_8);
+
+        for (Path datenordner : List.of(blockiert, blockiert.resolve("FrameVault"))) {
+            SpeicherFehler fehler = assertThrows(SpeicherFehler.class,
+                    () -> new JsonBestandSpeicher(datenordner).laden());
+            assertEquals(SpeicherFehler.Art.NICHT_LESBAR, fehler.art());
+        }
+        assertEquals("unveraendert", Files.readString(blockiert));
     }
 
     @Test
@@ -86,6 +108,16 @@ class JsonBestandSpeicherTest {
     }
 
     @Test
+    void jsonNullIstBeschaedigtUndWirdNichtUeberschrieben() throws IOException {
+        Files.writeString(datei(), "null", StandardCharsets.UTF_8);
+
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
+
+        assertEquals(SpeicherFehler.Art.BESCHAEDIGT, fehler.art());
+        assertEquals("null", Files.readString(datei()));
+    }
+
+    @Test
     void unbekannteVersionWirdGemeldet() throws IOException {
         Files.writeString(datei(), "{\"formatVersion\":2,\"nextImportPosition\":1,\"albums\":[],\"photos\":[]}");
         SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
@@ -105,6 +137,17 @@ class JsonBestandSpeicherTest {
         Files.writeString(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".bak"), "{}");
         SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
         assertEquals(SpeicherFehler.Art.UNKLARER_ZUSTAND, fehler.art());
+    }
+
+    @Test
+    void nurNochTemporaereDateiVorhandenIstUnklarerZustand() throws IOException {
+        Path rest = ordner.resolve(JsonBestandSpeicher.DATEINAME + ".tmp");
+        Files.writeString(rest, "{}", StandardCharsets.UTF_8);
+
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
+
+        assertEquals(SpeicherFehler.Art.UNKLARER_ZUSTAND, fehler.art());
+        assertEquals("{}", Files.readString(rest));
     }
 
     @Test

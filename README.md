@@ -20,7 +20,10 @@ Der [Umsetzungsplan](docs/UMSETZUNGSPLAN.md) enthält die vorgeschlagene Aufgabe
 ## Aktuell ausführbar: PL-05-Navigation
 
 Albumübersicht → Album mit Fotoeinträgen oder Leerhinweis → zurück zur Übersicht.
-Die getrennten Testdaten bleiben ausschließlich im Arbeitsspeicher; Anwendungsdienste
-sind in diesem Branch noch nicht angebunden. Startbefehle und Prüfschritte stehen in
+Die Übersicht liest über den vorhandenen `AlbumService` aus dem JSON-Speicher von PL-03.
+Auswahl und Öffnen verwenden stabile Album-IDs; Ladevorgänge laufen im Hintergrund,
+Fehler werden gesondert mit Wiederholungsmöglichkeit angezeigt. Es gibt keine eingebauten
+Beispielalben mehr. Toms Albumformulare sind noch nicht vorhanden; Anlegen und Umbenennen
+sind deshalb bisher nur als Service-Operationen verfügbar. Startbefehle und Prüfschritte stehen in
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
