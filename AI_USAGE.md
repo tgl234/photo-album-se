@@ -17,7 +17,7 @@ Pro Fall: Werkzeug, Ziel, was übernommen und was verworfen wurde, wie wir gepr�
 ### 06.11.2026 – PL-03, JSON-Persistenz und Bildablage (Robin)
 
 - **Aufgabe:** Umsetzung der JSON-Persistenz und lokalen Bildablage für FrameVault. Datenbestand speichern und laden, Datenordner verwalten und zugehörige Tests durchführen.
-- **Werkzeug:** ChatGPT (OpenAI) zur Unterstützung bei der lokalen Entwicklungsumgebung, Testausführung und GitHub-Integration.
+- **Werkzeug:** Claude (Anthropic): Erstellung der Speicherklassen und Tests nach Datenvertrag v1.0. ChatGPT (OpenAI): Unterstützung bei lokaler Entwicklungsumgebung, Testausführung und GitHub.
 - **Ergebnis:** JSON-Persistenz, lokale Bildablage, Datenordnerverwaltung und zugehörige JUnit-Tests. Jackson 2.21.8 eingebunden; PR #9 erfolgreich in `main` integriert.
 - **Bewertung und Entscheidung:** Umsetzung nach dem abgestimmten Datenvertrag v1.0 übernommen. Löschen und Recovery (D6) bleiben für eine separate Umsetzung offen.
 - **Eigene Prüfung:** `.\mvnw.cmd verify` unter Windows erfolgreich ausgeführt. Alle drei GitHub-CI-Checks erfolgreich. Integration über Pull Request #9.
