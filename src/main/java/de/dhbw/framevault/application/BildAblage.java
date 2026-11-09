@@ -27,7 +27,13 @@ public interface BildAblage {
     /** Entfernt eine noch nicht übernommene Kopie wieder (Rücknahme eines gescheiterten Imports). */
     void verwerfen(BildPfad pfad);
 
-    boolean existiert(BildPfad pfad);
+/**
+ * Prüft, ob eine verwaltete Bildkopie vorhanden und lesbar ist.
+ * Unterscheidet fehlende Dateien, ungültige Dateitypen und Lesefehler.
+ */
+BildStatus pruefen(BildPfad pfad);
+    
+boolean existiert(BildPfad pfad);
 
     /** Absoluter Pfad der Kopie für die Anzeige; liegt garantiert im Bildordner der Ablage. */
     Path aufloesen(BildPfad pfad);
