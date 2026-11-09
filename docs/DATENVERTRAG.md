@@ -18,7 +18,7 @@ Für v1.0 gilt:
 - Albumname: bereinigt 1–50 Unicode-Codepoints; Eindeutigkeit ohne Groß-/Kleinschreibung; bei Kollision genau einmal „1“ anhängen. Der eigene unveränderte Name kollidiert beim Umbenennen nicht.
 - JPEG/PNG, höchstens 20.971.520 Byte, höchstens 1.000 Fotos je Album, keine Inhaltsduplikate im selben Album.
 - Titel und Beschreibung sind optional, bereinigt höchstens 50 beziehungsweise 250 Codepoints.
-- Fehlgeschlagene Einzeländerungen dürfen nach erneutem Laden keine übernommenen Teiländerungen hinterlassen. Fehlgeschlagene Löschungen müssen den vorherigen Zustand erhalten oder wiederherstellen.
+- Fehlgeschlagene Einzeländerungen dürfen nach erneutem Laden keine übernommenen Teiländerungen hinterlassen. Löschungen, die vor dem Commitpunkt fehlschlagen, müssen den vorherigen Zustand erhalten oder wiederherstellen; scheitert nach dem Commit ausschließlich die Bereinigung, bleibt der übernommene Bestand erhalten (O-D6).
 - Fehlende Bildkopien ergeben Platzhalter; ihre Metadateneinträge werden nicht automatisch entfernt.
 - Erst v1.0, danach CR-1/v1.1. Automatische Zusammenführung alter Kopien ist optional; Einlesen von v1.0-Daten in v1.1 bleibt Pflicht.
 
@@ -155,14 +155,14 @@ Ein kleines Staging-/Rollback-Verfahren für zusammengehörige Änderungen. Vor 
 | --- | --- |
 | JSON speichern | Temporär schreiben und validieren, vorherigen gültigen Stand sichern, Austausch vornehmen. Unterstütztes Verhalten und Grenzen von `ATOMIC_MOVE` festlegen; bei nicht unterstütztem Austausch keine stillschweigende Atomaritätszusage. |
 | Import | Kopie temporär erstellen und Inhalt prüfen; Bild und Metadaten als koordinierte Änderung übernehmen. Ein fehlgeschlagener Import bleibt fachlich unübernommen und wird beim Wiederanlauf eindeutig behandelt. |
-| Foto-/Albumlöschung | Benötigte Bilder reversibel sichern/verschieben; Fehler vor erfolgreichem Abschluss führen zum bisherigen Bestand zurück. Sammellöschung darf nicht teilweise erfolgreich erscheinen. Zeitpunkt endgültiger Bereinigung und Umgang mit deren Fehlern ausdrücklich festlegen. |
+| Foto-/Albumlöschung | Benötigte Bilder reversibel sichern/verschieben; Fehler **vor dem Commitpunkt** (atomarer Austausch der aktiven JSON-Datei) führen zum bisherigen Bestand zurück, bei einer Albumlöschung für das gesamte Album. Sammellöschung darf nicht teilweise erfolgreich erscheinen. Scheitert **nach dem Commit** ausschließlich die Bereinigung der Recovery-Kopien, bleibt die Löschung übernommen; Ergebnis „übernommen – Bereinigung ausstehend“, erneuter Versuch beim nächsten Start (O-D6). |
 | App-Start | Zuerst unterbrochene Änderungen erkennen und einen konsistenten Bestand herstellen. Erst danach regulär laden und eindeutig entbehrliche Reste bereinigen. |
 | Backup | Festlegen, welche Bilder zur gesicherten JSON-Version gehören und wie lange sie erhalten bleiben. Eine `.bak` ohne ihre Bilddateien ist keine vollständige Wiederherstellung. |
 | Beschädigtes JSON | Nicht überschreiben; definierte Wiederherstellung oder Fehlermeldung. Kein Aufräumen aus einem ungeprüften oder künstlich leeren Bestand ableiten. |
 
 **Vor Umsetzung gemeinsam schriftlich festlegen:** Operationsreihenfolge, Commitpunkt, zulässiger Zustand vor/nach Commit, Verhalten bei Fehler und Absturz an jedem Schritt, Backup-Retention und Bereinigung. Auch zweite gleichzeitig gestartete App-Instanzen berücksichtigen; als einfache Variante prüfen, ob Schreibzugriff auf eine Instanz beschränkt wird.
 
-### Ablauf nach Lennart (Grundlage für D6, noch nicht freigegeben)
+### Ablauf nach Lennart (Grundlage für D6; Entwurfsweg am 09.11. bestätigt, Implementierung erst nach Fehler-/Wiederanlauftests freigegeben)
 
 Ersetzt den ersten Staging-Vorschlag aus Toms Entwurf.
 
