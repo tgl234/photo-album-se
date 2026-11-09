@@ -2,7 +2,7 @@
 
 Stand: 05.11.2026, ergänzt 09.11.2026 (D6/O-D6 nach Lennarts AK-Abgleich) · Überarbeiteter Entwurf von PL-02/PL-03 · **eingearbeitet: Rückmeldungen Joseph (A–M), Lennart (D3, D5, D6) und Niklas (D3, D4, 06.11.2026)**
 
-Grundlage: REQUIREMENTS.md v2.2, bisheriger Datenvertragsentwurf und angepasster Umsetzungsplan.
+Grundlage: REQUIREMENTS.md v2.3, bisheriger Datenvertragsentwurf und angepasster Umsetzungsplan.
 
 **Status: Nicht freigegeben.** Dieses Dokument sammelt Vorschläge und prüfbare offene Entscheidungen. Es behauptet weder Zustimmung noch vorhandene Implementierung. Bestehende Requirements bleiben verbindlich; abweichende Wünsche benötigen eine ausdrücklich dokumentierte Änderung.
 
@@ -155,7 +155,7 @@ Ein kleines Staging-/Rollback-Verfahren für zusammengehörige Änderungen. Vor 
 | --- | --- |
 | JSON speichern | Temporär schreiben und validieren, vorherigen gültigen Stand sichern, Austausch vornehmen. Unterstütztes Verhalten und Grenzen von `ATOMIC_MOVE` festlegen; bei nicht unterstütztem Austausch keine stillschweigende Atomaritätszusage. |
 | Import | Kopie temporär erstellen und Inhalt prüfen; Bild und Metadaten als koordinierte Änderung übernehmen. Ein fehlgeschlagener Import bleibt fachlich unübernommen und wird beim Wiederanlauf eindeutig behandelt. |
-| Foto-/Albumlöschung | Benötigte Bilder reversibel sichern/verschieben; Fehler **vor dem Commitpunkt** (atomarer Austausch der aktiven JSON-Datei) führen zum bisherigen Bestand zurück, bei einer Albumlöschung für das gesamte Album. Sammellöschung darf nicht teilweise erfolgreich erscheinen. Scheitert **nach dem Commit** ausschließlich die Bereinigung der Recovery-Kopien, bleibt die Löschung übernommen; Ergebnis „übernommen – Bereinigung ausstehend“, erneuter Versuch beim nächsten Start (O-D6). |
+| Foto-/Albumlöschung | Benötigte Bilder reversibel sichern/verschieben; Fehler **vor nachgewiesenem Commit** (atomarer Austausch der aktiven JSON-Datei) führen zum bisherigen Bestand zurück, bei einer Albumlöschung für das gesamte Album. Sammellöschung darf nicht teilweise erfolgreich erscheinen. Ist der Commit unklar oder der Rollback fehlgeschlagen: Ergebnis „Wiederherstellung erforderlich“, weitere Änderungen gesperrt. Nach **eindeutig nachgewiesenem Commit** kein Rücksprung in den alten Bestand: Scheitert ausschließlich die Bereinigung der Recovery-Kopien, bleibt die Löschung übernommen; Ergebnis „übernommen – Bereinigung ausstehend“, erneuter Versuch beim nächsten Start (O-D6). |
 | App-Start | Zuerst unterbrochene Änderungen erkennen und einen konsistenten Bestand herstellen. Erst danach regulär laden und eindeutig entbehrliche Reste bereinigen. |
 | Backup | Festlegen, welche Bilder zur gesicherten JSON-Version gehören und wie lange sie erhalten bleiben. Eine `.bak` ohne ihre Bilddateien ist keine vollständige Wiederherstellung. |
 | Beschädigtes JSON | Nicht überschreiben; definierte Wiederherstellung oder Fehlermeldung. Kein Aufräumen aus einem ungeprüften oder künstlich leeren Bestand ableiten. |
@@ -182,7 +182,7 @@ Lennart prüft gemeinsam mit dem Duo die technische Lösung. Ein OK ersetzt nich
 
 ## 6. Bibliothek und technische Entscheidungen
 
-Vorschlag Lennart (ersetzt `jackson-databind` 2.18.2 aus Toms Entwurf): Jackson über die **BOM `com.fasterxml.jackson:jackson-bom` 2.21.8**, dazu `jackson-databind` und für die Zeitwerte `jackson-datatype-jsr310`. Die BOM hält die Modulversionen zueinander kompatibel; 2.21 ist eine gepflegte LTS-Reihe, 2.21.8 enthält dokumentierte Sicherheitskorrekturen ([Release 2.21](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.21), [Advisory](https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-m8xf-2cr7-77ph)). **Buildnachweis in unserem Projekt steht noch aus**; erst danach in die `pom.xml` übernehmen.
+Vorschlag Lennart (ersetzt `jackson-databind` 2.18.2 aus Toms Entwurf): Jackson über die **BOM `com.fasterxml.jackson:jackson-bom` 2.21.8**, dazu `jackson-databind` und für die Zeitwerte `jackson-datatype-jsr310`. Die BOM hält die Modulversionen zueinander kompatibel; 2.21 ist eine gepflegte LTS-Reihe, 2.21.8 enthält dokumentierte Sicherheitskorrekturen ([Release 2.21](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.21), [Advisory](https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-m8xf-2cr7-77ph)). **Umgesetzt:** in `pom.xml` übernommen; Buildnachweis durch grüne CI (Windows, macOS, Ubuntu) und Mac-Verify am 09.11. (96 Tests). Ersetzt keine Fehler-/Wiederanlaufprüfung der noch nicht implementierten D6-Funktion.
 
 **Sprachkonvention (Joseph, D5 teilweise):** deutsche Fachbegriffe wie bei `AlbumName` (`FotoTitel`, `Bestand`, `ImportService` …). Offen: JSON-Schlüssel englisch oder deutsch.
 
@@ -196,9 +196,9 @@ Bitte je Entscheidung antworten: **OK / Änderung nötig / noch offen**, bei Än
 | --- | --- | --- | --- |
 | D1 | Foto-/Albumfelder, JSON-Darstellung, IDs und Importposition | Tom, Robin, Joseph | **Joseph OK** mit A–C (eingearbeitet); Tom/Robin bestätigen |
 | D2 | Verantwortung für Textwertobjekte und gemeinsame Fachregeln | Tom, Robin, Joseph | **Joseph OK**, übernimmt `FotoTitel`/`FotoBeschreibung`; D–I eingearbeitet; offen: Tom bestätigt Umbau `AlbumName` auf `TextRegeln` (E) |
-| D3 | Konkrete Ports, Ergebnis-/Fehlertypen und Anzeigezugriff | Tom, Robin, Joseph, Niklas; Lennart für Recovery-Auswirkungen | Joseph J, L, M, Lennart (Änderungskoordinator, drei Ergebniszustände) und **Niklas OK** (06.11.) eingearbeitet |
+| D3 | Konkrete Ports, Ergebnis-/Fehlertypen und Anzeigezugriff | Tom, Robin, Joseph, Niklas; Lennart für Recovery-Auswirkungen | Joseph J, L, M, Lennart (Änderungskoordinator, vier Ergebniszustände, 09.11.) und **Niklas OK** (06.11.) eingearbeitet |
 | D4 | Anzeige-Reihenfolge, Namensanpassung, Warnungen, Albumformulare | Tom, Robin, Niklas | **Niklas OK** (06.11.); Albumformulare: Tom mit Niklas |
-| D5 | Datenordner, Testkonfiguration, JSON-Bibliothek samt Version, Sprachkonventionen | Tom, Robin, Lennart; Joseph/Niklas für gemeinsame Namen | Lennart: `%LOCALAPPDATA%`, Jackson-BOM 2.21.8 + jsr310 (eingearbeitet, Buildnachweis offen); deutsche Fachbegriffe (Joseph); offen: Sprache der JSON-Schlüssel |
+| D5 | Datenordner, Testkonfiguration, JSON-Bibliothek samt Version, Sprachkonventionen | Tom, Robin, Lennart; Joseph/Niklas für gemeinsame Namen | Lennart: `%LOCALAPPDATA%`, Jackson-BOM 2.21.8 + jsr310 (in `pom.xml` übernommen; Buildnachweis erbracht: CI grün, Mac-Verify 09.11. mit 96 Tests); deutsche Fachbegriffe (Joseph); offen: Sprache der JSON-Schlüssel |
 | D6 | Commitpunkt, Löschung, Backup, Bereinigung, Wiederanlauf und koordinierte Schreibzugriffe | Tom, Robin, Lennart; Joseph für Importvertrag | Lennarts Journal-Ablauf als Grundlage eingearbeitet (§5); **O-D6 am 09.11. entschieden** (vier Ergebniszustände, Rollback vor Commit, Bereinigung ausstehend nach Commit); Entwurfsweg von Lennart bestätigt. **Offen:** Fehler-/Neustarttests vor Freigabe der Implementierung |
 
 ### Kopierbare Antwortvorlage
