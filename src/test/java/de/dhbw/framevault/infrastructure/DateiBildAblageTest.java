@@ -7,12 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.dhbw.framevault.TestDaten;
+import de.dhbw.framevault.application.BildStatus;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.domain.BildPfad;
 import de.dhbw.framevault.domain.Bildformat;
 import de.dhbw.framevault.domain.PhotoId;
 import de.dhbw.framevault.domain.Sha256;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -83,4 +86,47 @@ class DateiBildAblageTest {
         assertFalse(ablage.existiert(pfad));
         assertTrue(Files.exists(original));
     }
+
+    @Test
+    void vorhandeneBildkopieHatStatusVorhanden() throws IOException {
+        BildPfad pfad = ablage.uebernehmen(
+                original, PhotoId.neu(), Bildformat.JPEG, Hashing.sha256(original));
+
+        assertEquals(BildStatus.VORHANDEN, ablage.pruefen(pfad));
+        assertTrue(ablage.existiert(pfad));
+    }
+
+    @Test
+    void fehlendeBildkopieHatStatusFehlt() {
+        BildPfad pfad = BildPfad.fuer(PhotoId.neu(), Bildformat.JPEG);
+
+        assertEquals(BildStatus.FEHLT, ablage.pruefen(pfad));
+        assertFalse(ablage.existiert(pfad));
+    }
+
+    @Test
+    void ordnerStattBildHatStatusKeineRegulaereDatei() throws IOException {
+        BildPfad pfad = BildPfad.fuer(PhotoId.neu(), Bildformat.JPEG);
+        Files.createDirectories(ablage.aufloesen(pfad));
+
+        assertEquals(BildStatus.KEINE_REGULAERE_DATEI, ablage.pruefen(pfad));
+        assertFalse(ablage.existiert(pfad));
+    }
+
+    @Test
+    void simulierterZugriffsfehlerHatStatusNichtLesbar() throws IOException {
+        BildPfad pfad = ablage.uebernehmen(
+                original, PhotoId.neu(), Bildformat.JPEG, Hashing.sha256(original));
+
+        DateiBildAblage fehlerhafteAblage = new DateiBildAblage(daten) {
+            @Override
+            InputStream oeffnenZurPruefung(Path datei) throws IOException {
+                throw new AccessDeniedException(datei.toString());
+            }
+        };
+
+        assertEquals(BildStatus.NICHT_LESBAR, fehlerhafteAblage.pruefen(pfad));
+        assertFalse(fehlerhafteAblage.existiert(pfad));
+    }
+
 }

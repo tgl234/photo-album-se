@@ -1,6 +1,7 @@
 package de.dhbw.framevault.infrastructure;
 
 import de.dhbw.framevault.application.BildAblage;
+import de.dhbw.framevault.application.BildStatus;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.domain.BildPfad;
 import de.dhbw.framevault.domain.Bildformat;
@@ -8,6 +9,9 @@ import de.dhbw.framevault.domain.PhotoId;
 import de.dhbw.framevault.domain.Sha256;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -63,10 +67,37 @@ public class DateiBildAblage implements BildAblage {
         }
     }
 
-    @Override
-    public boolean existiert(BildPfad pfad) {
-        return Files.isRegularFile(aufloesen(pfad));
+    
+@Override
+public BildStatus pruefen(BildPfad pfad) {
+    Path datei = aufloesen(pfad);
+
+    try {
+        BasicFileAttributes attribute =
+                Files.readAttributes(datei, BasicFileAttributes.class);
+
+        if (!attribute.isRegularFile()) {
+            return BildStatus.KEINE_REGULAERE_DATEI;
+        }
+
+        // Tatsächlicher Lesezugriff statt nur Files.isReadable().
+	try (InputStream eingabe = oeffnenZurPruefung(datei)) {
+   	 eingabe.read();
+	}
+        return BildStatus.VORHANDEN;
+
+    } catch (NoSuchFileException e) {
+        return BildStatus.FEHLT;
+    } catch (IOException | SecurityException e) {
+        return BildStatus.NICHT_LESBAR;
     }
+}
+
+@Override
+public boolean existiert(BildPfad pfad) {
+    return pruefen(pfad) == BildStatus.VORHANDEN;
+}
+
 
     @Override
     public Path aufloesen(BildPfad pfad) {
@@ -77,7 +108,10 @@ public class DateiBildAblage implements BildAblage {
         return aufgeloest;
     }
 
-    private static void loescheStill(Path datei) {
+   	 InputStream oeffnenZurPruefung(Path datei) throws IOException {
+   	 return Files.newInputStream(datei);
+	}
+	private static void loescheStill(Path datei) {
         try {
             Files.deleteIfExists(datei);
         } catch (IOException ignoriert) {
