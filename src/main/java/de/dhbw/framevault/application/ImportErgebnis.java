@@ -13,7 +13,8 @@ import java.util.Set;
  * <p>Der {@link ImportService} liefert je übergebener Datei genau ein Ergebnis, in der
  * Reihenfolge der Auswahl. Die Oberfläche fasst daraus Erfolge und Ablehnungen zusammen.
  */
-public sealed interface ImportErgebnis permits ImportErgebnis.Erfolg, ImportErgebnis.Abgelehnt {
+public sealed interface ImportErgebnis
+        permits ImportErgebnis.Erfolg, ImportErgebnis.Abgelehnt, ImportErgebnis.NichtBearbeitet {
 
     /** Nur der Dateiname des Originals, nie ein Pfad. */
     String dateiname();
@@ -46,6 +47,17 @@ public sealed interface ImportErgebnis permits ImportErgebnis.Erfolg, ImportErge
 
         public boolean hatGrund(ImportGrund grund) {
             return gruende.contains(grund);
+        }
+    }
+
+    /**
+     * Die Datei wurde nicht geprüft und nicht verändert, weil der Mehrfachimport vorher
+     * abgebrochen wurde. Frühere Ergebnisse desselben Aufrufs bleiben gültig.
+     */
+    record NichtBearbeitet(String dateiname) implements ImportErgebnis {
+
+        public NichtBearbeitet {
+            Objects.requireNonNull(dateiname, "Der Dateiname darf nicht fehlen.");
         }
     }
 }

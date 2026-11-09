@@ -31,13 +31,19 @@ import java.util.function.UnaryOperator;
  *   <li>{@link Bestand#pruefeHinzufuegen} prüft Kapazität und Duplikat gegen den Bestand
  *       einschließlich der in diesem Durchlauf schon übernommenen Dateien (Datenvertrag H).</li>
  *   <li>{@link BildAblage#uebernehmen} legt die Kopie an; das Original bleibt unverändert (GR-11).</li>
- *   <li>{@link BestandSpeicher#speichern} übernimmt das Foto. Scheitert das, wird die Kopie
- *       verworfen; es bleibt kein Teilzustand, frühere Erfolge bleiben bestehen (AK-10.5).</li>
+ *   <li>Die Übernahme legt die Kopie an und speichert den Bestand. Sie ist ganz oder gar nicht:
+ *       Scheitert sie, bleibt kein Teilzustand; frühere Erfolge bleiben bestehen (AK-10.5).</li>
  * </ol>
  *
- * <p>Meldet der Speicher {@link SpeicherFehler.Art#UNKLARER_ZUSTAND}, ist offen, ob das Foto
- * übernommen wurde. Dann wird die Kopie nicht verworfen und der Import abgebrochen; alle
- * übrigen Dateien erhalten {@link ImportGrund#SPEICHERFEHLER}.
+ * <p>Mit der nächsten Datei geht es nur weiter, wenn die Übernahme abgeschlossen oder
+ * nachweislich vollständig zurückgesetzt ist. Ist der Zustand danach unklar, wird der
+ * Mehrfachimport gestoppt; alle übrigen Dateien erhalten {@link ImportErgebnis.NichtBearbeitet}.
+ *
+ * <p><b>Übergangslösung:</b> {@link #uebernehme} arbeitet direkt mit {@link BildAblage} und
+ * {@link BestandSpeicher}. Sie wird durch den gemeinsamen Änderungskoordinator mit Journal,
+ * Sperre und Recovery ersetzt (D6, Abstimmung Tom/Robin/Lennart vom 09.11.2026). Erst damit
+ * sind Prozessabbrüche und konkurrierende Schreibzugriffe abgesichert. Die übrige Logik
+ * dieses Dienstes bleibt davon unberührt.
  *
  * <p>Ein Fortschritts-Rückruf ist nicht vorgesehen; die Oberfläche ruft den Import im
  * Hintergrund auf (Datenvertrag, Antwort Niklas).
@@ -77,16 +83,16 @@ public class ImportService {
             throw albumNichtGefunden();
         }
         List<ImportErgebnis> ergebnisse = new ArrayList<>(auswahl.size());
-        boolean abgebrochen = false;
+        boolean gestoppt = false;
         for (Path datei : auswahl) {
-            if (abgebrochen) {
-                ergebnisse.add(abgelehnt(dateiname(datei), EnumSet.of(ImportGrund.SPEICHERFEHLER)));
+            if (gestoppt) {
+                ergebnisse.add(new ImportErgebnis.NichtBearbeitet(dateiname(datei)));
                 continue;
             }
             Schritt schritt = importiereEine(bestand, albumId, datei);
             ergebnisse.add(schritt.ergebnis());
             bestand = schritt.bestand();
-            abgebrochen = schritt.abbrechen();
+            gestoppt = schritt.stoppen();
         }
         return List.copyOf(ergebnisse);
     }
@@ -111,40 +117,53 @@ public class ImportService {
         }
 
         PhotoId id = PhotoId.neu();
-        BildPfad pfad;
-        try {
-            pfad = ablage.uebernehmen(datei, id, bild.format(), bild.sha256());
-        } catch (SpeicherFehler e) {
-            // Die Ablage räumt eine gescheiterte Kopie selbst auf.
-            return Schritt.unveraendert(bestand, speicherfehler(bild.dateiname()));
-        }
-
-        Photo foto = new Photo(id, albumId, pfad, bild.format(), bild.sha256(), bild.groesseBytes(),
-                bild.dateiname(), Optional.empty(), Optional.empty(), bestand.naechsteImportPosition(),
-                uhr.instant());
+        Photo foto = new Photo(id, albumId, BildPfad.fuer(id, bild.format()), bild.format(), bild.sha256(),
+                bild.groesseBytes(), bild.dateiname(), Optional.empty(), Optional.empty(),
+                bestand.naechsteImportPosition(), uhr.instant());
         Bestand neu = bestand.mitFoto(foto);
-        try {
-            speicher.speichern(neu);
-        } catch (SpeicherFehler e) {
-            if (e.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
-                // Die Kopie wird womöglich schon vom gespeicherten Bestand verwendet: nicht anfassen.
-                return new Schritt(speicherfehler(bild.dateiname()), bestand, true);
-            }
-            verwerfeStill(pfad);
-            return Schritt.unveraendert(bestand, speicherfehler(bild.dateiname()));
-        }
-        return Schritt.unveraendert(neu, new ImportErgebnis.Erfolg(bild.dateiname(), id));
+        return switch (uebernehme(datei, foto, neu)) {
+            case UEBERNOMMEN -> new Schritt(new ImportErgebnis.Erfolg(bild.dateiname(), id), neu, false);
+            case ZURUECKGESETZT -> new Schritt(speicherfehler(bild.dateiname()), bestand, false);
+            case UNKLAR -> new Schritt(speicherfehler(bild.dateiname()), bestand, true);
+        };
+    }
+
+    /** Ausgang einer Übernahme; entscheidet, ob der Mehrfachimport weiterlaufen darf. */
+    private enum Ausgang {
+        /** Kopie und Bestand sind gespeichert. */
+        UEBERNOMMEN,
+        /** Nichts wurde übernommen und nachweislich nichts zurückgelassen. */
+        ZURUECKGESETZT,
+        /** Unklar, ob übernommen, oder eine Kopie konnte nicht entfernt werden. */
+        UNKLAR
     }
 
     /**
-     * Entfernt die nicht übernommene Kopie. Gelingt auch das nicht, bleibt nur eine
-     * unreferenzierte Datei im Bildordner zurück; der Bestand ist trotzdem unverändert.
+     * Übernimmt genau ein Foto: Kopie anlegen, dann den neuen Bestand speichern.
+     * <b>Übergangslösung</b> bis zum Änderungskoordinator (siehe Klassenbeschreibung).
      */
-    private void verwerfeStill(BildPfad pfad) {
+    private Ausgang uebernehme(Path original, Photo foto, Bestand neu) {
         try {
-            ablage.verwerfen(pfad);
-        } catch (SpeicherFehler ignoriert) {
-            // Bewusst ohne Wirkung auf das Ergebnis: Der Import ist ohnehin als Speicherfehler gemeldet.
+            ablage.uebernehmen(original, foto.id(), foto.format(), foto.sha256());
+        } catch (SpeicherFehler e) {
+            // Die Ablage räumt eine gescheiterte Kopie selbst auf.
+            return Ausgang.ZURUECKGESETZT;
+        }
+        try {
+            speicher.speichern(neu);
+            return Ausgang.UEBERNOMMEN;
+        } catch (SpeicherFehler e) {
+            if (e.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+                // Der gespeicherte Bestand könnte die Kopie schon verwenden: nicht anfassen.
+                return Ausgang.UNKLAR;
+            }
+        }
+        try {
+            ablage.verwerfen(foto.bildDatei());
+            return Ausgang.ZURUECKGESETZT;
+        } catch (SpeicherFehler e) {
+            // Eine nicht übernommene Kopie bleibt liegen; das ist kein sauberer Ausgangszustand.
+            return Ausgang.UNKLAR;
         }
     }
 
@@ -172,8 +191,8 @@ public class ImportService {
         return name == null ? "" : name.toString();
     }
 
-    /** Zwischenstand nach einer Datei: ihr Ergebnis, der aktuelle Bestand und ob abgebrochen wird. */
-    private record Schritt(ImportErgebnis ergebnis, Bestand bestand, boolean abbrechen) {
+    /** Zwischenstand nach einer Datei: ihr Ergebnis, der aktuelle Bestand und ob gestoppt wird. */
+    private record Schritt(ImportErgebnis ergebnis, Bestand bestand, boolean stoppen) {
 
         static Schritt unveraendert(Bestand bestand, ImportErgebnis ergebnis) {
             return new Schritt(ergebnis, bestand, false);

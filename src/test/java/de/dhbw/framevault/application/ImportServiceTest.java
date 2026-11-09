@@ -233,34 +233,53 @@ class ImportServiceTest {
             assertEquals(1, speicher.anzahlSpeicherungen());
         }
 
+        // Lennart, 09.11.: Weiter nur nach abgeschlossener oder nachweislich zurückgesetzter Übernahme
         @Test
-        void scheitertAuchDasVerwerfenBleibtDerBestandUnveraendert() {
-            Path datei = analyse.gueltig("strand.jpg", Bildformat.JPEG, 1);
-            speicher.scheitereBeiSpeicherung(1, SpeicherFehler.Art.SCHREIBFEHLER);
-            ablage.verwerfenScheitert = true;
-            Bestand vorher = speicher.laden();
-
-            ImportErgebnis ergebnis = service.importiere(album.id(), List.of(datei)).get(0);
-
-            assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnis).gruende());
-            assertSame(vorher, speicher.laden());
-        }
-
-        @Test
-        void unklarerZustandBrichtAbUndLaesstKopieLiegen() {
+        void scheitertAuchDasVerwerfenWirdGestoppt() {
             Path erste = analyse.gueltig("erste.jpg", Bildformat.JPEG, 1);
-            Path unklar = analyse.gueltig("unklar.jpg", Bildformat.JPEG, 2);
+            Path scheitert = analyse.gueltig("scheitert.jpg", Bildformat.JPEG, 2);
             Path rest = analyse.gueltig("rest.jpg", Bildformat.JPEG, 3);
-            speicher.scheitereBeiSpeicherung(2, SpeicherFehler.Art.UNKLARER_ZUSTAND);
+            speicher.scheitereBeiSpeicherung(2, SpeicherFehler.Art.SCHREIBFEHLER);
+            ablage.verwerfenScheitert = true;
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(erste, unklar, rest));
+            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(erste, scheitert, rest));
 
             erfolg(ergebnisse.get(0));
             assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(1)).gruende());
-            assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(2)).gruende());
+            assertEquals("rest.jpg", nichtBearbeitet(ergebnisse.get(2)).dateiname());
+            assertFalse(analyse.analysiert.contains(rest), "Nach dem Stopp wird nichts mehr analysiert.");
+            assertEquals(List.of("erste.jpg"),
+                    speicher.laden().fotosVon(album.id()).stream().map(Photo::originalDateiname).toList());
+        }
+
+        @Test
+        void unklarerZustandStopptUndLaesstKopieLiegen() {
+            Path erste = analyse.gueltig("erste.jpg", Bildformat.JPEG, 1);
+            Path unklar = analyse.gueltig("unklar.jpg", Bildformat.JPEG, 2);
+            Path rest1 = analyse.gueltig("rest1.jpg", Bildformat.JPEG, 3);
+            Path rest2 = analyse.abgelehnt("rest2.gif", ImportGrund.FORMAT_UNZULAESSIG);
+            speicher.scheitereBeiSpeicherung(2, SpeicherFehler.Art.UNKLARER_ZUSTAND);
+
+            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(erste, unklar, rest1, rest2));
+
+            assertEquals(4, ergebnisse.size(), "Bisherige Ergebnisse dürfen nicht verloren gehen.");
+            erfolg(ergebnisse.get(0));
+            assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(1)).gruende());
+            assertEquals("rest1.jpg", nichtBearbeitet(ergebnisse.get(2)).dateiname());
+            assertEquals("rest2.gif", nichtBearbeitet(ergebnisse.get(3)).dateiname());
             assertTrue(ablage.verworfen.isEmpty(), "Bei unklarem Zustand darf keine Kopie entfernt werden.");
-            assertFalse(analyse.analysiert.contains(rest), "Nach dem Abbruch wird nichts mehr analysiert.");
+            assertEquals(List.of(erste, unklar), analyse.analysiert);
             assertEquals(1, speicher.laden().anzahlFotos(album.id()));
+        }
+
+        @Test
+        void fehlgeschlageneKopieStopptNicht() {
+            ablage.scheitereBeiUebernahme(1);
+
+            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(
+                    analyse.gueltig("a.jpg", Bildformat.JPEG, 1), analyse.gueltig("b.jpg", Bildformat.JPEG, 2)));
+
+            assertTrue(ergebnisse.stream().noneMatch(ImportErgebnis.NichtBearbeitet.class::isInstance));
         }
 
         @Test
@@ -426,6 +445,11 @@ class ImportServiceTest {
 
     private static ImportErgebnis.Abgelehnt abgelehnt(ImportErgebnis ergebnis) {
         return assertInstanceOf(ImportErgebnis.Abgelehnt.class, ergebnis, () -> "Erwartet Ablehnung, war " + ergebnis);
+    }
+
+    private static ImportErgebnis.NichtBearbeitet nichtBearbeitet(ImportErgebnis ergebnis) {
+        return assertInstanceOf(ImportErgebnis.NichtBearbeitet.class, ergebnis,
+                () -> "Erwartet nicht bearbeitet, war " + ergebnis);
     }
 
     /** Liefert vorher festgelegte Analyseergebnisse; die Pfade existieren nicht wirklich. */
