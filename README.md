@@ -42,7 +42,7 @@ Tom und Robin bearbeiten PL-02/PL-03 gemeinsam und reviewen sich deshalb nie geg
 
 ## Vorgehen
 
-**Iterativ-inkrementell, organisiert mit Kanban.** Jeder Kursblock endet mit einem prüfbaren Stand und einem Git-Tag (`block-1` … `block-6`); vorhandene Ergebnisse werden durch Reviews und Feedback der Auftraggeberin verbessert. Vereinbart ist ein Kanban-Board mit den Spalten *To do · In Arbeit · Review · Fertig* und höchstens zwei aktiven Karten pro Person (Umsetzungsplan §9); die Arbeitspakete PL-01 bis PL-05 werden dafür als Issues geführt.
+**Iterativ-inkrementell, mit Kanban-Prinzipien** (sichtbarer Arbeitsfluss, begrenzte parallele Arbeit). Jeder Kursblock endet mit einem prüfbaren Stand und einem Git-Tag (`block-1` … `block-6`); vorhandene Ergebnisse werden durch Reviews und Feedback der Auftraggeberin verbessert. Die Arbeitspakete PL-01 bis PL-05 sind als GitHub-Issues (#14–#18) mit Checklisten geführt; jeder Pull Request verweist auf sein Issue („Teil von #xx“ bzw. „Closes #xx“). Pro Person ist höchstens ein Paket gleichzeitig in Arbeit, Reviews werden vor neuer Arbeit erledigt (Umsetzungsplan §9). Auf ein separates Board verzichten wir, weil Issues, Pull Requests und Reviews den Arbeitsfluss bereits abbilden.
 
 Warum nicht Scrum: Die Blöcke geben den Takt vor, es gibt keinen festen Sprint-Rhythmus und keinen Product Owner im Team. Warum nicht Wasserfall: Anforderungen haben sich durch Rückfragen und den angekündigten Change Request (CR-1) bereits geändert.
 
