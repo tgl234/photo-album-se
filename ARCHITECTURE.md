@@ -1,4 +1,194 @@
-# FrameVault – implementierter Aufbau von PL-05
+# FrameVault – Architektur
+
+Stand: 09.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern)
+
+Dieses Dokument beschreibt den **implementierten** Stand auf `main`. Geplante, noch nicht umgesetzte Teile sind ausdrücklich als „geplant“ markiert.
+
+## 1 Schichten
+
+Abhängigkeiten zeigen nur nach innen. Die Domäne kennt weder JavaFX noch Dateien noch JSON (NFA-03). Nur der Startpunkt `Main.Start` kennt alle Schichten und setzt die konkreten Klassen zusammen.
+
+```mermaid
+flowchart TB
+    subgraph ui["ui (JavaFX)"]
+        App[FrameVaultApp] --> Nav[AlbumNavigation] --> Modell[AlbumNavigationModell]
+    end
+    subgraph application["application"]
+        AS[AlbumService]
+        BS{{"«Port» BestandSpeicher"}}
+        BA{{"«Port» BildAblage"}}
+    end
+    subgraph domain["domain"]
+        Bestand --- Album --- Photo
+    end
+    subgraph infrastructure["infrastructure"]
+        JSON[JsonBestandSpeicher]
+        DBA[DateiBildAblage]
+        MEM[InMemoryBestandSpeicher]
+    end
+    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & JSON
+    Modell --> AS
+    AS --> BS
+    AS --> Bestand
+    JSON -. implementiert .-> BS
+    MEM -. implementiert .-> BS
+    DBA -. implementiert .-> BA
+```
+
+| Paket | Verantwortung | Wichtige Klassen |
+| --- | --- | --- |
+| `domain` | Regeln und Wertobjekte, unveränderlich | `AlbumName` (1–50 Codepoints, Vergleich ohne Groß-/Kleinschreibung, „1“-Anhang), `Album`, `Photo`, `Bestand` (Integrität, Kapazität 1.000, Duplikate per SHA-256), `TextRegeln`, `FotoTitel`, `FotoBeschreibung`, `BildPfad`, `Sha256`, `RegelVerletzung` |
+| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`), `NamensErgebnis`, `BestandSpeicher`, `BildAblage`, `SpeicherFehler` |
+| `infrastructure` | Adapter für Dateien und JSON | `JsonBestandSpeicher`, `DateiBildAblage`, `Datenordner`, `Hashing`, `InMemoryBestandSpeicher` (Tests) |
+| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell` |
+
+## 2 Klassendiagramm (Domäne und Anwendung)
+
+```mermaid
+classDiagram
+    direction LR
+    class AlbumService {
+        +alle() List~Album~
+        +fotosVon(AlbumId) List~Photo~
+        +erstellen(String) NamensErgebnis
+        +umbenennen(AlbumId, String) NamensErgebnis
+    }
+    class BestandSpeicher {
+        <<interface>>
+        +laden() Bestand
+        +speichern(Bestand)
+    }
+    class BildAblage {
+        <<interface>>
+        +uebernehmen(Path, PhotoId, Bildformat, Sha256) BildPfad
+        +verwerfen(BildPfad)
+        +existiert(BildPfad) boolean
+        +aufloesen(BildPfad) Path
+    }
+    class NamensErgebnis {
+        +album Album
+        +eingegebenerName String
+        +angepasst() boolean
+        +hinweis() String
+    }
+    class Bestand {
+        +alben List~Album~
+        +fotos List~Photo~
+        +naechsteImportPosition long
+        +albenSortiert() List~Album~
+        +fotosVon(AlbumId) List~Photo~
+        +namensKollision(AlbumName, AlbumId) Optional~Album~
+        +pruefeHinzufuegen(AlbumId, Sha256) Set~HinzufuegenFehler~
+        +mitAlbum(Album) Bestand
+        +mitUmbenanntemAlbum(AlbumId, AlbumName) Bestand
+        +mitFoto(Photo) Bestand
+    }
+    class Album {
+        +id AlbumId
+        +name AlbumName
+        +erstelltAm Instant
+    }
+    class AlbumName {
+        +wert String
+        +vergleichsSchluessel() String
+        +mitAnhangEins() Optional~AlbumName~
+    }
+    class Photo {
+        +id PhotoId
+        +albumId AlbumId
+        +bildDatei BildPfad
+        +format Bildformat
+        +sha256 Sha256
+        +groesseBytes long
+        +originalDateiname String
+        +titel Optional~FotoTitel~
+        +beschreibung Optional~FotoBeschreibung~
+        +importPosition long
+        +importiertAm Instant
+    }
+    AlbumService --> BestandSpeicher
+    AlbumService ..> NamensErgebnis
+    BestandSpeicher ..> Bestand
+    Bestand "1" *-- "0..*" Album
+    Bestand "1" *-- "0..*" Photo
+    Album --> AlbumName
+    Photo --> "1" Album : albumId
+    JsonBestandSpeicher ..|> BestandSpeicher
+    InMemoryBestandSpeicher ..|> BestandSpeicher
+    DateiBildAblage ..|> BildAblage
+```
+
+In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt erst mit CR-1 in v1.1.
+
+## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
+
+Der Dienst lädt den aktuellen Bestand, prüft den Namen in der Domäne und speichert einen **neuen** Bestand. Schlägt das Speichern fehl, bleibt der alte Bestand unverändert (AK-NFA-02.1). Die Albumformulare in der UI sind noch nicht umgesetzt; der Ablauf ist über Tests von `AlbumService` nachgewiesen.
+
+```mermaid
+sequenceDiagram
+    actor N as Nutzer:in
+    participant UI as Albumformular (geplant)
+    participant S as AlbumService
+    participant D as Bestand / AlbumName
+    participant P as JsonBestandSpeicher
+    N->>UI: Name „Urlaub“ eingeben
+    UI->>S: erstellen("Urlaub")
+    S->>D: new AlbumName("Urlaub") – bereinigen, Länge prüfen
+    S->>P: laden()
+    P-->>S: Bestand
+    S->>D: namensKollision("Urlaub")
+    D-->>S: „urlaub“ existiert
+    S->>D: mitAnhangEins() → „Urlaub1“, erneut prüfen
+    alt „Urlaub1“ frei
+        S->>P: speichern(bestand.mitAlbum(neu))
+        P-->>S: ok (temporäre Datei, Kontrolle, atomarer Austausch)
+        S-->>UI: NamensErgebnis(angepasst = true)
+        UI-->>N: Hinweis: gespeichert als „Urlaub1“
+    else auch „Urlaub1“ vergeben oder zu lang
+        S-->>UI: RegelVerletzung NAME_VERGEBEN
+        UI-->>N: bitte anderen Namen eingeben (nichts gespeichert)
+    else Speichern scheitert
+        P-->>S: SpeicherFehler
+        S-->>UI: SpeicherFehler (Bestand unverändert)
+    end
+```
+
+## 4 Sequenz: Album löschen mit Commitpunkt (UC-04, D6) – geplant
+
+Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3; **noch nicht implementiert**. Ein Änderungskoordinator führt JSON- und Dateiänderungen gemeinsam aus und liefert eines von vier Ergebnissen.
+
+```mermaid
+sequenceDiagram
+    participant S as AlbumService
+    participant K as Änderungskoordinator (geplant)
+    participant J as Journal
+    participant B as Bildkopien
+    participant P as JSON-Datei
+    S->>K: albumLoeschen(id) nach Bestätigung
+    K->>J: alten und neuen Bestand sichern
+    K->>B: Kopien des Albums reversibel in Recovery-Ordner verschieben
+    alt Fehler vor dem Commit
+        K->>B: zurückverschieben
+        K-->>S: nicht übernommen (alter Zustand nachweislich erhalten)
+    else
+        K->>P: aktive Datei atomar ersetzen = Commitpunkt
+        K->>B: Recovery-Ordner bereinigen
+        alt Bereinigung ok
+            K->>J: Journal abschließen
+            K-->>S: übernommen – abgeschlossen
+        else Bereinigung scheitert
+            K-->>S: übernommen – Bereinigung ausstehend (nächster Start versucht erneut)
+        end
+    end
+    Note over K,P: Unklarer Commit oder gescheiterter Rollback → „Wiederherstellung erforderlich“, weitere Änderungen gesperrt
+```
+
+## 5 Fehlerbehandlung
+
+- **Regelfehler** (`RegelVerletzung` mit `Art`, z. B. `NAME_LEER`, `NAME_VERGEBEN`) entstehen in der Domäne bzw. im Dienst und werden nicht gespeichert.
+- **Speicherfehler** (`SpeicherFehler` mit `Art`: nicht lesbar, beschädigt, unbekannte Version, unklarer Zustand, Schreibfehler, Kopie fehlerhaft; dazu die Unterklasse `OrdnerpfadBelegt`, wenn im Datenordnerpfad eine Datei statt eines Ordners liegt) entstehen in den Adaptern. Die UI übersetzt die Art in verständliche Meldungen ohne technische Details.
+
+## 6 Oberfläche (PL-05)
 
 Stand: 07.11.2026. Dieser Abschnitt dokumentiert die Service-Anbindung der Navigation für UC-02/FA-06, keinen vollständigen Architekturentwurf des Projekts. Technische Grundlage: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md), gemeinsame Verträge: [DATENVERTRAG](docs/DATENVERTRAG.md).
 

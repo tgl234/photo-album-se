@@ -1,5 +1,7 @@
 # Projektkontext: Photo Album – Software Engineering II.1
 
+> **Hinweis (09.11.2026):** Die datierten Abschnitte „Aktueller Arbeitsstand am …“ sind ein fortlaufendes Arbeitsprotokoll; ältere Einträge sind historisch. Den gültigen Stand beschreiben `README.md`, `ARCHITECTURE.md`, `REQUIREMENTS.md` und `docs/DATENVERTRAG.md`. Frühere Requirements-Entwürfe liegen in `docs/archiv/`.
+
 ## Aktueller Arbeitsstand am 09.11.2026 – PL-05-Reviewkorrektur
 
 - Toms Review auf `feature/pl-05-albumservice` bearbeitet: Elternordnerprüfung in `pruefeDatenordner()` ausgelagert; Datei statt benötigtem Ordner wird konkret gemeldet, auch in der UI. `SpeicherFehler.OrdnerpfadBelegt` bleibt `NICHT_LESBAR`, alle Fehlerarten und Erststart-/Bestandsregeln bleiben erhalten.
