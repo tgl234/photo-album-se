@@ -46,7 +46,7 @@ Tom und Robin bearbeiten PL-02/PL-03 gemeinsam und reviewen sich deshalb nie geg
 
 Warum nicht Scrum: Die Blöcke geben den Takt vor, es gibt keinen festen Sprint-Rhythmus und keinen Product Owner im Team. Warum nicht Wasserfall: Anforderungen haben sich durch Rückfragen und den angekündigten Change Request (CR-1) bereits geändert.
 
-Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine andere Person (auf GitHub mit „Approve“) → grüne CI auf Windows, macOS und Linux → Merge. `main` ist per Ruleset geschützt. Commits folgen Conventional Commits mit Bezug, z. B. `feat(FA-05): …`.
+Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine andere Person (auf GitHub mit „Approve“) → grüne CI auf Windows, macOS und Linux → Merge. `main` ist per Ruleset geschützt: Gemergt wird nur mit mindestens einer Freigabe einer anderen Person, wenn alle Review-Threads aufgelöst und alle drei CI-Prüfungen grün sind. Ein weiterer Push nach der Freigabe macht eine neue Freigabe erforderlich. Den Merge führt die Autorin bzw. der Autor nach der Freigabe aus. Commits folgen Conventional Commits mit Bezug, z. B. `feat(FA-05): …`.
 
 ## Dokumentation
 

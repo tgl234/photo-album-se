@@ -183,6 +183,8 @@ sequenceDiagram
     Note over K,P: Unklarer Commit oder gescheiterter Rollback → „Wiederherstellung erforderlich“, weitere Änderungen gesperrt
 ```
 
+Bei **„übernommen – Bereinigung ausstehend“** bleiben Journal und Bearbeitungssperre erhalten. Beim nächsten Start wird die Bereinigung vor jeder weiteren Änderung erneut versucht. Scheitert sie wieder, bleiben Journal, Sperre und der Hinweis weiterhin bestehen; der bereits übernommene Bestand wird dabei nicht zurückgesetzt.
+
 ## 5 Fehlerbehandlung
 
 - **Regelfehler** (`RegelVerletzung` mit `Art`, z. B. `NAME_LEER`, `NAME_VERGEBEN`) entstehen in der Domäne bzw. im Dienst und werden nicht gespeichert.
