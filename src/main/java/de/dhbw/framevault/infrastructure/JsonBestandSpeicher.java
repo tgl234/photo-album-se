@@ -25,7 +25,9 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -67,21 +69,56 @@ public class JsonBestandSpeicher implements BestandSpeicher {
 
     @Override
     public Bestand laden() {
-        if (!Files.exists(datei)) {
-            if (Files.exists(sicherung) || Files.exists(temp)) {
-                throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND,
-                        "Die Daten wurden möglicherweise nicht vollständig gespeichert. Bitte nicht weiterarbeiten "
-                                + "und das Team informieren.");
-            }
-            return Bestand.leer();
-        }
-        byte[] inhalt;
         try {
-            inhalt = Files.readAllBytes(datei);
+            byte[] inhalt;
+            try {
+                inhalt = Files.readAllBytes(datei);
+            } catch (IOException lesefehler) {
+                // Zuerst Ordnerkonflikte erkennen; deren IOException-Typ ist OS-abhängig.
+                pruefeDatenordner();
+                if (!(lesefehler instanceof NoSuchFileException)) {
+                    throw lesefehler;
+                }
+                for (Path rest : List.of(sicherung, temp)) {
+                    try {
+                        Files.readAttributes(rest, BasicFileAttributes.class);
+                        throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND,
+                                "Die Daten konnten nicht geladen werden, weil eine Speicherung möglicherweise unterbrochen wurde. "
+                                        + "Bitte FrameVault schließen. Vorhandene Dateien im Datenordner nicht löschen oder ersetzen.");
+                    } catch (NoSuchFileException restFehlt) {
+                        // Nur tatsächlich fehlende Reste erlauben einen leeren Erstbestand.
+                    }
+                }
+                return Bestand.leer();
+            }
+            return lese(inhalt);
         } catch (IOException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
         }
-        return lese(inhalt);
+    }
+
+    /**
+     * Prüft die benötigten Ordner von der Wurzel aus, damit auch eine Datei in einem
+     * übergeordneten Pfad eindeutig erkannt wird. Fehlende Unterordner sind beim Erststart
+     * erlaubt; eine fehlende Wurzel oder andere Zugriffsfehler werden weitergereicht.
+     */
+    private void pruefeDatenordner() throws IOException {
+        List<Path> ordnerpfade = new ArrayList<>();
+        for (Path ordner = datei.getParent(); ordner != null; ordner = ordner.getParent()) {
+            ordnerpfade.add(ordner);
+        }
+        for (Path ordner : ordnerpfade.reversed()) {
+            try {
+                if (!Files.readAttributes(ordner, BasicFileAttributes.class).isDirectory()) {
+                    throw new SpeicherFehler.OrdnerpfadBelegt();
+                }
+            } catch (NoSuchFileException fehlt) {
+                if (ordner.getParent() == null) {
+                    throw fehlt;
+                }
+                return;
+            }
+        }
     }
 
     @Override
@@ -119,6 +156,9 @@ public class JsonBestandSpeicher implements BestandSpeicher {
             throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten sind beschädigt.", e);
         } catch (IOException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
+        }
+        if (dto == null) {
+            throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten enthalten keinen Bestand.");
         }
         if (dto.formatVersion() != FORMAT_VERSION) {
             throw new SpeicherFehler(SpeicherFehler.Art.UNBEKANNTE_VERSION,
