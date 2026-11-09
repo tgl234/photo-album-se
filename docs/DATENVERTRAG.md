@@ -1,6 +1,6 @@
 # FrameVault – Datenvertrag v1.0 zur Teamabstimmung
 
-Stand: 05.11.2026 · Überarbeiteter Entwurf von PL-02/PL-03 · **eingearbeitet: Rückmeldungen Joseph (A–M), Lennart (D3, D5, D6) und Niklas (D3, D4, 06.11.2026)**
+Stand: 05.11.2026, ergänzt 09.11.2026 (D6/O-D6 nach Lennarts AK-Abgleich) · Überarbeiteter Entwurf von PL-02/PL-03 · **eingearbeitet: Rückmeldungen Joseph (A–M), Lennart (D3, D5, D6) und Niklas (D3, D4, 06.11.2026)**
 
 Grundlage: REQUIREMENTS.md v2.2, bisheriger Datenvertragsentwurf und angepasster Umsetzungsplan.
 
@@ -119,7 +119,7 @@ Die Bildablage verifiziert zusätzlich die übernommene Kopie. Keine voneinander
 | `BestandSpeicher` | Validierten Bestand laden und eine konsistente Änderung speichern; erstmaligen leeren Start von beschädigten oder unterbrochenen Beständen unterscheiden | Joseph, Lennart |
 | `BildAnalyse` **(Joseph J, neu)** | `analysiere(Path original)` liefert Größe, Format und SHA-256 und liest nur. Die Größe kommt zuerst aus den Dateiattributen, damit zu große Dateien gar nicht erst gelesen werden. Getrennt vom Ablegen der Kopie. | Joseph |
 | `BildAblage` | Original nur lesen, Kopie übernehmen und Hash prüfen (bleibt, weil sich das Original zwischen Analyse und Kopie ändern kann – Joseph K); Existenz und sicheren Anzeigezugriff liefern | Joseph, Niklas |
-| Änderungskoordinator **(Lennart D3)** | Ein gemeinsamer Koordinator führt zusammengehörige JSON- und Bildänderungen einschließlich Recovery aus. `BestandSpeicher` und `BildAblage` melden **nicht unabhängig voneinander Erfolg**; nur der Koordinator liefert das Ergebnis. Für die Oberfläche unterscheidbar: **übernommen**, **nicht übernommen**, **Wiederherstellung erforderlich**. Ein isoliertes `loeschen(pfad)` ist kein hinreichender Gesamtvertrag. | Lennart, Joseph, Niklas |
+| Änderungskoordinator **(Lennart D3)** | Ein gemeinsamer Koordinator führt zusammengehörige JSON- und Bildänderungen einschließlich Recovery aus. `BestandSpeicher` und `BildAblage` melden **nicht unabhängig voneinander Erfolg**; nur der Koordinator liefert das Ergebnis. Für die Oberfläche unterscheidbar (09.11., Lennart): **übernommen – abgeschlossen** (Änderung und notwendige Bereinigung fertig), **übernommen – Bereinigung ausstehend** (Commit eindeutig erfolgreich, ausschließlich temporäre Recovery-Dateien vorhanden), **nicht übernommen** (alter Zustand nachweislich vollständig erhalten oder wiederhergestellt), **Wiederherstellung erforderlich** (Zustand unklar oder Rollback nicht abgeschlossen; weitere Änderungen gesperrt). „Nicht übernommen“ und „Wiederherstellung erforderlich“ werden nicht zusammengelegt. Ein isoliertes `loeschen(pfad)` ist kein hinreichender Gesamtvertrag. | Lennart, Joseph, Niklas |
 | `AlbumService` | Erstellen, Auflisten, Umbenennen und bestätigtes Löschen | Niklas |
 | `ImportService` | Geordnete Einzelimporte, eindeutiges Ergebnis je Datei; gültige frühere Importe bleiben bei späterem Fehler bestehen. **(Joseph L)** `List<ImportErgebnis> importiere(AlbumId, List<Path>)` in Auswahlreihenfolge; `ImportErgebnis = Erfolg(dateiname, fotoId) | Abgelehnt(dateiname, Set<Grund>)` mit `Grund` ∈ {`NICHT_LESBAR`, `KEIN_BILD`, `FORMAT_UNZULAESSIG`, `ZU_GROSS`, `DUPLIKAT_IM_ALBUM`, `ALBUM_VOLL`, `SPEICHERFEHLER`}. Texte formuliert Niklas; Vorschlag: 50-Wort-Grenze (NFA-01) je Datei. **(Joseph M)** Textänderungen über `aendereTitel` / `aendereBeschreibung(FotoId, String)` mit Erfolg oder Grund (z. B. `TITEL_ZU_LANG`). | Joseph, Niklas |
 
@@ -134,7 +134,7 @@ Für die Umsetzung legen wir Namen, Parameter, Rückgabetypen und Fehlerdarstell
 - **Namensanpassung:** Ergebnis mit Album, eingegebenem und gespeichertem Namen sowie Hinweis genügt.
 - **Albumformulare:** Tom in Abstimmung mit Niklas; Niklas übernimmt Navigation und Fotoansicht.
 - **Destruktive Aktionen:** Die UI fragt vorher nach und benennt ausdrücklich die betroffenen Anwendungskopien und Metadaten. „Abbrechen“ schließt nur den Dialog, ohne Aufruf der Anwendungslogik.
-- **D6-Ergebnis:** „Änderung übernommen, Bereinigung ausstehend“ kann die UI als eigenen Hinweis anzeigen (unterstützt den Vorschlag zu O-D6). Den Abgleich mit den Akzeptanzkriterien übernimmt Lennart.
+- **D6-Ergebnis:** Die UI zeigt „Änderung übernommen, Bereinigung ausstehend – wird beim nächsten Start erneut versucht“ als eigenen Hinweis (nicht „wird abgeschlossen“, da der Erfolg nicht garantiert ist). AK-Abgleich durch Lennart am 09.11. erfolgt (siehe O-D6).
 - **Bitte an Tom/Robin:** Bescheid geben, sobald gemeinsame Methoden und Ergebnistypen im Repository stehen, damit die Oberfläche daran angebunden werden kann.
 
 ## 5. Konsistenz und Wiederanlauf – gemeinsam mit Lennart konkretisieren
@@ -174,7 +174,7 @@ Ersetzt den ersten Staging-Vorschlag aus Toms Entwurf.
 
 Zusätzlich: Änderungen innerhalb der App nacheinander ausführen; eine zweite App-Instanz über eine Dateisperre (z. B. `FileChannel.tryLock`) ausschließen.
 
-**Ausdrücklich offene Entscheidung (O-D6):** Nach dem Commit können noch Recovery-Kopien existieren. Scheitert ihre Bereinigung, ist die fachliche Änderung bereits übernommen; das darf weder als vollständig abgeschlossene Löschung noch als unveränderter Fehlschlag gemeldet werden. *Vorschlag Tom zur Diskussion:* Ergebnis **übernommen** mit Hinweis „Aufräumen wird beim nächsten Start abgeschlossen“; das Journal hält die offene Bereinigung fest, der nächste Start schließt sie ab. Abgleich mit AK-08.3 und AK-07.3 nötig (gilt eine Recovery-Kopie bis zur Bereinigung als noch vorhandene Anwendungskopie?). Niklas kann „Änderung übernommen, Bereinigung ausstehend“ als eigenen Hinweis anzeigen; den AK-Abgleich übernimmt Lennart.
+**Entscheidung O-D6 (09.11.2026, Tom, Robin, Lennart):** Fehler **vor** dem Commitpunkt führen zum vollständigen Rollback (bei einer Albumlöschung für das gesamte Album); Ergebnis **nicht übernommen** oder, falls der Rollback nicht abgeschlossen werden kann, **Wiederherstellung erforderlich**. Scheitert **nach** dem Commit ausschließlich die Bereinigung temporärer Recovery-Kopien, ist die fachliche Änderung übernommen; Ergebnis **übernommen – Bereinigung ausstehend**. Das wird weder als abgeschlossene Löschung noch als unveränderter Fehlschlag gemeldet. Journal und Bearbeitungssperre bleiben erhalten; beim nächsten Start wird die Bereinigung vor weiteren Änderungen erneut versucht. Scheitert sie wieder, bleiben Hinweis und Sperre bestehen. Requirements v2.3 entsprechend präzisiert: UD-14, UD-18, GR-15, NFA-02, AK-08.3, AK-08.5, AK-CR-1.2c; neu AK-07.5, AK-08.6, AK-08.7. AK-07.3 (Warnung, Abbruch folgenlos) bleibt unverändert gültig.
 
 **Vor Freigabe der Implementierung:** Fehler- und Neustarttests, insbesondere für **unterbrochene Sammellöschungen** (Albumlöschung mit mehreren Bildern). Lennart übernimmt das unabhängige Speicher-/Recovery-Review und den macOS-Nachweis.
 
@@ -199,7 +199,7 @@ Bitte je Entscheidung antworten: **OK / Änderung nötig / noch offen**, bei Än
 | D3 | Konkrete Ports, Ergebnis-/Fehlertypen und Anzeigezugriff | Tom, Robin, Joseph, Niklas; Lennart für Recovery-Auswirkungen | Joseph J, L, M, Lennart (Änderungskoordinator, drei Ergebniszustände) und **Niklas OK** (06.11.) eingearbeitet |
 | D4 | Anzeige-Reihenfolge, Namensanpassung, Warnungen, Albumformulare | Tom, Robin, Niklas | **Niklas OK** (06.11.); Albumformulare: Tom mit Niklas |
 | D5 | Datenordner, Testkonfiguration, JSON-Bibliothek samt Version, Sprachkonventionen | Tom, Robin, Lennart; Joseph/Niklas für gemeinsame Namen | Lennart: `%LOCALAPPDATA%`, Jackson-BOM 2.21.8 + jsr310 (eingearbeitet, Buildnachweis offen); deutsche Fachbegriffe (Joseph); offen: Sprache der JSON-Schlüssel |
-| D6 | Commitpunkt, Löschung, Backup, Bereinigung, Wiederanlauf und koordinierte Schreibzugriffe | Tom, Robin, Lennart; Joseph für Importvertrag | Lennarts Journal-Ablauf als Grundlage eingearbeitet (§5); **offen: O-D6** und Fehler-/Neustarttests vor Freigabe |
+| D6 | Commitpunkt, Löschung, Backup, Bereinigung, Wiederanlauf und koordinierte Schreibzugriffe | Tom, Robin, Lennart; Joseph für Importvertrag | Lennarts Journal-Ablauf als Grundlage eingearbeitet (§5); **O-D6 am 09.11. entschieden** (vier Ergebniszustände, Rollback vor Commit, Bereinigung ausstehend nach Commit); Entwurfsweg von Lennart bestätigt. **Offen:** Fehler-/Neustarttests vor Freigabe der Implementierung |
 
 ### Kopierbare Antwortvorlage
 
@@ -220,7 +220,7 @@ Nur die für mich relevanten Punkte beantwortet; weitere Hinweise:
 - [ ] Tom und Robin haben alle Rückmeldungen eingearbeitet oder offene Widersprüche sichtbar geklärt.
 - [x] Joseph bestätigt seine betroffenen Felder, Regeln und Schnittstellen (05.11.2026, mit Präzisierungen A–M).
 - [x] Niklas bestätigt die für Oberfläche und Bedienung relevanten Verträge (06.11.2026).
-- [ ] Lennart bestätigt die mit ihm abgestimmten Infrastruktur- und Recovery-Entscheidungen. *(05.11.: Rückmeldung eingearbeitet; Freigabe von D6 steht aus.)*
+- [ ] Lennart bestätigt die mit ihm abgestimmten Infrastruktur- und Recovery-Entscheidungen. *(05.11.: Rückmeldung eingearbeitet. 09.11.: Entwurfsweg und O-D6 bestätigt; Freigabe der Implementierung erst nach Fehler- und Wiederanlauftests.)*
 - [ ] Keine requirementswidrige Lösch-/Fehlersemantik bleibt offen.
 - [ ] Die finale Fassung und konkreten Schnittstellen liegen als gemeinsame Grundlage im Repository vor.
 
