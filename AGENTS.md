@@ -17,7 +17,7 @@
 
 ## Aktueller Arbeitsstand am 06.11.2026 – PL-05, erster Schritt
 
-- Die tatsächlich vorhandene `REQUIREMENTS.md` ist v2.2; sie und `docs/UMSETZUNGSPLAN.md` ersetzen die älteren Versionsverweise unten.
+- Die tatsächlich vorhandene `REQUIREMENTS.md` ist v2.3 (09.11.2026); sie und `docs/UMSETZUNGSPLAN.md` ersetzen die älteren Versionsverweise unten.
 - Auf `feature/pl-05-navigation` zeigt die JavaFX-Oberfläche eine Albumübersicht, die Fotoeinträge eines gewählten Albums und eine Rückkehr zur Übersicht; leere Alben haben einen eigenen Hinweis. Bezug: UC-02/FA-06, Anzeigeanteil von AK-06.1.
 - Im geprüften Branch fehlen Anwendungsdienste. Auf Niklas' Auftrag stammen die Daten deshalb ausschließlich aus `ui/NavigationTestdaten.java`, bleiben im Arbeitsspeicher und werden als Testdaten gekennzeichnet. `AlbumNavigation` enthält nur paketinterne Anzeigedaten, keine neuen gemeinsamen Verträge. Die Datenquelle wird in `FrameVaultApp.start` eingesetzt und später ersetzt.
 - Dieser Schritt umfasst keine Albumformulare (Tom), keinen Import, Speicherzugriff, Löschung, Tags oder Bildvorschauen. PL-05 insgesamt ist noch nicht fertig.
