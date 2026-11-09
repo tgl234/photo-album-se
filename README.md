@@ -3,7 +3,7 @@ Gruppenprojekt Software Engineering II.1: Java-21-Anwendung zum Erstellen und Ve
 
 ## Arbeitsgrundlage für die Umsetzung
 
-REQUIREMENTS.md, Version 2.2 vom 02.11.2026, ist die maßgebliche Arbeitsdatei,
+REQUIREMENTS.md, Version 2.3 vom 09.11.2026, ist die maßgebliche Arbeitsdatei,
 mit der jetzt die konkrete Umsetzung von FrameVault beginnt. Anforderungen,
 Use Cases, Geschäftsregeln und Akzeptanzkriterien werden daraus abgeleitet.
 Die übrigen Requirements-Dateien im Repository sind historische Entwürfe und

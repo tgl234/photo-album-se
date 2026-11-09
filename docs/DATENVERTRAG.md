@@ -1,4 +1,4 @@
-# FrameVault – Datenvertrag v1.0 zur Teamabstimmung
+# FrameVault – Datenvertrag v1.0
 
 Stand: 05.11.2026, ergänzt 09.11.2026 (D6/O-D6 nach Lennarts AK-Abgleich) · Überarbeiteter Entwurf von PL-02/PL-03 · **eingearbeitet: Rückmeldungen Joseph (A–M), Lennart (D3, D5, D6) und Niklas (D3, D4, 06.11.2026)**
 
