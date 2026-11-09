@@ -1,5 +1,11 @@
 # Projektkontext: Photo Album – Software Engineering II.1
 
+## Aktueller Arbeitsstand am 09.11.2026 – PL-05-Reviewkorrektur
+
+- Toms Review auf `feature/pl-05-albumservice` bearbeitet: Elternordnerprüfung in `pruefeDatenordner()` ausgelagert; Datei statt benötigtem Ordner wird konkret gemeldet, auch in der UI. `SpeicherFehler.OrdnerpfadBelegt` bleibt `NICHT_LESBAR`, alle Fehlerarten und Erststart-/Bestandsregeln bleiben erhalten.
+- Team-Verweise durch fallbezogene Hinweise ersetzt: beschädigte/unklare Daten → schließen und Dateien erhalten; unerwarteter Fehler → vorhandenes „Erneut versuchen“, gegebenenfalls Neustart. Keine Reparatur oder Recovery versprochen/implementiert.
+- `verify`: 96 Tests bestanden unter Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64 (09.11., 08:50 Uhr Europe/Berlin). Neue Texte im UI-Modell geprüft, manuelle Sichtprüfung offen. Details: TESTING/AI_USAGE. Ausgangszustand sauber, keine sonstigen Änderungen; **Commit und Push übernimmt Niklas nach seiner Prüfung**.
+
 ## Aktueller Arbeitsstand am 07.11.2026 – PL-05, AlbumService-Anbindung
 
 - Repository `photo-album-se`, Branch `feature/pl-05-albumservice`; nach `git fetch origin` Ausgangspunkt `52d8b65` identisch mit `origin/main`. Kein Fast-Forward nötig. Nach seinem erfolgreichen Starttest hat Niklas Commit und Push ausdrücklich beauftragt; PR mit Lennart als Reviewer erstellt Niklas selbst. Die einzige anfängliche unversionierte Datei `icht und Navigation mit Testqq` (723 Byte Git-Diffstat/Terminal-Farbcodes) wurde auf Nutzerauftrag gelöscht.

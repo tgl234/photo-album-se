@@ -14,6 +14,14 @@ Pro Fall: Werkzeug, Ziel, was übernommen und was verworfen wurde, wie wir gepr�
 
 ## Einzelnachweise
 
+### 09.11.2026 – Toms Review-Anmerkungen zu PL-05 (Niklas)
+
+- **Auftrag / Prompt, Version 3 (gekürzt):** Auf dem bestehenden PR-Branch Elternordnerprüfung aus `JsonBestandSpeicher.laden()` auslagern, Datei-statt-Ordner von Erststart und Lesefehlern unterscheiden, Team-Verweise in Fehlertexten durch passende Nutzerhinweise ersetzen; NFA-01 und Fehlercodes bewahren. Gezielt testen, `verify` ausführen, TESTING/AI_USAGE aktualisieren. Commit und Push übernimmt Niklas.
+- **Werkzeug:** Codex, lokale Datei-/Shell-Werkzeuge; keine Subagenten, keine Teamnachrichten oder Git-Veröffentlichung.
+- **Ergebnis:** `pruefeDatenordner()` prüft nach fehlgeschlagenem Dateilesen die Ordner von der Wurzel zum Datenordner. Fehlende Unterordner bleiben zulässig; Ordnerkonflikte und echte IO-Fehler werden nicht zu leeren Beständen. Ein finaler Fehlersubtyp mit festem Text erhält `NICHT_LESBAR` und macht den Grund auch in der UI sichtbar. Bestehende Schreib-/Recovery-Logik unverändert.
+- **Bewertung/Entscheidung:** Beliebige technische Ausnahmeinhalte nicht an die UI durchreichen. Bei beschädigten/unklaren Beständen Schließen und Erhalt der Dateien empfehlen; Neustart ausdrücklich nicht als Reparatur ausgeben. Nur unerwartete Fehler verweisen auf den vorhandenen Wiederholen-Button und gegebenenfalls Neustart. Kein neuer Fehlercode und keine automatische Wiederherstellung zugesagt.
+- **Nachweis:** `.\mvnw.cmd verify` unter Oracle JDK 21.0.12.1 und Maven 3.9.11: 96 Tests bestanden, keine Fehler/Fehlschläge/übersprungen. Temporäre Dateisystemtests und UI-Modelltests erweitert, Wortgrenze der betroffenen Meldungen geprüft; `git diff --check` erfolgreich. Keine manuelle Sichtprüfung der neuen Meldungen und keine erneute Review-Freigabe behauptet; Details in TESTING.md.
+
 ### 07.11.2026 – PL-05, Service-Anbindung (Niklas)
 
 - **Aufgabe:** Vorhandenen Arbeitsbranch und ungewöhnliche unversionierte Datei prüfen, Remote-Stand abrufen, Architektur/Verträge lesen und den kleinsten vollständigen Navigationsschritt mit vorhandenen Diensten umsetzen. Keine Löschung als Anwendungsfunktion und keine v1.1-Funktionen. Commit/Push zunächst ausgeschlossen, nach erfolgreichem manuellem Starttest von Niklas ausdrücklich beauftragt; PR bleibt bei Niklas.

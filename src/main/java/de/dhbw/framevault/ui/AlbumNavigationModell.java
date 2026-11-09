@@ -127,11 +127,17 @@ final class AlbumNavigationModell {
 
     private static String grund(RuntimeException fehler) {
         if (fehler instanceof SpeicherFehler speicherFehler) {
+            if (speicherFehler instanceof SpeicherFehler.OrdnerpfadBelegt) {
+                // Nur dieser feste Nutzertext wird übernommen, keine beliebigen Ausnahmetexte.
+                return speicherFehler.getMessage();
+            }
             return switch (speicherFehler.art()) {
                 case NICHT_LESBAR -> "Die gespeicherten Daten sind nicht lesbar. Bitte prüfe den Zugriff auf den Datenordner.";
-                case BESCHAEDIGT -> "Die gespeicherten Daten sind beschädigt. Bitte wende dich an das FrameVault-Team.";
+                case BESCHAEDIGT -> "Die gespeicherten Daten sind beschädigt. Bitte FrameVault schließen. "
+                        + "Vorhandene Dateien im Datenordner nicht löschen oder ersetzen.";
                 case UNBEKANNTE_VERSION -> "Die gespeicherten Daten benötigen eine andere FrameVault-Version.";
-                case UNKLARER_ZUSTAND -> "Eine Speicherung wurde möglicherweise unterbrochen. Bitte wende dich an das FrameVault-Team.";
+                case UNKLARER_ZUSTAND -> "Eine Speicherung wurde möglicherweise unterbrochen. Bitte FrameVault schließen. "
+                        + "Vorhandene Dateien im Datenordner nicht löschen oder ersetzen.";
                 default -> "Beim Zugriff auf die gespeicherten Daten ist ein Fehler aufgetreten. Bitte versuche es erneut.";
             };
         }
@@ -139,7 +145,8 @@ final class AlbumNavigationModell {
                 && regel.art() == RegelVerletzung.Art.ALBUM_NICHT_GEFUNDEN) {
             return "Das Album ist nicht mehr vorhanden. Bitte kehre zur Übersicht zurück.";
         }
-        return "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut oder wende dich an das FrameVault-Team.";
+        return "Ein unerwarteter Fehler ist aufgetreten. Bitte wähle „Erneut versuchen“. "
+                + "Falls der Fehler bestehen bleibt, FrameVault schließen und neu starten.";
     }
 
     private void anzeigen(Zustand neu) {

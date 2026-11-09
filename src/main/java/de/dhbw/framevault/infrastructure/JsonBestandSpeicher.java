@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -72,28 +73,18 @@ public class JsonBestandSpeicher implements BestandSpeicher {
             byte[] inhalt;
             try {
                 inhalt = Files.readAllBytes(datei);
-            } catch (NoSuchFileException fehlt) {
-                // Ein fehlender Erstbestand ist erlaubt, ein unzugänglicher oder ungültiger
-                // Ordnerpfad nicht. Files.exists() würde diese Fälle nicht unterscheiden.
-                for (Path eltern = datei.getParent(); eltern != null; eltern = eltern.getParent()) {
-                    try {
-                        if (!Files.readAttributes(eltern, BasicFileAttributes.class).isDirectory()) {
-                            throw new IOException("Der Datenordnerpfad enthält eine Datei.");
-                        }
-                        break;
-                    } catch (NoSuchFileException ordnerFehlt) {
-                        if (eltern.getParent() == null) {
-                            throw ordnerFehlt;
-                        }
-                        // Auch ein noch nicht angelegter Datenordner ist beim Erststart erlaubt.
-                    }
+            } catch (IOException lesefehler) {
+                // Zuerst Ordnerkonflikte erkennen; deren IOException-Typ ist OS-abhängig.
+                pruefeDatenordner();
+                if (!(lesefehler instanceof NoSuchFileException)) {
+                    throw lesefehler;
                 }
                 for (Path rest : List.of(sicherung, temp)) {
                     try {
                         Files.readAttributes(rest, BasicFileAttributes.class);
                         throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND,
-                                "Die Daten wurden möglicherweise nicht vollständig gespeichert. Bitte nicht weiterarbeiten "
-                                        + "und das Team informieren.");
+                                "Die Daten konnten nicht geladen werden, weil eine Speicherung möglicherweise unterbrochen wurde. "
+                                        + "Bitte FrameVault schließen. Vorhandene Dateien im Datenordner nicht löschen oder ersetzen.");
                     } catch (NoSuchFileException restFehlt) {
                         // Nur tatsächlich fehlende Reste erlauben einen leeren Erstbestand.
                     }
@@ -103,6 +94,30 @@ public class JsonBestandSpeicher implements BestandSpeicher {
             return lese(inhalt);
         } catch (IOException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
+        }
+    }
+
+    /**
+     * Prüft die benötigten Ordner von der Wurzel aus, damit auch eine Datei in einem
+     * übergeordneten Pfad eindeutig erkannt wird. Fehlende Unterordner sind beim Erststart
+     * erlaubt; eine fehlende Wurzel oder andere Zugriffsfehler werden weitergereicht.
+     */
+    private void pruefeDatenordner() throws IOException {
+        List<Path> ordnerpfade = new ArrayList<>();
+        for (Path ordner = datei.getParent(); ordner != null; ordner = ordner.getParent()) {
+            ordnerpfade.add(ordner);
+        }
+        for (Path ordner : ordnerpfade.reversed()) {
+            try {
+                if (!Files.readAttributes(ordner, BasicFileAttributes.class).isDirectory()) {
+                    throw new SpeicherFehler.OrdnerpfadBelegt();
+                }
+            } catch (NoSuchFileException fehlt) {
+                if (ordner.getParent() == null) {
+                    throw fehlt;
+                }
+                return;
+            }
         }
     }
 

@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** UC-02/FA-06: Service-Anbindung, ID-Navigation und asynchrone Lade-/Fehlerzustände ohne JavaFX. */
 class AlbumNavigationModellTest {
@@ -170,6 +171,62 @@ class AlbumNavigationModellTest {
         assertFalse(meldung.contains("TECHNISCHER_INTERNER_PFAD"));
         assertTrue(meldung.split("\\s+").length <= 50);
         assertFalse(lauf.modell.zustand().laedt());
+        if (art == SpeicherFehler.Art.BESCHAEDIGT || art == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+            assertEquals("Die Alben konnten nicht geladen werden. " + erwarteterDatenhinweis(art), meldung);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SpeicherFehler.Art.class, names = {"BESCHAEDIGT", "UNKLARER_ZUSTAND"})
+    void fotoabfrageZeigtDenPassendenHinweisOhneReparaturversprechen(SpeicherFehler.Art art) {
+        Album a = album("A");
+        AtomicReference<SpeicherFehler> fehler = new AtomicReference<>();
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(a)) {
+            @Override
+            public synchronized Bestand laden() {
+                if (fehler.get() != null) {
+                    throw fehler.get();
+                }
+                return super.laden();
+            }
+        };
+        Durchlauf lauf = new Durchlauf(new AlbumService(speicher));
+        lauf.uebersichtLaden();
+        fehler.set(new SpeicherFehler(art, "TECHNISCHE_INTERNE_DETAILS"));
+
+        lauf.modell.albumOeffnen(a.id());
+        lauf.abschliessen();
+
+        String meldung = lauf.modell.zustand().fehler();
+        assertEquals("Die Fotoeinträge konnten nicht geladen werden. " + erwarteterDatenhinweis(art), meldung);
+        assertTrue(meldung.split("\\s+").length <= 50);
+        assertEquals(a.id(), lauf.modell.zustand().auswahl());
+    }
+
+    private static String erwarteterDatenhinweis(SpeicherFehler.Art art) {
+        String grund = art == SpeicherFehler.Art.BESCHAEDIGT
+                ? "Die gespeicherten Daten sind beschädigt. " : "Eine Speicherung wurde möglicherweise unterbrochen. ";
+        return grund + "Bitte FrameVault schließen. Vorhandene Dateien im Datenordner nicht löschen oder ersetzen.";
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "weiter/FrameVault"})
+    void dateiImOrdnerpfadBleibtAuchInDerUiAlsGrundErkennbar(String unterpfad) throws Exception {
+        Path dateiStattOrdner = ordner.resolve("datei-statt-ordner");
+        Files.writeString(dateiStattOrdner, "unverändert");
+        Durchlauf lauf = new Durchlauf(new AlbumService(
+                new JsonBestandSpeicher(dateiStattOrdner.resolve(unterpfad))));
+
+        lauf.uebersichtLaden();
+
+        String meldung = lauf.modell.zustand().fehler();
+        assertEquals("Die Alben konnten nicht geladen werden. "
+                + "Der Datenordner ist nicht nutzbar: An einem benötigten Ordnerpfad liegt eine Datei. "
+                + "Bitte FrameVault schließen und den Datenordnerpfad prüfen.", meldung);
+        assertTrue(meldung.split("\\s+").length <= 50);
+        assertFalse(meldung.contains(ordner.toString()));
+        assertFalse(lauf.modell.zustand().laedt());
+        assertEquals("unverändert", Files.readString(dateiStattOrdner));
     }
 
     @Test
@@ -185,9 +242,9 @@ class AlbumNavigationModellTest {
         lauf.uebersichtLaden();
 
         String meldung = lauf.modell.zustand().fehler();
-        assertFalse(meldung.isBlank());
-        assertTrue(meldung.contains("Alben"));
-        assertTrue(meldung.contains("unerwarteter Fehler"));
+        assertEquals("Die Alben konnten nicht geladen werden. Ein unerwarteter Fehler ist aufgetreten. "
+                + "Bitte wähle „Erneut versuchen“. Falls der Fehler bestehen bleibt, FrameVault schließen und neu starten.",
+                meldung);
         assertFalse(meldung.contains("TECHNISCHE_INTERNE_DETAILS"));
         assertTrue(meldung.split("\\s+").length <= 50);
         assertFalse(lauf.modell.zustand().laedt());

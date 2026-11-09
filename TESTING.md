@@ -1,5 +1,14 @@
 # FrameVault – Testprotokoll PL-05
 
+## 09.11.2026 – Toms Review: Ordnerprüfung und Fehlermeldungen
+
+- Ausgangspunkt `9ef41df` auf `feature/pl-05-albumservice`; Repository-Wurzel und Branch geprüft, Arbeitsverzeichnis anfangs sauber. Kein Commit oder Push in diesem Schritt.
+- `.\mvnw.cmd -version` und `.\mvnw.cmd verify` mit temporärem `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1`: Maven 3.9.11, Oracle Java **21.0.12.1** (`21.0.12.1+1-LTS-4`), Windows 11/10.0 amd64, Compilerziel 21. **BUILD SUCCESS**, 09.11.2026, 08:50 Uhr Europe/Berlin; **96 Tests, 0 Failures, 0 Errors, 0 Skipped**, 21,507 Sekunden. JAR und JaCoCo-Bericht erzeugt; Einzelresultate in `target/surefire-reports/`.
+- `JsonBestandSpeicherTest`: **15 Tests**. Bestehende Erststart- und gültige-Ladedaten-Tests weiterverwendet. Datei am Datenordner oder an einem Vorfahren: konkreter Hinweis und unverändertes `NICHT_LESBAR`; echte Leseablehnung (Verzeichnis an Stelle der JSON-Datei): weiterhin allgemeiner Lesefehler. Fehlerhafte JSON-Daten, JSON `null`, unbekannte Version und alleinige `.bak`/`.tmp` bleiben Fehler; zusätzliche Anlegeversuche über `AlbumService` überschreiben diese Bestände nicht. Sämtliche Dateisystemfälle verwenden `@TempDir`.
+- `AlbumNavigationModellTest`: **21 Tests**. Konkreter Ordnerkonflikt über echten Speicher bis zur UI geprüft; beschädigte/unklare Daten jeweils in Übersicht und Fotoansicht mit Schließen-/Dateierhalt-Hinweis; unerwarteter Fehler mit „Erneut versuchen“ und bedingtem Neustart. Vollständige betroffene Meldungen auf höchstens 50 Wörter geprüft; technische Ausnahmeinhalte bleiben verborgen. Insgesamt fünf zusätzliche Testausführungen gegenüber dem vorherigen Stand, außerdem bestehende Assertions erweitert.
+- `git diff --check` ohne Fehler. Die alten Team-Verweise sind im Produktionscode entfernt. Keine neue Reparatur-/Recovery-Funktion; bestehende Fehlercodes behalten ihre Bedeutung. `SpeicherFehler.OrdnerpfadBelegt` konkretisiert `NICHT_LESBAR` mit festem Nutzertext, ohne neue Fehlerart.
+- **Manuell offen:** Sichtprüfung der geänderten Hinweise im JavaFX-Fenster (Datei statt Ordner, beschädigtes JSON, alleinige Sicherungs-/Temporärdatei, Wiederholen). In diesem Schritt kein Fensterstart, keine ACL-/Berechtigungsänderung und kein macOS-/CI-Lauf. Der Starttest vom 07.11. ist kein Nachweis dieser neuen Texte.
+
 ## 07.11.2026 – Anbindung an AlbumService und JSON-Bestand
 
 **Branch:** `feature/pl-05-albumservice`, Ausgangspunkt nach `git fetch origin`: `52d8b65` = `origin/main`. Keine vorhandenen Codeänderungen; die unversionierte Datei `icht und Navigation mit Testqq` (723 Byte, ausschließlich Git-Diffstat mit ANSI-Farbcodes) wurde wie beauftragt gelöscht. Nach seiner manuellen Prüfung hat Niklas Commit und Push ausdrücklich beauftragt; den PR mit Lennart als Reviewer erstellt Niklas selbst.
