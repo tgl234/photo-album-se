@@ -16,6 +16,7 @@ public class RegelVerletzung extends IllegalArgumentException {
         NAME_ZU_LANG,
         NAME_VERGEBEN,
         ALBUM_NICHT_GEFUNDEN,
+        FOTO_NICHT_GEFUNDEN,
         TITEL_ZU_LANG,
         BESCHREIBUNG_ZU_LANG,
         HINZUFUEGEN_ABGELEHNT,
