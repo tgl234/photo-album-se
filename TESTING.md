@@ -1,4 +1,19 @@
-# FrameVault – Testprotokoll PL-05
+# FrameVault – Testprotokoll
+
+## 09.11.2026 – BildAnzeigeService (Lennart, Bezug #14)
+
+Anwendungsanteil von UC-02/06, FA-01/06 und AK-IMG-01. Ausgangspunkt `214a53e` (gemergter Bildstatus-PR #20). Vorhandene Tests unverändert weiterverwendet.
+
+- **Umgebung:** macOS 26.6.2/aarch64, Maven 3.9.11, JetBrains JDK 21.0.8. `JAVA_HOME` nur für den jeweiligen Maven-Prozess ausgewählt; keine globale Änderung.
+- **Ausgeführt:** `./mvnw -v`, anschließend `./mvnw -o verify`, abgeschlossen am 09.11.2026 um 14:42:31 Uhr Europe/Berlin. **BUILD SUCCESS: 120 Tests, 0 Fehler, 0 Fehlschläge, 0 übersprungen**, davon 20 neue Testausführungen. JAR und JaCoCo-Bericht erzeugt; Ergebnisse unter `target/surefire-reports/`, Coverage unter `target/site/jacoco/index.html`.
+
+| Neue Testklasse | Ausführungen | Nachweis |
+| --- | ---: | --- |
+| `BildAnzeigeTest` | 9 | Alle vier gültigen und widersprüchlichen Status-/Pfadkombinationen sowie nicht erlaubte Nullwerte. |
+| `BildAnzeigeServiceTest` | 10 | Alle vier Statuswerte mit unveränderten Metadaten, Pfad nur bei VORHANDEN; unbekannte Foto-/Album-ID, leeres Album, nur gewähltes Album in Importreihenfolge, einmaliges Bestandsladen für die Liste, Weitergabe von Bestandsfehlern. Fake-Ablage ohne Dateien und InMemory-Speicher: null Speicheraufrufe; Kopieren/Verwerfen/vereinfachte Existenzabfrage würden den Test fehlschlagen lassen. |
+| `BildAnzeigeIntegrationTest` | 1 | Zwei künstlich erzeugte PNG-Originale und echte Anwendungskopien/JSON unter `@TempDir`; eine Kopie extern entfernt, neue Speicher-/Ablage-/Serviceinstanzen. FEHLT ohne Pfad, zweites Foto VORHANDEN; vollständiger Bestand einschließlich Titel/Beschreibung/Zuordnung unverändert. JSON, zweite Kopie und Originale bleiben bytegleich und behalten ihre Änderungszeit; kein zusätzlicher Speicherrest. |
+
+**Grenzen:** Kein Fensterstart, keine JavaFX-Bilddekodierung, keine NFA-05-Messung und kein manueller Import-/Neustartnachweis. Der Dienst ist noch nicht in die Oberfläche eingebunden, weil deren Übergabepunkt fehlt. Damit ist AK-IMG-01 auf Anwendungsebene geprüft, die sichtbare Platzhalter-/Fehlermeldungsabnahme bleibt mit Niklas offen. [Konkrete Übergabe](docs/BILDANZEIGE.md).
 
 ## 09.11.2026 – Toms Review: Ordnerprüfung und Fehlermeldungen
 

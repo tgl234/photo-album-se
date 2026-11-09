@@ -1,5 +1,17 @@
 # Projektkontext: Photo Album – Software Engineering II.1
 
+## Branch-Namen und Reviewtexte
+
+- Neue Branches fachlich benennen: `feature/<aufgabe>`, `fix/<problem>` oder `docs/<thema>`. Keine Werkzeugnamen wie `codex/` als Präfix verwenden.
+- Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
+- KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
+
+## Aktueller Arbeitsstand am 09.11.2026 – Bildanzeige (Lennart)
+
+- Auf `feature/pl-01-bildanzeige-service`, Ausgangspunkt `214a53e`/main mit Requirements v2.3 und Robins Bildstatusprüfung: `BildAnzeige` und nur lesender `BildAnzeigeService` implementiert, `FOTO_NICHT_GEFUNDEN` ergänzt. Vertrag und Übergabe: `docs/BILDANZEIGE.md`.
+- Mac/JDK 21.0.8: `verify` mit 120 Tests bestanden, davon 20 neu; keine Fehler/Fehlschläge/übersprungen. Keine UI-Abnahme. Niklas’ UI-Übergabepunkt fehlt noch; Main bewusst noch nicht angebunden. Import/D6/v1.1 unverändert offen.
+- Ältere Statusabschnitte unten sind historische Nachweise.
+
 ## Aktueller Arbeitsstand am 09.11.2026 – PL-05-Reviewkorrektur
 
 - Toms Review auf `feature/pl-05-albumservice` bearbeitet: Elternordnerprüfung in `pruefeDatenordner()` ausgelagert; Datei statt benötigtem Ordner wird konkret gemeldet, auch in der UI. `SpeicherFehler.OrdnerpfadBelegt` bleibt `NICHT_LESBAR`, alle Fehlerarten und Erststart-/Bestandsregeln bleiben erhalten.
