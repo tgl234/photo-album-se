@@ -1,35 +1,38 @@
 package de.dhbw.framevault.ui;
 
-import javafx.application.Application;
+import de.dhbw.framevault.application.AlbumService;
+import java.util.concurrent.Executor;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
 /**
  * JavaFX-Oberfläche von FrameVault.
  *
- * <p>PL-05: Navigation mit flüchtigen Testdaten, bis abgestimmte Anwendungsdienste vorliegen.
+ * <p>Erhält die fertig verdrahteten Anwendungsdienste vom Startpunkt.
  */
-public class FrameVaultApp extends Application {
+public final class FrameVaultApp {
 
     static final String TITEL = "FrameVault";
+    private final AlbumNavigation navigation;
 
-    @Override
-    public void start(Stage stage) {
-        // Einziger Einstieg für die Testdaten; später durch Anwendungsdienste ersetzen.
-        BorderPane wurzel = new BorderPane(new AlbumNavigation(NavigationTestdaten.alben()));
+    public FrameVaultApp(AlbumService service, Executor hintergrund) {
+        navigation = new AlbumNavigation(service, hintergrund);
+    }
+
+    public void anzeigen(Stage stage) {
+        BorderPane wurzel = new BorderPane(navigation);
         wurzel.setPadding(new Insets(24));
-        Label testdatenHinweis = new Label("Testdaten – nur zur Ansicht, werden nicht gespeichert.");
-        testdatenHinweis.setWrapText(true);
-        BorderPane.setMargin(testdatenHinweis, new Insets(16, 0, 0, 0));
-        wurzel.setBottom(testdatenHinweis);
 
         stage.setTitle(TITEL);
         stage.setMinWidth(520);
         stage.setMinHeight(360);
         stage.setScene(new Scene(wurzel, 960, 640));
         stage.show();
+    }
+
+    public void schliessen() {
+        navigation.schliessen();
     }
 }

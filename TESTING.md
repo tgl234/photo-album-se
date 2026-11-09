@@ -1,4 +1,57 @@
-# FrameVault – Testprotokoll PL-05: Album-Navigation
+# FrameVault – Testprotokoll PL-05
+
+## 09.11.2026 – Toms Review: Ordnerprüfung und Fehlermeldungen
+
+- Ausgangspunkt `9ef41df` auf `feature/pl-05-albumservice`; Repository-Wurzel und Branch geprüft, Arbeitsverzeichnis anfangs sauber. Kein Commit oder Push in diesem Schritt.
+- `.\mvnw.cmd -version` und `.\mvnw.cmd verify` mit temporärem `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1`: Maven 3.9.11, Oracle Java **21.0.12.1** (`21.0.12.1+1-LTS-4`), Windows 11/10.0 amd64, Compilerziel 21. **BUILD SUCCESS**, 09.11.2026, 08:50 Uhr Europe/Berlin; **96 Tests, 0 Failures, 0 Errors, 0 Skipped**, 21,507 Sekunden. JAR und JaCoCo-Bericht erzeugt; Einzelresultate in `target/surefire-reports/`.
+- `JsonBestandSpeicherTest`: **15 Tests**. Bestehende Erststart- und gültige-Ladedaten-Tests weiterverwendet. Datei am Datenordner oder an einem Vorfahren: konkreter Hinweis und unverändertes `NICHT_LESBAR`; echte Leseablehnung (Verzeichnis an Stelle der JSON-Datei): weiterhin allgemeiner Lesefehler. Fehlerhafte JSON-Daten, JSON `null`, unbekannte Version und alleinige `.bak`/`.tmp` bleiben Fehler; zusätzliche Anlegeversuche über `AlbumService` überschreiben diese Bestände nicht. Sämtliche Dateisystemfälle verwenden `@TempDir`.
+- `AlbumNavigationModellTest`: **21 Tests**. Konkreter Ordnerkonflikt über echten Speicher bis zur UI geprüft; beschädigte/unklare Daten jeweils in Übersicht und Fotoansicht mit Schließen-/Dateierhalt-Hinweis; unerwarteter Fehler mit „Erneut versuchen“ und bedingtem Neustart. Vollständige betroffene Meldungen auf höchstens 50 Wörter geprüft; technische Ausnahmeinhalte bleiben verborgen. Insgesamt fünf zusätzliche Testausführungen gegenüber dem vorherigen Stand, außerdem bestehende Assertions erweitert.
+- `git diff --check` ohne Fehler. Die alten Team-Verweise sind im Produktionscode entfernt. Keine neue Reparatur-/Recovery-Funktion; bestehende Fehlercodes behalten ihre Bedeutung. `SpeicherFehler.OrdnerpfadBelegt` konkretisiert `NICHT_LESBAR` mit festem Nutzertext, ohne neue Fehlerart.
+- **Manuell offen:** Sichtprüfung der geänderten Hinweise im JavaFX-Fenster (Datei statt Ordner, beschädigtes JSON, alleinige Sicherungs-/Temporärdatei, Wiederholen). In diesem Schritt kein Fensterstart, keine ACL-/Berechtigungsänderung und kein macOS-/CI-Lauf. Der Starttest vom 07.11. ist kein Nachweis dieser neuen Texte.
+
+## 07.11.2026 – Anbindung an AlbumService und JSON-Bestand
+
+**Branch:** `feature/pl-05-albumservice`, Ausgangspunkt nach `git fetch origin`: `52d8b65` = `origin/main`. Keine vorhandenen Codeänderungen; die unversionierte Datei `icht und Navigation mit Testqq` (723 Byte, ausschließlich Git-Diffstat mit ANSI-Farbcodes) wurde wie beauftragt gelöscht. Nach seiner manuellen Prüfung hat Niklas Commit und Push ausdrücklich beauftragt; den PR mit Lennart als Reviewer erstellt Niklas selbst.
+
+### Tatsächliche Umgebung und Build
+
+- Windows 11, OS-Version 10.0, amd64.
+- Vor der Nachinstallation: `.\mvnw.cmd -version` meldete Maven 3.9.11, Oracle JDK 25, Runtime `C:\Program Files\Java\jdk-25`; `java -version`: `25+37-LTS-3491`. `JAVA_HOME` war nicht gesetzt. Compilerziel Java 21 (`release 21`) allein belegt keinen Lauf mit JDK 21.
+- JDK 21 war zunächst nicht auffindbar. Niklas bestätigte anschließend, dass nur JDK 25 installiert gewesen war, und installierte JDK 21 selbst nach. Für den erneuten Build wurde `JAVA_HOME` nur im ausführenden Prozess auf `C:\Program Files\Java\jdk-21.0.12.1` gesetzt; keine dauerhafte Umgebungskonfiguration durch den Agenten verändert.
+- Erster `.\mvnw.cmd verify`-Versuch scheiterte vor dem Build am nicht zugänglichen Sandbox-Cache `C:\.m2\repository`. Mit vorhandenem Benutzer-Cache folgte ein Test-Compilefehler: ein neuer UI-Test griff auf eine paketinterne Infrastrukturkonstante zu. Der Test verwendet nun den dokumentierten Dateinamen; die Produktions-API blieb unverändert.
+- Erster erfolgreicher `.\mvnw.cmd verify` am 07.11.2026, 09:44 Uhr (Europe/Berlin), unter JDK 25: **BUILD SUCCESS**, **91 Tests, 0 Failures, 0 Errors, 0 Skipped**. Laufzeit laut Maven 13,059 Sekunden.
+- **JDK-21-Nachweis, 07.11.2026, 10:05 Uhr (Europe/Berlin):** `java -version` und `javac -version` aus dem ausgewählten JDK bestätigen Oracle **21.0.12.1**, Runtime-Build **21.0.12.1+1-LTS-4**. `.\mvnw.cmd -version` bestätigt Maven 3.9.11 mit genau diesem JDK-Pfad. Nach Prüfung des Buildordners und des leeren UI-Testordners lief `.\mvnw.cmd clean`, anschließend `.\mvnw.cmd verify`: **BUILD SUCCESS**, **91 Tests, 0 Failures, 0 Errors, 0 Skipped**, 12,179 Sekunden für `verify`. Alle 34 Anwendungs- und 11 Testquelldateien wurden mit `javac release 21` neu kompiliert; JAR und JaCoCo-Bericht neu erzeugt. Bericht: `target/site/jacoco/index.html`, Einzelresultate: `target/surefire-reports/`. Keine Anwendungsquelltexte für diesen Nachweis geändert.
+- Warnungen aus Maven/JavaFX zu `sun.misc.Unsafe` und beim Fensterstart zu Native Access unter JDK 25; kein Buildfehler. Keine neue Abhängigkeit aufgenommen.
+
+### Automatisierte Nachweise
+
+| Bereich | Ausführungen | Geprüft |
+| --- | ---: | --- |
+| Bestehende Domänen-, Anwendungs- und Infrastrukturtests | 70 | Vorhandene Regressionen einschließlich AlbumService und echtem JSON-Neuladen weiterverwendet. |
+| `AlbumNavigationModellTest` (neu) | 17 | Übersicht über echten Service; Fotoeinträge nur zur gewählten ID und in Importreihenfolge; Rückkehr nach Umbenennung/Listenverschiebung; entfallene Auswahl; leeres Album ohne alte Fotos. |
+| Darin: Fehler und Nebenläufigkeit | in obigen 17 enthalten | Vier Speicherfehlerarten und unerwarteter Fehler mit verständlichen Texten ohne technische Ausnahmeinhalte, jeweils höchstens 50 Wörter; Foto-/Übersichts-Retry; verspätete Antwort nach Zurück/Schließen verworfen; blockierender Speicher lässt separaten UI-Executor weiterarbeiten, Ergebnis wird auf diesem übernommen. |
+| Darin: echte JSON-Integration | in obigen 17 enthalten | Album über `AlbumService.erstellen` in temporärem Ordner gespeichert, neue Service-/Speicher-/Navigationsinstanzen zeigen Album-ID und gespeicherte Fotometadaten; beschädigtes JSON wird als Fehler gemeldet und bleibt unverändert. Kein JavaFX-Neustart und kein Bildimportnachweis. |
+| `JsonBestandSpeicherTest` (ergänzt) | 4 neu, 14 insgesamt | Fehlender Datenordner bleibt leer und wird nicht angelegt; Datei statt Ordner ergibt Lesefehler; JSON `null` ergibt beschädigten Bestand; alleinige `.tmp` ergibt unklaren Zustand. Testdateien bleiben erhalten, wo das geprüft wird. |
+
+Die Modelltests verwenden kontrollierte Executors sowie für den Blockierfall echte Threads mit Latches. Es wurde kein JavaFX-Toolkit-Test hinzugefügt. Der Nachweis betrifft die asynchrone Zustandsführung, nicht die Vorschauleistung nach NFA-05.
+
+### Ausgeführter Fensterstart und Grenzen
+
+Die App wurde mit `.\mvnw.cmd javafx:run` und `framevault.home` im getrennten, anfangs leeren Ordner `target/pl05-ui-smoke-20261107` gestartet (Weitergabe über `JAVA_TOOL_OPTIONS`). Der Accessibility-Baum meldete „Albumübersicht“, „Noch keine Alben vorhanden.“, deaktiviertes „Album öffnen“ und aktives „Aktualisieren“. Der Testordner blieb leer; keine Beispieldaten wurden erzeugt.
+
+**Keine bestandene visuelle oder Klickprüfung:** Die Screenshot-Erfassung lieferte kein verlässlich dem FrameVault-Fenster zugeordnetes Bild. Aktivierung meldete `failed to activate captured window`; nach erneuter Fensterabfrage meldete der Wiederholungsversuch `user input was detected in this window; call get_window_state before continuing`. Danach nur Zustand gelesen, keine Klicks ausgeführt. Der eigene Startprozess wurde beendet; anschließend war kein Java-Prozess mehr vorhanden. Fehleranzeige im Fenster, Maus-/Tastaturnavigation und Fenstergrößenprüfung bleiben offen.
+
+### Manuelle Prüffolge und offene Abnahme
+
+**Rückmeldung von Niklas am 07.11.2026:** Nach der Anleitung mit explizitem JDK-21-`JAVA_HOME` und `.\mvnw.cmd javafx:run` meldet Niklas: „Der test hat funktioniert.“ Damit ist der manuelle Starttest unter JDK 21 durch Niklas bestätigt. Einzelne Klick-, Fehler- oder Neustartszenarien wurden in dieser Rückmeldung nicht gesondert benannt und werden deshalb nicht pauschal als bestanden markiert.
+
+Die konkrete Schrittfolge mit erwarteten Ergebnissen und getrenntem Fehler-Testordner steht in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md#pl-05-navigation-im-fenster-prüfen). Über den bestätigten Starttest hinaus bleiben die dortigen Einzelszenarien **manuell offen**. Der historische 06.11.-Test unten ersetzt diese Prüfung nicht.
+
+- **Tom / I-02:** Erstellen-/Umbenennen-Service vorhanden, aber noch kein Albumformular im aktuellen Branch. Der manuelle Ablauf „Album mit der Anwendungsfunktion anlegen → schließen → neu starten → wieder anzeigen“ ist deshalb **blockiert bis zur Formularintegration**. Automatischer Service-/JSON-Nachweis bestanden; kein manueller Neustarterfolg behauptet.
+- **Robin/Joseph:** Fotometadaten sind verfügbar. Für spätere Bildvorschauen/Fotoöffnung fehlt der Anwendungszugriff auf die verwaltete Bildkopie über `PhotoId`; `BildAblage` arbeitet derzeit mit `BildPfad`. Import und Textänderungsdienste sind noch nicht eingebunden.
+- D6/Löschen/Recovery, echte Bilddarstellung/fehlende-Kopie-Platzhalter, NFA-05, vollständige Bedienprüfung unter JDK 21, macOS, menschliches Review und CI dieses Änderungsstands bleiben offen. Der lokale Build-/Testnachweis und der von Niklas bestätigte Starttest unter JDK 21 sind erbracht.
+
+## Historischer Nachweis – 06.11.2026, Navigation mit Beispieldaten
 
 **Stand:** 06.11.2026  
 **Branch:** `feature/pl-05-navigation`  
@@ -23,7 +76,7 @@ Die zehn Tests prüfen die Domänenregeln für Albumnamen. Der Nachweis für die
 
 ## Manuelle Prüfung der Navigation
 
-Niklas hat die Anwendung mit `.\mvnw.cmd javafx:run` gestartet und die [Prüffolge im JavaFX-Fenster](docs/ENTWICKLUNG.md#pl-05-navigation-im-fenster-prüfen) durchgeführt.
+Niklas hat die Anwendung mit `.\mvnw.cmd javafx:run` gestartet und die damalige Prüffolge im JavaFX-Fenster durchgeführt (die aktuelle Entwicklungsdokumentation beschreibt inzwischen die Service-Anbindung).
 
 | Nr. | Ausgeführte Aktion | Beobachtetes Ergebnis | Bewertung |
 | --- | --- | --- | --- |

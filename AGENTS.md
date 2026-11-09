@@ -1,5 +1,20 @@
 # Projektkontext: Photo Album – Software Engineering II.1
 
+## Aktueller Arbeitsstand am 09.11.2026 – PL-05-Reviewkorrektur
+
+- Toms Review auf `feature/pl-05-albumservice` bearbeitet: Elternordnerprüfung in `pruefeDatenordner()` ausgelagert; Datei statt benötigtem Ordner wird konkret gemeldet, auch in der UI. `SpeicherFehler.OrdnerpfadBelegt` bleibt `NICHT_LESBAR`, alle Fehlerarten und Erststart-/Bestandsregeln bleiben erhalten.
+- Team-Verweise durch fallbezogene Hinweise ersetzt: beschädigte/unklare Daten → schließen und Dateien erhalten; unerwarteter Fehler → vorhandenes „Erneut versuchen“, gegebenenfalls Neustart. Keine Reparatur oder Recovery versprochen/implementiert.
+- `verify`: 96 Tests bestanden unter Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64 (09.11., 08:50 Uhr Europe/Berlin). Neue Texte im UI-Modell geprüft, manuelle Sichtprüfung offen. Details: TESTING/AI_USAGE. Ausgangszustand sauber, keine sonstigen Änderungen; **Commit und Push übernimmt Niklas nach seiner Prüfung**.
+
+## Aktueller Arbeitsstand am 07.11.2026 – PL-05, AlbumService-Anbindung
+
+- Repository `photo-album-se`, Branch `feature/pl-05-albumservice`; nach `git fetch origin` Ausgangspunkt `52d8b65` identisch mit `origin/main`. Kein Fast-Forward nötig. Nach seinem erfolgreichen Starttest hat Niklas Commit und Push ausdrücklich beauftragt; PR mit Lennart als Reviewer erstellt Niklas selbst. Die einzige anfängliche unversionierte Datei `icht und Navigation mit Testqq` (723 Byte Git-Diffstat/Terminal-Farbcodes) wurde auf Nutzerauftrag gelöscht.
+- PL-02/PL-03 sind vorhanden: `AlbumService.alle(): List<Album>`, `fotosVon(AlbumId): List<Photo>`, Erstellen/Umbenennen mit `NamensErgebnis`, `JsonBestandSpeicher`, `Datenordner`, `DateiBildAblage`. Die ältere Aussage „Dienste fehlen“ unten ist historisch.
+- `Main.Start` verdrahtet JSON-Speicher und AlbumService außerhalb der UI. `FrameVaultApp` erhält Dienst/Executor; Navigation lädt im Hintergrund, zeigt Lade-/Leer-/Fehlerzustände und Wiederholung, öffnet per Album-ID und erhält die Auswahl nach Rückkehr/Neuladen. `AlbumNavigationModell` ist nur UI-Zustand, kein paralleler Anwendungsdienst. Veraltete Ergebnisse werden verworfen. `NavigationTestdaten` entfernt, keine Beispiele im Produktionsstart.
+- Fotoeinträge nutzen gemeinsame `Photo`-Werte. Übersicht zeigt Namen; Anzahl erst im geöffneten Album, weil `alle()` keine Fotoanzahl liefert. Sicheren Bildzugriff über Foto-ID für spätere Vorschauen mit Robin/Joseph abstimmen. Albumformulare fehlen noch (Tom); manueller Anlegen-/Neustartnachweis blockiert, automatischer JSON-/Service-Neuladetest bestanden.
+- Ladepfad in bestehendem JSON-Adapter korrigiert: unzugängliche/ungültige Ordnerpfade nicht als leer behandeln, JSON `null` als beschädigt. Schreibverfahren unverändert; D6 bleibt offen. Keine Löschung, Tags, Mehrfachzuordnung, eigenen Fachregeln oder zusätzliche Speicherung umgesetzt.
+- `.\mvnw.cmd verify`: 91 Tests erfolgreich, keine Fehler/Fehlschläge/übersprungen (17 neue Navigationstests + 4 Speicher-Regressionen). Windows 11 amd64, Maven 3.9.11; zunächst Oracle JDK 25. Nach Niklas' Nachinstallation von JDK 21 mit temporärem `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1` erneut geprüft: Oracle 21.0.12.1 (`21.0.12.1+1-LTS-4`), `clean` und danach `verify`, alle 34 Anwendungs-/11 Testquelldateien neu kompiliert, dieselben 91 Tests erfolgreich (07.11., 10:05 Uhr Europe/Berlin). Agenten-Fensterstart/Accessibility-Leerzustand nur unter JDK 25 bestätigt; Niklas bestätigt anschließend den manuellen Starttest unter JDK 21. Einzelne Klick-/Fehler-/Neustartszenarien wurden nicht gesondert bestätigt und bleiben offen. Details in `TESTING.md` und `docs/ENTWICKLUNG.md`. Historische manuelle Prüfung durch Niklas vom 06.11. nicht auf diesen Stand übertragen.
+
 ## Aktueller Arbeitsstand am 06.11.2026 – PL-05, erster Schritt
 
 - Die tatsächlich vorhandene `REQUIREMENTS.md` ist v2.2; sie und `docs/UMSETZUNGSPLAN.md` ersetzen die älteren Versionsverweise unten.

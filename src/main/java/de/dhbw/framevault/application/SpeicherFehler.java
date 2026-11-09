@@ -31,4 +31,15 @@ public class SpeicherFehler extends RuntimeException {
     public Art art() {
         return art;
     }
+
+    /** Konkreter Lesefehler mit festem Nutzertext, ohne technische Pfad- oder Ausnahmeinhalte. */
+    public static final class OrdnerpfadBelegt extends SpeicherFehler {
+        private static final long serialVersionUID = 1L;
+
+        public OrdnerpfadBelegt() {
+            super(Art.NICHT_LESBAR,
+                    "Der Datenordner ist nicht nutzbar: An einem benötigten Ordnerpfad liegt eine Datei. "
+                            + "Bitte FrameVault schließen und den Datenordnerpfad prüfen.");
+        }
+    }
 }
