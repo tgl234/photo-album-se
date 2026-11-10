@@ -22,6 +22,57 @@ Anwendungsanteil von UC-02/06, FA-01/06 und AK-IMG-01. Ausgangspunkt `214a53e` (
 
 **Grenzen:** Kein Fensterstart, keine JavaFX-Bilddekodierung, keine NFA-05-Messung und kein manueller Import-/Neustartnachweis. Der Dienst ist noch nicht in die Oberfläche eingebunden, weil deren Übergabepunkt fehlt. Damit ist AK-IMG-01 auf Anwendungsebene geprüft, die sichtbare Platzhalter-/Fehlermeldungsabnahme bleibt mit Niklas offen. [Konkrete Übergabe](docs/BILDANZEIGE.md).
 
+## 09.11.2026 – D6-Bestandsprüfung vor der UI-Anbindung (historischer Prüfstand)
+
+> Dieser Abschnitt einschließlich Teamfragen und geplanter Prüfungen dokumentiert `origin/main` bei `0c941a2`. Die D6-Präzisierungen sind inzwischen in [REQUIREMENTS.md](REQUIREMENTS.md) v2.3 und [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) auf `main` bei `d137446` enthalten. Bei der Dokumentationspflege am 10.11. wird nur der Diff geprüft; die unten genannten Tests werden dabei nicht erneut ausgeführt.
+
+### Geprüfter Stand und Entscheidung
+
+- Repository-Wurzel `photo-album-se`, Remote `https://github.com/tgl234/photo-album-se`, Arbeitsbranch `feature/pl-05-albumservice` bei `c335a17`; anfangs sauber. `git fetch origin` erfolgreich. Geprüfte Remote-Stände: `origin/main` = `0c941a2`, `origin/docs/d6-ergebniszustaende` = `45a435c`.
+- AlbumService-Anbindung und Reviewfix `c335a17` sind im Code von `origin/main` enthalten. Quellcode, Tests und Builddateien sind zum Arbeitsbranch identisch; zwischen den beiden Ständen unterscheidet sich nur `AI_USAGE.md`. Das ist **kein Nachweis des formalen PR-Mergestatus**. GitHub-Connector: PR-Suche nicht zugänglich (422), Direktabfrage von PR #11 nicht zugänglich (404); Niklas wurde um Bestätigung gebeten, Status bei dieser Prüfung unbestätigt.
+- Auf `origin/main`: `REQUIREMENTS.md` weiterhin v2.2; `docs/DATENVERTRAG.md` beschreibt drei Ergebnisse und führt D6 offen. Der dortige Satz „Aufräumen wird beim nächsten Start abgeschlossen“ widerspricht der neuen Teamentscheidung. NFA-02, AK-08.5 und AK-NFA-02.1 unterscheiden Commit und nachgelagerten Bereinigungsfehler noch nicht ausreichend.
+- Der separate Remote-Dokumentationsbranch enthält bereits die vier Ergebnisse, Requirements v2.3, den Rollback des gesamten Albums, Journal/Sperre bei ausstehender Bereinigung und den erneuten Versuch beim Start einschließlich weiterbestehender Sperre bei erneutem Fehler. Das UI-Wording lautet dort korrekt „wird beim nächsten Start erneut versucht“. Geändert sind ausschließlich `REQUIREMENTS.md` und `docs/DATENVERTRAG.md`; keine D6-Codeänderungen. Diese Dokumentation ist noch nicht in dem geprüften `origin/main` enthalten. Die im IDE-Kontext offene Datei `../FrameVault_Datenvertrag_v1.0_Abstimmung.md` ist ein älterer Entwurf außerhalb des Repositorys.
+- Tatsächlich vorhanden: `AlbumService.alle(): List<Album>`, `fotosVon(AlbumId): List<Photo>`, `erstellen(String)`/`umbenennen(AlbumId, String): NamensErgebnis`; `BestandSpeicher.laden(): Bestand`/`speichern(Bestand): void` mit `SpeicherFehler`; `BildAblage` für Kopieren, Verwerfen und Bildpfade. `NamensErgebnis` beschreibt die Namensanpassung, keine D6-Zustände. Koordinator, Journal, Vier-Ergebnis-Vertrag, abfragbarer Sperrstatus sowie Start-/Vorgangsstatusübergabe fehlen im Code.
+- `Main.Start` verdrahtet nur Service, JSON-Speicher und Executor; die Navigation lädt unmittelbar Alben. Vorhandene UI-Aktionen sind Öffnen, Aktualisieren, Zurück und Laden wiederholen. Anlegen, Umbenennen, Import, Textspeichern und Löschen sind noch nicht als UI-Aktionen vorhanden. Ein Sperrstatus wird weder beim Start noch nach Änderungen geliefert.
+- **Entscheidung:** Keine abhängige UI-Implementierung, keine eigenen Ergebnisverträge oder Recovery-Logik. `feature/pl-05-speicherstatus` existiert weder lokal noch unter `origin` und wurde wegen fehlender Voraussetzungen nicht angelegt. Branch und Quellcode bleiben unverändert; nur Prüf-/KI-Dokumentation und Projektgedächtnis werden ergänzt. Nach Bereitstellung der Schnittstellen und Bestätigung des PR-Merges den neuen Branch vom dann aktuellen `origin/main` aus beginnen und einen eventuell inzwischen vorhandenen Branch zuerst prüfen.
+
+### Ladefehler und vorhandene Tests
+
+`UNKLARER_ZUSTAND` entsteht aktuell beim Laden, wenn die Haupt-JSON-Datei fehlt, aber `.bak` oder `.tmp` vorhanden ist (`JsonBestandSpeicher.laden`). Er beurteilt keinen Daten-Commit und führt keine Wiederherstellung aus. Die Navigation nennt den Ladevorgang, empfiehlt Schließen und Dateierhalt und verspricht keine Bereinigung. Ein erfolgreicher Lese-Retry entfernt nur den Ladefehler; daraus darf künftig keine Schreibfreigabe abgeleitet werden. Ein vorhandener gültiger Hauptbestand wird gelesen, ohne einen D6-Sperrstatus auszuwerten.
+
+Die bestehenden `AlbumNavigationModellTest`-Testdoubles prüfen vier **Ladefehlerarten**, einschließlich `UNKLARER_ZUSTAND`, mit kontrollierten Executors und Meldungen von höchstens 50 Wörtern. Diese vier Fehlerarten sind nicht die vier D6-Ergebnisse. Bestehende JSON-Tests mit neuen Service-/Navigationsinstanzen sind Neuladentests, keine Crash- oder Prozessneustarttests mit Recovery.
+
+### Tatsächlich ausgeführt
+
+- `.\mvnw.cmd -version` und `.\mvnw.cmd verify` mit ausschließlich prozesslokalem `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1`. Oracle **21.0.12.1** (`21.0.12.1+1-LTS-4`), Maven **3.9.11**, Windows 11/10.0 amd64, Compilerziel 21.
+- Erster Verify-Versuch scheiterte vor den Tests am nicht zugänglichen Sandbox-Cache `C:\.m2\repository`. Erneuter Lauf mit vorhandenem Benutzer-Cache: **BUILD SUCCESS**, **96 Tests, 0 Failures, 0 Errors, 0 Skipped**, **21,559 Sekunden**, beendet am **09.11.2026, 12:00 Uhr Europe/Berlin**. Vorhandene Klassen waren aktuell und wurden nicht neu kompiliert. Surefire-Ergebnisse unter `target/surefire-reports/`, JaCoCo unter `target/site/jacoco/index.html`.
+- Keine neuen Tests oder Testdoubles hinzugefügt. Insbesondere keine D6-Sperrtests, Crash-, Wiederanlauf-, manuellen JavaFX-, macOS- oder CI-Tests durchgeführt. Vier-Ergebnis-Anzeige und erneuter Bereinigungsfehler beim Start bleiben bis zu den Anwendungsschnittstellen **nicht ausführbar**.
+
+### Vorbereitete Prüffolge nach Bereitstellung der Schnittstellen – nicht ausgeführt
+
+Die folgenden Fälle sind eine Arbeitsliste für kontrollierte UI-Testdoubles der tatsächlichen Anwendungsschnittstelle und anschließend für die manuelle Sicht-/Bedienprüfung. Sie definieren keine eigenen Java-Verträge. Die Anwendungsschicht entscheidet über die Schreibfreigabe; weder erfolgreicher Lese-Retry noch Ergebnisanzeige dürfen eine Sperre selbständig aufheben.
+
+| Fall | Erwartete UI-Anzeige und Wirkung |
+| --- | --- |
+| Startstatus noch ausstehend | Alle dann vorhandenen schreibenden Aktionen bleiben gesperrt, bis die Anwendungsschicht ausdrücklich freigibt. Fensterschließen bleibt möglich. |
+| Übernommen – abgeschlossen | Vorgangsbezogener Erfolg; eine Löschung erst jetzt als abgeschlossen anzeigen. Weitere Änderungen nur bei ausdrücklicher Schreibfreigabe. |
+| Übernommen – Bereinigung ausstehend | Übernommenen Bestand anzeigen, ausstehende Bereinigung klar benennen; Text enthält „wird beim nächsten Start erneut versucht“. Keine abgeschlossene Löschung behaupten; alle Schreibaktionen gesperrt, Schließen möglich. |
+| Nicht übernommen | Vorgang und Grund nennen; alter Bestand nach Aussage der Anwendungsschicht erhalten/wiederhergestellt. Keine Erfolgsmeldung und keine aus dem Ergebnis abgeleitete Entsperrung. |
+| Wiederherstellung erforderlich | Unklaren Zustand bzw. unvollständigen Rollback anzeigen, sämtliche Schreibaktionen sperren; Schließen bleibt möglich. |
+| Erneuter Start, Bereinigung scheitert wieder | Neue UI-/Anwendungs-Testdouble-Instanz liefert weiterhin gesperrten Startstatus. Kein Moment mit verfügbaren Schreibaktionen, kein Abschlussversprechen; Sperre bleibt auch nach erfolgreichem Lesen bestehen. |
+| Ausdrückliche Freigabe nach abgeschlossener Bereinigung | Erst das entsprechende Anwendungssignal aktiviert die Schreibaktionen. Laden, Navigation und verspätete Antworten dürfen dies nicht vorwegnehmen. |
+
+Für jeden Fall alle vorhandenen Schreibwege einschließlich Tastatur und bereits geöffneter Formulare prüfen (Anlegen, Umbenennen, Import, Fototexte, Löschung, soweit dann integriert). Im gesperrten Zustand darf kein Schreibaufruf beim Double ankommen. Bei Fehlermeldungen gesamten sichtbaren Meldungstext einschließlich Vorgang und Grund nach NFA-01 auf höchstens 50 durch Leerraum getrennte Wörter prüfen. Albumrollback und Journal-/Recovery-Dateien werden durch die Tests der zuständigen Anwendungsschicht nachgewiesen, nicht durch UI-Doubles.
+
+**Schon mit dem jetzigen Code manuell prüfbar, hier nicht ausgeführt:** JDK 21 wählen und nach [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md#leeren-bestand-und-ladefehler-getrennt-prüfen) einen eigenen Testordner unter `target` über `framevault.home` verwenden. Leer starten und schließen. In einem weiteren separaten Testordner nur `framevault-data.json.tmp`, keine Hauptdatei, anlegen und starten. Erwartet: Ladefehler mit Schließen-/Dateierhalt-Hinweis statt leerem Bestand; „Erneut versuchen“ zeigt bei unveränderten Dateien denselben Fehler. Fenster schließen und erneut starten: weiterhin Ladefehler. Dateien bleiben erhalten. Dies prüft ausschließlich den bestehenden Ladepfad, keine Bereinigung oder Recovery. Niemals den regulären Benutzerbestand für diese Fehlerpräparation verwenden.
+
+### Damals vorbereitete Rückfragen für das Team – nicht versendet
+
+- **Tom/Robin:** Welcher PR integriert `docs/d6-ergebniszustaende` (`45a435c`) in `main`? Dort sind die Präzisierungen bereits vorhanden; keine parallele Fassung anlegen.
+- **Tom/Robin/Lennart:** Welche verbindlichen Java-Typen und Methoden liefern die vier Vorgangsergebnisse, den Fehlergrund und den abfragbaren Bearbeitungsstatus? Wie bleibt ein Ladefehler einschließlich `UNKLARER_ZUSTAND` davon unterscheidbar?
+- **Lennart:** Wie erhält die UI vor Freigabe schreibender Aktionen den abgeschlossenen Startcheck und nach jedem Vorgang den aktuellen Sperrstatus? Welches ausdrückliche Signal erlaubt das Entsperren, und welche Schnittstelle können kontrollierte Testdoubles für die vier Ergebnisse und wiederholt scheiternde Startbereinigung implementieren?
+- **Tom:** Sobald die Formulare eingebunden werden, welche vorhandenen Schreibaktionen und offenen Dialoge müssen an dieselbe Freigabe gebunden werden? Aktuell gibt es keine schreibenden UI-Aktionen.
+
 ## 09.11.2026 – Toms Review: Ordnerprüfung und Fehlermeldungen
 
 - Ausgangspunkt `9ef41df` auf `feature/pl-05-albumservice`; Repository-Wurzel und Branch geprüft, Arbeitsverzeichnis anfangs sauber. Kein Commit oder Push in diesem Schritt.

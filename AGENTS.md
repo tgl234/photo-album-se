@@ -8,6 +8,11 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 10.11.2026 – D6-Prüfprotokoll
+
+- Auf Niklas' Auftrag werden die bisher uncommitteten Ergänzungen in AGENTS, AI_USAGE und TESTING auf `docs/d6-pruefprotokoll` lokal versioniert. Sie dokumentieren die historische Prüfung vom 09.11.; damalige Ergebnisse und offene Prüfungen bleiben als solche erhalten.
+- Grundlage ist `main` bei `d137446` nach dem Merge von PR #13. D6-Präzisierungen sind inzwischen in Requirements v2.3 und Datenvertrag enthalten; die älteren Aussagen über eine ausstehende Dokumentationsintegration gelten nur für den damaligen Prüfstand. Für diese Dokumentationspflege wird der Diff geprüft; kein erneuter Maven- oder UI-Test.
+
 ## Aktueller Arbeitsstand am 10.11.2026 – Konfliktlösung PR #13
 
 - PR-Stand `2b54eeb` mit `main` bei `2f8fde9` in einem separaten Worktree zusammengeführt. In AGENTS bleiben Toms Hinweis zu historischen Protokollen sowie die Branch-/Reviewregeln und Lennarts Bildanzeige-Stand erhalten. In AI_USAGE bleiben beide Nachweise erhalten: Lennart Nr. 7, Tom Nr. 8; der zugehörige Verweis in der PR-Beschreibung muss auf Nr. 8 zeigen.
@@ -19,6 +24,15 @@
 - Auf `feature/pl-01-bildanzeige-service`, Ausgangspunkt `214a53e`/main mit Requirements v2.3 und Robins Bildstatusprüfung: `BildAnzeige` und nur lesender `BildAnzeigeService` implementiert, `FOTO_NICHT_GEFUNDEN` ergänzt. Vertrag und Übergabe: `docs/BILDANZEIGE.md`.
 - Mac/JDK 21.0.8: `verify` mit 120 Tests bestanden, davon 20 neu; keine Fehler/Fehlschläge/übersprungen. Keine UI-Abnahme. Niklas’ UI-Übergabepunkt fehlt noch; Main bewusst noch nicht angebunden. Import/D6/v1.1 unverändert offen.
 - Ältere Statusabschnitte unten sind historische Nachweise.
+
+## Historischer Prüfstand am 09.11.2026 – D6-Bestandsprüfung
+
+> Momentaufnahme von `origin/main` bei `0c941a2`. Die folgenden Bestandsangaben beschreiben diesen früheren Stand; für den aktuellen Entwurf gelten REQUIREMENTS und Datenvertrag.
+
+- Arbeitsbranch unverändert `feature/pl-05-albumservice` bei `c335a17`, anfangs sauber. Fetch erfolgreich; geprüfter `origin/main` = `0c941a2`, AlbumService-Anbindung/Reviewfix im Code enthalten. Formeller PR-Status unbestätigt (GitHub-Connector ohne Zugriff; Niklas gefragt), nicht aus Commit-Anwesenheit ableiten.
+- Neue Teamentscheidung mit vier D6-Ergebnissen bereits auf `origin/docs/d6-ergebniszustaende` (`45a435c`), nur `docs/DATENVERTRAG.md` und `REQUIREMENTS.md` geändert, noch nicht im geprüften `main`. Main-Dokumentation mit drei Ergebnissen/offenem D6 und Abschlussversprechen ist älter; die IDE-Datei außerhalb des Repositorys ebenfalls. Tom/Robin verantworten die Integration der Präzisierungen.
+- Koordinator, Journal, Vier-Ergebnis-Vertrag, abfragbare Sperre und Start-/Vorgangsstatus fehlen im Code. UI hat nur lesende Navigation. `UNKLARER_ZUSTAND` ist ein Ladefehler, keine D6-Auskunft; Leseerfolg darf später keine Sperre aufheben. Keine UI-/Recovery-Implementierung, keine eigenen Ergebnistypen, kein Branch `feature/pl-05-speicherstatus` angelegt. Nach Schnittstellenbereitstellung und bestätigtem PR-Merge vom aktuellen `origin/main` starten; eventuell vorhandenen Branch vorher prüfen.
+- Nur TESTING/AI_USAGE und dieses Projektgedächtnis ergänzt. `verify` am 09.11., 12:00 Uhr Europe/Berlin: 96 Tests bestanden, Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64. Erster Sandbox-Versuch scheiterte am Cache; erfolgreicher Lauf mit Benutzer-Cache. Keine neuen D6-Tests, Crash-/Wiederanlauf- oder manuellen UI-Tests. Geplante Testdouble-/manuelle Prüffolge und konkrete Teamfragen stehen in TESTING.md; Commit und Push übernimmt Niklas.
 
 ## Aktueller Arbeitsstand am 09.11.2026 – PL-05-Reviewkorrektur
 
