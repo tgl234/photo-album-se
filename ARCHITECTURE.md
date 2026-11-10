@@ -122,12 +122,12 @@ In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuord
 
 ## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
 
-Der Dienst lädt den aktuellen Bestand, prüft den Namen in der Domäne und speichert einen **neuen** Bestand. Schlägt das Speichern fehl, bleibt der alte Bestand unverändert (AK-NFA-02.1). Die Albumformulare in der UI sind noch nicht umgesetzt; der Ablauf ist über Tests von `AlbumService` nachgewiesen.
+Der Dienst lädt den aktuellen Bestand, prüft den Namen in der Domäne und speichert einen **neuen** Bestand. Schlägt das Speichern fehl, bleibt der alte Bestand unverändert (AK-NFA-02.1). In der Oberfläche ruft der Dialog `AlbumFormular` über `AlbumFormularModell` den Dienst im Hintergrund auf; bei einem Fehler bleibt der Dialog mit der Eingabe offen.
 
 ```mermaid
 sequenceDiagram
     actor N as Nutzer:in
-    participant UI as Albumformular (geplant)
+    participant UI as AlbumFormular
     participant S as AlbumService
     participant D as Bestand / AlbumName
     participant P as JsonBestandSpeicher

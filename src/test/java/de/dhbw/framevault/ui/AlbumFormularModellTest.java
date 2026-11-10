@@ -1,0 +1,197 @@
+package de.dhbw.framevault.ui;
+
+import static de.dhbw.framevault.TestDaten.album;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.BestandSpeicher;
+import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.Album;
+import de.dhbw.framevault.domain.Bestand;
+import de.dhbw.framevault.infrastructure.InMemoryBestandSpeicher;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
+import org.junit.jupiter.api.Test;
+
+/** UC-01/UC-03: Albumformular ohne JavaFX – Dienstaufruf im Hintergrund, Meldungen, Zustände. */
+class AlbumFormularModellTest {
+
+    private final List<AlbumFormularModell.Zustand> meldungen = new ArrayList<>();
+    private final Warteschlange hintergrund = new Warteschlange();
+    private final Warteschlange oberflaeche = new Warteschlange();
+
+    private AlbumFormularModell erstellen(BestandSpeicher speicher) {
+        return AlbumFormularModell.erstellen(new AlbumService(speicher), hintergrund, oberflaeche, meldungen::add);
+    }
+
+    private void abschliessen() {
+        hintergrund.alleAusfuehren();
+        oberflaeche.alleAusfuehren();
+    }
+
+    @Test
+    void ak01_erstelltAlbumUndMeldetErgebnisErstNachDemDienst() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        AlbumFormularModell modell = erstellen(speicher);
+
+        modell.absenden("  Urlaub  ");
+        assertTrue(modell.zustand().speichert());
+        assertEquals(0, speicher.anzahlSpeicherungen(), "Dienst läuft erst im Hintergrund");
+        hintergrund.alleAusfuehren();
+        assertTrue(modell.zustand().speichert(), "Worker darf den UI-Zustand nicht direkt ändern");
+        oberflaeche.alleAusfuehren();
+
+        assertTrue(modell.zustand().fertig());
+        assertEquals("Urlaub", modell.zustand().ergebnis().gespeicherterName());
+        assertFalse(modell.zustand().ergebnis().angepasst());
+        assertEquals(1, speicher.laden().alben().size());
+    }
+
+    @Test
+    void kollisionLiefertAngepasstenNamenMitHinweis() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(album("Urlaub")));
+        AlbumFormularModell modell = erstellen(speicher);
+
+        modell.absenden("urlaub");
+        abschliessen();
+
+        assertEquals("urlaub1", modell.zustand().ergebnis().gespeicherterName());
+        assertTrue(modell.zustand().ergebnis().angepasst());
+        assertFalse(modell.zustand().ergebnis().hinweis().isEmpty());
+    }
+
+    @Test
+    void leererNameZeigtMeldungUndSpeichertNichts() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        AlbumFormularModell modell = erstellen(speicher);
+
+        modell.absenden("   ");
+        abschliessen();
+
+        assertEquals("Bitte gib einen Albumnamen ein.", modell.zustand().fehler());
+        assertFalse(modell.zustand().speichert());
+        assertNull(modell.zustand().ergebnis());
+        assertEquals(0, speicher.anzahlSpeicherungen());
+    }
+
+    @Test
+    void zuLangerNameZeigtGrenze() {
+        AlbumFormularModell modell = erstellen(new InMemoryBestandSpeicher());
+
+        modell.absenden("x".repeat(51));
+        abschliessen();
+
+        assertTrue(modell.zustand().fehler().contains("50 Zeichen"));
+    }
+
+    @Test
+    void auchMitEinsVergebenVerlangtNeueEingabe() {
+        Bestand bestand = Bestand.leer().mitAlbum(album("Urlaub")).mitAlbum(album("Urlaub1"));
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(bestand);
+        AlbumFormularModell modell = erstellen(speicher);
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertTrue(modell.zustand().fehler().contains("anderen Namen"));
+        assertEquals(0, speicher.anzahlSpeicherungen());
+    }
+
+    @Test
+    void nachFehlerIstErneuteEingabeMoeglich() {
+        AlbumFormularModell modell = erstellen(new InMemoryBestandSpeicher());
+        modell.absenden("");
+        abschliessen();
+
+        modell.absenden("Alltag");
+        abschliessen();
+
+        assertTrue(modell.zustand().fertig());
+        assertEquals("", modell.zustand().fehler());
+    }
+
+    @Test
+    void ak03_umbenennenBehaeltIdUndAendertNamen() {
+        Album alt = album("Urlaub");
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(alt));
+        AlbumFormularModell modell = AlbumFormularModell.umbenennen(new AlbumService(speicher), hintergrund,
+                oberflaeche, alt.id(), meldungen::add);
+
+        modell.absenden("Sommer");
+        abschliessen();
+
+        assertEquals(alt.id(), modell.zustand().ergebnis().album().id());
+        assertEquals("Sommer", speicher.laden().album(alt.id()).orElseThrow().name().wert());
+    }
+
+    @Test
+    void speicherfehlerZeigtVerstaendlicheMeldungOhneTechnik() {
+        BestandSpeicher kaputt = new BestandSpeicher() {
+            @Override
+            public Bestand laden() {
+                return Bestand.leer();
+            }
+
+            @Override
+            public void speichern(Bestand neu) {
+                throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Datenträger voll: E:\\x");
+            }
+        };
+        AlbumFormularModell modell = erstellen(kaputt);
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertEquals("Das Album konnte nicht gespeichert werden. Bitte versuche es erneut.", modell.zustand().fehler());
+        assertFalse(modell.zustand().fehler().contains("E:\\"));
+    }
+
+    @Test
+    void zweitesAbsendenWaehrendDesSpeichernsWirdIgnoriert() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        AlbumFormularModell modell = erstellen(speicher);
+
+        modell.absenden("Urlaub");
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertEquals(1, speicher.laden().alben().size());
+    }
+
+    @Test
+    void nachSchliessenWirdKeinErgebnisMehrGemeldet() {
+        AlbumFormularModell modell = erstellen(new InMemoryBestandSpeicher());
+        modell.absenden("Urlaub");
+        hintergrund.alleAusfuehren();
+        int vorher = meldungen.size();
+
+        modell.schliessen();
+        oberflaeche.alleAusfuehren();
+
+        assertEquals(vorher, meldungen.size());
+        assertNotNull(modell.zustand());
+    }
+
+    private static final class Warteschlange implements Executor {
+        private final Queue<Runnable> aufgaben = new ConcurrentLinkedQueue<>();
+
+        @Override
+        public void execute(Runnable aufgabe) {
+            aufgaben.add(aufgabe);
+        }
+
+        void alleAusfuehren() {
+            Runnable aufgabe;
+            while ((aufgabe = aufgaben.poll()) != null) {
+                aufgabe.run();
+            }
+        }
+    }
+}

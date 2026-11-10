@@ -58,6 +58,19 @@ final class AlbumNavigationModell {
         });
     }
 
+    /**
+     * Lädt die Übersicht nach einer Änderung (z. B. Album erstellt oder umbenannt) neu und wählt
+     * das angegebene Album aus, falls es vorhanden ist. Ohne ID bleibt die bisherige Auswahl.
+     */
+    void nachAenderungLaden(AlbumId auswahl) {
+        if (geschlossen) {
+            return;
+        }
+        AlbumId neueAuswahl = auswahl != null ? auswahl : zustand.auswahl();
+        zustand = new Zustand(zustand.alben(), neueAuswahl, null, List.of(), false, "");
+        uebersichtLaden();
+    }
+
     void albumOeffnen(AlbumId id) {
         if (geschlossen || zustand.laedt() || !zustand.fehler().isEmpty()) {
             return;

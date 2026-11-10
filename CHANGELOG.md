@@ -12,6 +12,7 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 - Maven-Gerüst mit Wrapper, JavaFX 21, JUnit 5, JaCoCo und CI auf Windows, macOS und Linux (PL-01, #3).
 - Dokumentation: Requirements v2.1/v2.2 (#2, #4), Umsetzungsplan (#6), Datenvertrag v1.0 (#8), KI-Nachweise in `AI_USAGE.md` (#8, #10, #11), Architektur mit Diagrammen sowie ADR-002 und ADR-003 (dieser PR).
 - Bildablage unterscheidet beim Prüfen einer Kopie: vorhanden, fehlt, keine reguläre Datei, nicht lesbar (PL-03, #20).
+- Albumformulare: „Neues Album …“ und „Umbenennen …“ in der Übersicht, Hinweis bei angepasstem Namen, Meldung im Dialog bei ungültigem Namen oder Speicherfehler (PL-02).
 
 ### Geändert
 
@@ -20,4 +21,4 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ### Noch nicht enthalten
 
-- Albumformulare in der Oberfläche, Fotoimport (PL-04), Album- und Fotolöschung mit Wiederherstellung (D6), Bildvorschauen.
+- Fotoimport (PL-04), Album- und Fotolöschung mit Wiederherstellung (D6), Bildvorschauen.
