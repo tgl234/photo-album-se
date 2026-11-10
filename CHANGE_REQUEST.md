@@ -45,4 +45,4 @@ Nur wenn CR-1.1 bis CR-1.4 umgesetzt und getestet sind und Zeit bleibt. Die Migr
 
 ## Dokumentation / Durchführung
 
-Fachliche Detailanforderungen und testbare Kriterien stehen in `REQUIREMENTS_v2.1.md` (UD-18 bis UD-22, GR-15/16; optionale Kriterien AK-MIG-01 bis AK-MIG-06). Technische Backup-, Aktivierungs-, Wiederanlauf- und Löschverfahren werden erst in `ARCHITECTURE.md`, konkrete Testumgebungen und Nachweise in `TESTING.md` festgelegt. Git-Releases `v1.0.0` und `v1.1.0` dokumentieren die schrittweise Entwicklung.
+Fachliche Detailanforderungen und testbare Kriterien stehen in `REQUIREMENTS.md` (UD-18 bis UD-22, GR-15/16; optionale Kriterien AK-MIG-01 bis AK-MIG-06). Technische Backup-, Aktivierungs-, Wiederanlauf- und Löschverfahren werden erst in `ARCHITECTURE.md`, konkrete Testumgebungen und Nachweise in `TESTING.md` festgelegt. Git-Releases `v1.0.0` und `v1.1.0` dokumentieren die schrittweise Entwicklung.

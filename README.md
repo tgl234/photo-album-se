@@ -27,3 +27,38 @@ Beispielalben mehr. Toms Albumformulare sind noch nicht vorhanden; Anlegen und U
 sind deshalb bisher nur als Service-Operationen verfügbar. Startbefehle und Prüfschritte stehen in
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
+
+## Team und Zuständigkeiten
+
+| Person | GitHub | Arbeitspaket |
+| --- | --- | --- |
+| Lennart | `Nufner` | PL-01: Build, CI, Recovery-Konzept (D6), macOS-Nachweis |
+| Tom | `tgl234` | PL-02: Domänenmodell, AlbumService, Albumformulare; Repository-Owner |
+| Robin | `RRobinRR` | PL-03: JSON-Persistenz, Bildablage, Datenordner |
+| Joseph | `joseppe2007` | PL-04: Fotoimport und Fotometadaten |
+| Niklas | `niklas2606-stg` | PL-05: JavaFX-Oberfläche und Navigation |
+
+Tom und Robin bearbeiten PL-02/PL-03 gemeinsam und reviewen sich deshalb nie gegenseitig. Details: [Umsetzungsplan](docs/UMSETZUNGSPLAN.md).
+
+## Vorgehen
+
+**Iterativ-inkrementell, mit Kanban-Prinzipien** (sichtbarer Arbeitsfluss, begrenzte parallele Arbeit). Jeder Kursblock endet mit einem prüfbaren Stand und einem Git-Tag (`block-1` … `block-6`); vorhandene Ergebnisse werden durch Reviews und Feedback der Auftraggeberin verbessert. Die Arbeitspakete PL-01 bis PL-05 sind als GitHub-Issues (#14–#18) mit Checklisten geführt; jeder Pull Request verweist auf sein Issue („Teil von #xx“ bzw. „Closes #xx“). Pro Person ist höchstens ein Paket gleichzeitig in Arbeit, Reviews werden vor neuer Arbeit erledigt (Umsetzungsplan §9). Auf ein separates Board verzichten wir, weil Issues, Pull Requests und Reviews den Arbeitsfluss bereits abbilden.
+
+Warum nicht Scrum: Die Blöcke geben den Takt vor, es gibt keinen festen Sprint-Rhythmus und keinen Product Owner im Team. Warum nicht Wasserfall: Anforderungen haben sich durch Rückfragen und den angekündigten Change Request (CR-1) bereits geändert.
+
+Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine andere Person (auf GitHub mit „Approve“) → grüne CI auf Windows, macOS und Linux → Merge. `main` ist per Ruleset geschützt: Gemergt wird nur mit mindestens einer Freigabe einer anderen Person, wenn alle Review-Threads aufgelöst und alle drei CI-Prüfungen grün sind. Ein weiterer Push nach der Freigabe macht eine neue Freigabe erforderlich. Den Merge führt die Autorin bzw. der Autor nach der Freigabe aus. Commits folgen Conventional Commits mit Bezug, z. B. `feat(FA-05): …`.
+
+## Dokumentation
+
+| Dokument | Inhalt |
+| --- | --- |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | Anforderungen, Use Cases, Geschäftsregeln, Akzeptanzkriterien |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Schichten, Klassen- und Sequenzdiagramme |
+| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter) |
+| [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) | Datenformat, Schnittstellen, Lösch- und Recovery-Regeln (D1–D6) |
+| [TESTING.md](TESTING.md) | ausgeführte Tests und Prüfprotokolle |
+| [CHANGE_REQUEST.md](CHANGE_REQUEST.md) | CR-1 für v1.1.0 |
+| [AI_USAGE.md](AI_USAGE.md) | Einsatz von KI-Werkzeugen mit Bewertung |
+| [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
+| [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Bauen, Testen, Starten |
+| [docs/archiv/](docs/archiv/) | frühere Requirements-Entwürfe (nicht mehr maßgeblich) |
