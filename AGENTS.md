@@ -2,6 +2,24 @@
 
 > **Hinweis (09.11.2026):** Die datierten Abschnitte „Aktueller Arbeitsstand am …“ sind ein fortlaufendes Arbeitsprotokoll; ältere Einträge sind historisch. Den gültigen Stand beschreiben `README.md`, `ARCHITECTURE.md`, `REQUIREMENTS.md` und `docs/DATENVERTRAG.md`. Frühere Requirements-Entwürfe liegen in `docs/archiv/`.
 
+## Branch-Namen und Reviewtexte
+
+- Neue Branches fachlich benennen: `feature/<aufgabe>`, `fix/<problem>` oder `docs/<thema>`. Keine Werkzeugnamen wie `codex/` als Präfix verwenden.
+- Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
+- KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
+
+## Aktueller Arbeitsstand am 10.11.2026 – Konfliktlösung PR #13
+
+- PR-Stand `2b54eeb` mit `main` bei `2f8fde9` in einem separaten Worktree zusammengeführt. In AGENTS bleiben Toms Hinweis zu historischen Protokollen sowie die Branch-/Reviewregeln und Lennarts Bildanzeige-Stand erhalten. In AI_USAGE bleiben beide Nachweise erhalten: Lennart Nr. 7, Tom Nr. 8; der zugehörige Verweis in der PR-Beschreibung muss auf Nr. 8 zeigen.
+- Toms README-Mergeregeln und D6-Sperrabsatz sowie die Bildanzeige-Dokumentation, Typen und Tests aus main bleiben erhalten. Anwendungscode und Buildkonfiguration sind identisch zu `main` bei `2f8fde9`; keine fachliche Änderung oder UI-Anbindung ergänzt.
+- `.\mvnw.cmd verify` auf dem zusammengeführten Stand: 120 Tests bestanden unter Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64 (10.11., 10:03 Uhr Europe/Berlin). Keine neuen Tests und keine manuelle UI-/Recovery-Abnahme. Konfliktlösung lokal zur Prüfung vorbereitet; Veröffentlichung und erneute GitHub-CI stehen noch aus. Details in TESTING/AI_USAGE.
+
+## Aktueller Arbeitsstand am 09.11.2026 – Bildanzeige (Lennart)
+
+- Auf `feature/pl-01-bildanzeige-service`, Ausgangspunkt `214a53e`/main mit Requirements v2.3 und Robins Bildstatusprüfung: `BildAnzeige` und nur lesender `BildAnzeigeService` implementiert, `FOTO_NICHT_GEFUNDEN` ergänzt. Vertrag und Übergabe: `docs/BILDANZEIGE.md`.
+- Mac/JDK 21.0.8: `verify` mit 120 Tests bestanden, davon 20 neu; keine Fehler/Fehlschläge/übersprungen. Keine UI-Abnahme. Niklas’ UI-Übergabepunkt fehlt noch; Main bewusst noch nicht angebunden. Import/D6/v1.1 unverändert offen.
+- Ältere Statusabschnitte unten sind historische Nachweise.
+
 ## Aktueller Arbeitsstand am 09.11.2026 – PL-05-Reviewkorrektur
 
 - Toms Review auf `feature/pl-05-albumservice` bearbeitet: Elternordnerprüfung in `pruefeDatenordner()` ausgelagert; Datei statt benötigtem Ordner wird konkret gemeldet, auch in der UI. `SpeicherFehler.OrdnerpfadBelegt` bleibt `NICHT_LESBAR`, alle Fehlerarten und Erststart-/Bestandsregeln bleiben erhalten.

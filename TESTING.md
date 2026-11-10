@@ -1,4 +1,26 @@
-# FrameVault – Testprotokoll PL-05
+# FrameVault – Testprotokoll
+
+## 10.11.2026 – Zusammenführung PR #13 mit main, lokal vorbereitet
+
+- Ausgangspunkt `2b54eeb` (PR #13), zusammengeführt mit `2f8fde9` (main) in einem separaten Worktree, ohne Commit. Dokumentationskonflikte in AGENTS/AI_USAGE unter Erhalt beider Seiten gelöst; Code und Builddateien stimmen mit diesem main-Stand überein.
+- `.\mvnw.cmd -version`, anschließend `.\mvnw.cmd verify` mit prozesslokalem `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1`: Oracle JDK **21.0.12.1** (`21.0.12.1+1-LTS-4`), Maven **3.9.11**, Windows 11/10.0 amd64, Compilerziel 21. **BUILD SUCCESS: 120 Tests, 0 Failures, 0 Errors, 0 Skipped**; Dauer 19,105 Sekunden, beendet am 10.11.2026 um 10:03:09 Uhr Europe/Berlin. Im frischen Worktree 37 Anwendungs- und 14 Testquelldateien kompiliert; JAR und JaCoCo-Bericht erzeugt.
+- Bestehende Tests einschließlich BildAnzeigeService und echtem JSON-/Datei-Neuladetest ausgeführt. Keine neuen Tests, keine manuellen UI-/Recovery-Prüfungen und keine lokalen macOS-/Linux-Läufe. Die Tests liefen vor den anschließenden reinen Protokollergänzungen in AGENTS/AI_USAGE/TESTING.
+- Veröffentlichung des vorbereiteten Merge-Stands und dessen GitHub-CI sind noch offen; dieser lokale Lauf ist kein CI- oder menschlicher Reviewnachweis.
+
+## 09.11.2026 – BildAnzeigeService (Lennart, Bezug #14)
+
+Anwendungsanteil von UC-02/06, FA-01/06 und AK-IMG-01. Ausgangspunkt `214a53e` (gemergter Bildstatus-PR #20). Vorhandene Tests unverändert weiterverwendet.
+
+- **Umgebung:** macOS 26.6.2/aarch64, Maven 3.9.11, JetBrains JDK 21.0.8. `JAVA_HOME` nur für den jeweiligen Maven-Prozess ausgewählt; keine globale Änderung.
+- **Ausgeführt:** `./mvnw -v`, anschließend `./mvnw -o verify`, abgeschlossen am 09.11.2026 um 14:42:31 Uhr Europe/Berlin. **BUILD SUCCESS: 120 Tests, 0 Fehler, 0 Fehlschläge, 0 übersprungen**, davon 20 neue Testausführungen. JAR und JaCoCo-Bericht erzeugt; Ergebnisse unter `target/surefire-reports/`, Coverage unter `target/site/jacoco/index.html`.
+
+| Neue Testklasse | Ausführungen | Nachweis |
+| --- | ---: | --- |
+| `BildAnzeigeTest` | 9 | Alle vier gültigen und widersprüchlichen Status-/Pfadkombinationen sowie nicht erlaubte Nullwerte. |
+| `BildAnzeigeServiceTest` | 10 | Alle vier Statuswerte mit unveränderten Metadaten, Pfad nur bei VORHANDEN; unbekannte Foto-/Album-ID, leeres Album, nur gewähltes Album in Importreihenfolge, einmaliges Bestandsladen für die Liste, Weitergabe von Bestandsfehlern. Fake-Ablage ohne Dateien und InMemory-Speicher: null Speicheraufrufe; Kopieren/Verwerfen/vereinfachte Existenzabfrage würden den Test fehlschlagen lassen. |
+| `BildAnzeigeIntegrationTest` | 1 | Zwei künstlich erzeugte PNG-Originale und echte Anwendungskopien/JSON unter `@TempDir`; eine Kopie extern entfernt, neue Speicher-/Ablage-/Serviceinstanzen. FEHLT ohne Pfad, zweites Foto VORHANDEN; vollständiger Bestand einschließlich Titel/Beschreibung/Zuordnung unverändert. JSON, zweite Kopie und Originale bleiben bytegleich und behalten ihre Änderungszeit; kein zusätzlicher Speicherrest. |
+
+**Grenzen:** Kein Fensterstart, keine JavaFX-Bilddekodierung, keine NFA-05-Messung und kein manueller Import-/Neustartnachweis. Der Dienst ist noch nicht in die Oberfläche eingebunden, weil deren Übergabepunkt fehlt. Damit ist AK-IMG-01 auf Anwendungsebene geprüft, die sichtbare Platzhalter-/Fehlermeldungsabnahme bleibt mit Niklas offen. [Konkrete Übergabe](docs/BILDANZEIGE.md).
 
 ## 09.11.2026 – Toms Review: Ordnerprüfung und Fehlermeldungen
 
