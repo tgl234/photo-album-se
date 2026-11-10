@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.zip.CRC32;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -34,8 +35,12 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
  *   <li>Format anhand der Dateisignatur bestimmen, nie anhand der Endung. Ein anderes
  *       bekanntes Bildformat (GIF, BMP, WebP, TIFF, HEIC/AVIF) → {@link ImportGrund#FORMAT_UNZULAESSIG};
  *       leer oder unbekannt → {@link ImportGrund#KEIN_BILD}.</li>
- *   <li>Bild vollständig dekodieren (verkleinert, um Speicher zu sparen); scheitert das →
- *       {@link ImportGrund#KEIN_BILD}.</li>
+ *   <li>Aufbau der Datei prüfen: PNG mit gültigen Prüfsummen aller Blöcke, Bilddaten und
+ *       Endblock {@code IEND}; JPEG mit Bilddaten und Endmarke {@code EOI}. Der Java-Decoder
+ *       allein liest abgeschnittene oder beschädigte Dateien oft ohne Fehler (Review Niklas,
+ *       PR #19). Fehlt etwas → {@link ImportGrund#KEIN_BILD}.</li>
+ *   <li>Bild vollständig dekodieren (verkleinert, um Speicher zu sparen); scheitert das oder
+ *       meldet der Decoder eine Warnung → {@link ImportGrund#KEIN_BILD}.</li>
  *   <li>SHA-256 über genau den geprüften Inhalt berechnen.</li>
  * </ol>
  *
@@ -74,7 +79,7 @@ public class DateiBildAnalyse implements BildAnalyse {
             ImportGrund grund = istAnderesBildformat(inhalt) ? ImportGrund.FORMAT_UNZULAESSIG : ImportGrund.KEIN_BILD;
             return new Abgelehnt(dateiname, grund);
         }
-        if (!istDekodierbar(inhalt, format.get())) {
+        if (!istVollstaendig(inhalt, format.get()) || !istDekodierbar(inhalt, format.get())) {
             return new Abgelehnt(dateiname, ImportGrund.KEIN_BILD);
         }
         return new Geprueft(dateiname, inhalt.length, format.get(), Hashing.sha256(inhalt));
@@ -117,6 +122,114 @@ public class DateiBildAnalyse implements BildAnalyse {
         return false;
     }
 
+    // ---------------------------------------------------------------- Dateiaufbau
+
+    static boolean istVollstaendig(byte[] inhalt, Bildformat format) {
+        return format == Bildformat.PNG ? istPngVollstaendig(inhalt) : istJpegVollstaendig(inhalt);
+    }
+
+    /**
+     * Prüft alle PNG-Blöcke bis {@code IEND}: Länge innerhalb der Datei, CRC-32 über Typ und
+     * Daten, {@code IHDR} zuerst, mindestens ein {@code IDAT}. Daten nach {@code IEND} werden
+     * ignoriert, wie es auch Bildbetrachter tun.
+     */
+    static boolean istPngVollstaendig(byte[] inhalt) {
+        int pos = PNG_SIGNATUR.length;
+        boolean erster = true;
+        boolean bilddaten = false;
+        while (pos + 12 <= inhalt.length) {
+            long laenge = leseUInt32(inhalt, pos);
+            if (laenge > inhalt.length - pos - 12) {
+                return false;
+            }
+            int datenEnde = pos + 8 + (int) laenge;
+            String typ = new String(inhalt, pos + 4, 4, StandardCharsets.US_ASCII);
+            CRC32 crc = new CRC32();
+            crc.update(inhalt, pos + 4, 4 + (int) laenge);
+            if (crc.getValue() != leseUInt32(inhalt, datenEnde)) {
+                return false;
+            }
+            if (erster && !(typ.equals("IHDR") && laenge == 13)) {
+                return false;
+            }
+            erster = false;
+            if (typ.equals("IDAT")) {
+                bilddaten = true;
+            }
+            if (typ.equals("IEND")) {
+                return bilddaten && laenge == 0;
+            }
+            pos = datenEnde + 4;
+        }
+        return false;
+    }
+
+    /**
+     * Folgt den JPEG-Segmenten ab {@code SOI} und verlangt mindestens einen Scan ({@code SOS})
+     * und danach die Endmarke {@code EOI}. In den komprimierten Daten sind {@code FF 00}
+     * (Stopfbyte) und {@code FF D0..D7} (Restart-Marken) erlaubt; weitere Marken leiten bei
+     * progressiven JPEGs den nächsten Abschnitt ein.
+     */
+    static boolean istJpegVollstaendig(byte[] inhalt) {
+        int pos = 2;
+        boolean scan = false;
+        while (pos < inhalt.length) {
+            if ((inhalt[pos] & 0xFF) != 0xFF) {
+                return false;
+            }
+            while (pos < inhalt.length && (inhalt[pos] & 0xFF) == 0xFF) {
+                pos++; // Füllbytes vor einer Marke
+            }
+            if (pos >= inhalt.length) {
+                return false;
+            }
+            int marke = inhalt[pos++] & 0xFF;
+            if (marke == 0xD9) {
+                return scan;
+            }
+            if (marke == 0x01 || (marke >= 0xD0 && marke <= 0xD7)) {
+                continue; // Marken ohne Länge
+            }
+            if (pos + 2 > inhalt.length) {
+                return false;
+            }
+            int laenge = ((inhalt[pos] & 0xFF) << 8) | (inhalt[pos + 1] & 0xFF);
+            if (laenge < 2 || pos + laenge > inhalt.length) {
+                return false;
+            }
+            pos += laenge;
+            if (marke == 0xDA) {
+                scan = true;
+                pos = naechsteMarkeNachScan(inhalt, pos);
+                if (pos < 0) {
+                    return false;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Position der ersten Marke nach komprimierten Scan-Daten, oder -1, wenn die Datei vorher endet. */
+    private static int naechsteMarkeNachScan(byte[] inhalt, int pos) {
+        for (int i = pos; i + 1 < inhalt.length; i++) {
+            if ((inhalt[i] & 0xFF) != 0xFF) {
+                continue;
+            }
+            int folge = inhalt[i + 1] & 0xFF;
+            if (folge == 0x00 || (folge >= 0xD0 && folge <= 0xD7)) {
+                i++;
+            } else if (folge != 0xFF) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static long leseUInt32(byte[] inhalt, int pos) {
+        return ((long) (inhalt[pos] & 0xFF) << 24) | ((inhalt[pos + 1] & 0xFF) << 16)
+                | ((inhalt[pos + 2] & 0xFF) << 8) | (inhalt[pos + 3] & 0xFF);
+    }
+
     // ---------------------------------------------------------------- Dekodierung
 
     /**
@@ -132,6 +245,8 @@ public class DateiBildAnalyse implements BildAnalyse {
         ImageReader reader = leser.next();
         try (ImageInputStream eingabe = new MemoryCacheImageInputStream(new ByteArrayInputStream(inhalt))) {
             reader.setInput(eingabe, true, true);
+            boolean[] warnung = {false};
+            reader.addIIOReadWarningListener((quelle, text) -> warnung[0] = true);
             int breite = reader.getWidth(0);
             int hoehe = reader.getHeight(0);
             if (breite <= 0 || hoehe <= 0) {
@@ -140,7 +255,7 @@ public class DateiBildAnalyse implements BildAnalyse {
             int schritt = Math.max(1, Math.max(breite, hoehe) / PRUEF_KANTE);
             ImageReadParam param = reader.getDefaultReadParam();
             param.setSourceSubsampling(schritt, schritt, 0, 0);
-            return reader.read(0, param) != null;
+            return reader.read(0, param) != null && !warnung[0];
         } catch (IOException | RuntimeException e) {
             return false;
         } finally {

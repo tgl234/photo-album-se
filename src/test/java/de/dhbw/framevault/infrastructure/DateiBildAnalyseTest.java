@@ -23,7 +23,11 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Arrays;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -161,6 +165,68 @@ class DateiBildAnalyseTest {
         assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
     }
 
+    // Gegenprobe zur Strukturprüfung: mehrere Scans mit Marken zwischen den Bilddaten
+    @Test
+    void progressivesJpegWirdErkannt() throws IOException {
+        BufferedImage bild = new BufferedImage(200, 150, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = bild.createGraphics();
+        g.setColor(Color.GREEN);
+        g.fillRect(0, 0, 200, 150);
+        g.dispose();
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ImageWriteParam param = writer.getDefaultWriteParam();
+        param.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+        ByteArrayOutputStream ausgabe = new ByteArrayOutputStream();
+        try (ImageOutputStream out = ImageIO.createImageOutputStream(ausgabe)) {
+            writer.setOutput(out);
+            writer.write(null, new IIOImage(bild, null, null), param);
+        } finally {
+            writer.dispose();
+        }
+        Path datei = schreibe("progressiv.jpg", ausgabe.toByteArray());
+
+        assertEquals(Bildformat.JPEG, geprueft(analyse.analysiere(datei)).format());
+    }
+
+    // Review Niklas, PR #19: beschädigte Dateien, die ImageIO ohne Fehler dekodiert
+    @Test
+    void halbiertesJpegIstKeinBild() throws IOException {
+        byte[] jpeg = bild("jpg", 400, 300);
+        Path datei = schreibe("halb.jpg", Arrays.copyOf(jpeg, jpeg.length / 2));
+        assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
+    }
+
+    @Test
+    void jpegOhneEndmarkeIstKeinBild() throws IOException {
+        byte[] jpeg = bild("jpg");
+        Path datei = schreibe("ohne_eoi.jpg", Arrays.copyOf(jpeg, jpeg.length - 2));
+        assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
+    }
+
+    @Test
+    void pngOhneIendIstKeinBild() throws IOException {
+        byte[] png = bild("png");
+        Path datei = schreibe("ohne_iend.png", Arrays.copyOf(png, png.length - 12));
+        assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
+    }
+
+    @Test
+    void pngMitFalscherIhdrPruefsummeIstKeinBild() throws IOException {
+        byte[] png = bild("png");
+        png[29] ^= 0x01; // 8 Byte Signatur + 4 Länge + 4 Typ + 13 Daten → CRC von IHDR
+        Path datei = schreibe("ihdr_crc.png", png);
+        assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
+    }
+
+    @Test
+    void pngMitVeraendertenBilddatenIstKeinBild() throws IOException {
+        byte[] png = bild("png");
+        int idat = indexVon(png, "IDAT");
+        png[idat + 6] ^= 0x01; // ein Byte in den komprimierten Daten, CRC stimmt nicht mehr
+        Path datei = schreibe("idat.png", png);
+        assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
+    }
+
     @Test
     void nurJpegSignaturIstKeinBild() throws IOException {
         Path datei = schreibe("defekt.jpg", new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0});
@@ -209,6 +275,16 @@ class DateiBildAnalyseTest {
         return bild(format, 40, 30);
     }
 
+    private static int indexVon(byte[] inhalt, String text) {
+        byte[] gesucht = text.getBytes(StandardCharsets.US_ASCII);
+        for (int i = 0; i + gesucht.length <= inhalt.length; i++) {
+            if (Arrays.equals(inhalt, i, i + gesucht.length, gesucht, 0, gesucht.length)) {
+                return i;
+            }
+        }
+        throw new IllegalStateException(text + " nicht gefunden");
+    }
+
     private static byte[] bild(String format, int breite, int hoehe) throws IOException {
         BufferedImage bild = new BufferedImage(breite, hoehe, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = bild.createGraphics();
@@ -217,6 +293,12 @@ class DateiBildAnalyseTest {
         g.setColor(Color.BLUE);
         g.fillOval(breite / 4, hoehe / 4, breite / 2, hoehe / 2);
         g.dispose();
+        // Feines Muster, damit die komprimierten Bilddaten nicht trivial klein sind
+        for (int x = 0; x < breite; x += 3) {
+            for (int y = (x / 3) % 2; y < hoehe; y += 2) {
+                bild.setRGB(x, y, (x * 31 + y * 17) & 0xFFFFFF);
+            }
+        }
         ByteArrayOutputStream ausgabe = new ByteArrayOutputStream();
         if (!ImageIO.write(bild, format, ausgabe)) {
             throw new IllegalStateException("Kein Writer für " + format);
