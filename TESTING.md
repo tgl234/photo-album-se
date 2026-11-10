@@ -1,5 +1,13 @@
 # FrameVault – Testprotokoll
 
+## 10.11.2026 – CI-Actions aktualisieren (Lennart, Teil von #14)
+
+- Ausgangspunkt `d137446` auf `fix/pl-01-ci-actions`. Ausschließlich `actions/checkout@v7.0.1` und `actions/setup-java@v6.2.0` im Workflow aktualisiert. Java 21/Temurin, Maven-Wrapper, Maven-Cache, Auslöser, Windows/macOS/Ubuntu-Matrix und die drei verpflichtenden Checknamen sind unverändert; durch exakten Vergleich des übrigen Workflow-Inhalts geprüft.
+- Kompatibilität anhand der versionierten offiziellen Dokumentation geprüft: [checkout](https://github.com/actions/checkout/blob/v7.0.1/README.md), [setup-java](https://github.com/actions/setup-java/blob/v6.2.0/README.md). Beide verwenden Node 24 (Runner mindestens 2.327.1); die unveränderten Einstellungen `distribution: temurin`, `java-version: '21'` und `cache: maven` werden unterstützt. Die neuen Checkout-Schutzregeln für `pull_request_target`/`workflow_run` betreffen unsere Auslöser nicht.
+- Lokal: macOS 26.6.2/aarch64, JetBrains JDK 21.0.8, Maven 3.9.11. `JAVA_HOME` nur pro Prozess gesetzt. Erster `verify`-Versuch scheiterte an doppelten generierten Klassendateien wie `TestDaten 2.class` unter `target`; keine entsprechende Quelldatei vorhanden. `clean verify` benötigte zunächst Zugriff auf den Maven-Cache außerhalb der Sandbox; anschließend erfolgreich mit unveränderten Quellen.
+- `./mvnw -B clean verify`, beendet am 10.11.2026 um 13:21:19 Uhr Europe/Berlin: **120 Tests, 0 Fehler, 0 Fehlschläge, 0 übersprungen; BUILD SUCCESS**. JAR und JaCoCo-Bericht neu erzeugt. `git diff --check` ohne Befund. Keine zusätzlichen Tests, kein GUI-/Performance-Nachweis.
+- Der lokale Build führt die Actions nicht aus. Maßgeblich für deren Ausführung sind die drei [GitHub-CI-Checks](https://github.com/tgl234/photo-album-se/actions/workflows/ci.yml) des PR-Heads; Lauf und Ergebnis werden in der PR-Beschreibung verlinkt. Der CI-Punkt in #14 bleibt bis zum Merge offen.
+
 ## 10.11.2026 – Zusammenführung PR #13 mit main, lokal vorbereitet
 
 - Ausgangspunkt `2b54eeb` (PR #13), zusammengeführt mit `2f8fde9` (main) in einem separaten Worktree, ohne Commit. Dokumentationskonflikte in AGENTS/AI_USAGE unter Erhalt beider Seiten gelöst; Code und Builddateien stimmen mit diesem main-Stand überein.
