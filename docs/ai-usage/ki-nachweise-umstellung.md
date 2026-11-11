@@ -1,0 +1,59 @@
+# KI-Nachweis: Umstellung auf Dateien pro Arbeitspaket
+
+## Auftrag und Werkzeug
+
+Niklas, 11.11.2026; Codex (GPT-6) mit lokalen Datei-/Shell-Werkzeugen und
+GitHub-REST-Zugriff. Keine Subagenten für diese Umstellung.
+
+Auftrag / Promptfassung vom 11.11.2026 (gekürzt): Galerie-PR #26 auf bereits
+veröffentlichten Konfliktfix prüfen; vorhandene KI-Nachweise vollständig auf
+Dateien pro Arbeitspaket verteilen, gemeinsamen Einstieg erhalten, historische
+Zuordnungen kennzeichnen und Verweise korrigieren. Nur gemergtes main migrieren;
+zusätzliche Nachweise aus #26/#27 zuordnen, ohne offene Branches zu übernehmen.
+Vollständigkeit, Links und Diff prüfen; aktuellen main-Stand vor Push abgleichen,
+eigenen Doku-Branch veröffentlichen und Lennarts Review anfragen.
+
+## Übernommen und geändert
+
+Quelle main `2845304ccb045e5e19c1073b8a1ab42301e0f3c5`: elf Tabellenzeilen mit je sieben
+Inhaltsfeldern und sieben Einzelnachweise mit den zwei mehrzeiligen
+Promptfassungen. Tabellenzellen stehen vollständig als beschriftete Felder
+in den thematischen Dateien; ausführliche Abschnitte bleiben im Wortlaut
+erhalten. Gemeinsame Regeln bleiben in [AI_USAGE.md](../../AI_USAGE.md).
+
+Historische Quellen-/Requirements-Unterstützung aus AGENTS ist gesondert als
+unvollständig zugeordnet erhalten. Aktive Arbeitsregeln und der alte
+Nummernverweis in AGENTS zeigen auf die neue Ablage; README und Umsetzungsplan
+verweisen auf diese Struktur. Die vorgesehenen Zielpfade für die offenen PRs
+sind in der [Übersicht](README.md) dokumentiert.
+
+## Bewertung und Grenzen
+
+Eine Zusammenfassung statt der Originaltexte wurde verworfen, weil dadurch
+Prüfgrenzen, kritische Entscheidungen und Prompts verloren gehen könnten.
+Offene fremde Branches wurden nicht integriert. Historische Test-, Freigabe-
+und Veröffentlichungsangaben wurden nicht nachträglich aufgewertet.
+Aus dem Build-Thema abgeleitete oder fehlende Arbeitspaketzuordnungen sind
+sichtbar gekennzeichnet; unbekannte Personen/Modelle nicht ergänzt.
+
+## Eigene Prüfung
+
+Automatischer Abgleich jeder ursprünglichen Tabellenzelle und jedes vollständigen
+Einzelnachweisblocks mit seiner Zieldatei, einschließlich beider mehrzeiliger
+Prompts; zusätzliche Kontrolle der historischen AGENTS-Aussage. Prüfung der
+relativen Markdown-Links, der betroffenen Verweise und `git diff --check`.
+Vor dem Push erneuter Fetch und Abgleich der Quellfassung mit origin/main.
+Die konkreten Ergebnisse werden im Doku-PR berichtet.
+
+Ergebnis: alle 77 Inhaltsfelder, sieben vollständigen Einzelnachweise und
+beide mehrzeiligen Prompts erhalten; 84 relative Markdown-Links in 19
+betroffenen Dateien ohne fehlendes Ziel, `git diff --check` ohne Befund.
+Der erneute Fetch bestätigte main unverändert bei `2845304`; es gab keine
+weiteren gemergten KI-Nachweise zu übernehmen. Externe Linkziele wurden
+nicht vollständig geprüft; die PR-Metadaten von #26/#27 wurden über GitHub
+erneut abgerufen.
+
+Keine Maven-, JavaFX-, manuellen UI-, Crash- oder Wiederanlauftests für diese
+reine Dokumentationsänderung ausgeführt. Frühere Nachweise in den migrierten
+Dateien stammen aus ihren angegebenen historischen Ständen. GitHub-CI und
+Lennarts unabhängiges Review werden separat im PR sichtbar.
