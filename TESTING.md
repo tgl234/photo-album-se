@@ -1,5 +1,11 @@
 # FrameVault – Testprotokoll
 
+## 10.11.2026 – PL-02 Albumformulare und Neustart (I-02, Tom, Bezug #15)
+
+- Branch `feature/pl02-albumformulare` (PR #25). Windows 11, Maven 3.9.11 über den Wrapper, Compilerziel 21. `.\mvnw.cmd verify`: **BUILD SUCCESS, 131 Tests, 0 Failures, 0 Errors, 0 Skipped** (beendet 10.11.2026, 17:31:20 Uhr Europe/Berlin); dabei erstmals lokal Jackson 2.21.8 geladen.
+- Manuelle Prüfung mit `.\mvnw.cmd javafx:run` nach der Anleitung in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md#pl-02-albumformulare-und-neustart-prüfen-i-02), durchgeführt von Tom: Start mit leerer Übersicht („Noch keine Alben vorhanden.“, „Neues Album …“ aktiv, „Album öffnen“/„Umbenennen …“ ohne Auswahl deaktiviert). Erstellen, Namensanpassung mit „1“-Hinweis, Ablehnung bei auch mit „1“ vergebenem bzw. leerem Namen, Umbenennen und erneuter Start mit wieder angezeigten Alben laut Tom **bestanden**. Damit ist I-02 (Album anlegen → schließen → neu starten → Album wieder angezeigt) manuell nachgewiesen.
+- Nicht geprüft: macOS/Linux manuell, Verhalten bei provoziertem Speicherfehler im Fenster (nur im Modelltest), Bildschirmleser.
+
 ## 10.11.2026 – CI-Actions aktualisieren (Lennart, Teil von #14)
 
 - Ausgangspunkt `d137446` auf `fix/pl-01-ci-actions`. Ausschließlich `actions/checkout@v7.0.1` und `actions/setup-java@v6.2.0` im Workflow aktualisiert. Java 21/Temurin, Maven-Wrapper, Maven-Cache, Auslöser, Windows/macOS/Ubuntu-Matrix und die drei verpflichtenden Checknamen sind unverändert; durch exakten Vergleich des übrigen Workflow-Inhalts geprüft.

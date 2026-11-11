@@ -1,13 +1,17 @@
 package de.dhbw.framevault.ui;
 
 import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.FotoTitel;
 import de.dhbw.framevault.domain.Photo;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -18,6 +22,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 
 /** Anzeige und Navigation für UC-02/FA-06, ohne Geschäftsregeln oder Speicherzugriff. */
 final class AlbumNavigation extends BorderPane {
@@ -28,9 +33,13 @@ final class AlbumNavigation extends BorderPane {
     private final Button aktualisieren = new Button("Aktualisieren");
     private final VBox uebersicht;
     private final AlbumNavigationModell modell;
+    private final AlbumService service;
+    private final Executor hintergrund;
     private boolean auswahlWirdAngezeigt;
 
     AlbumNavigation(AlbumService service, Executor hintergrund) {
+        this.service = service;
+        this.hintergrund = hintergrund;
         modell = new AlbumNavigationModell(service, hintergrund, Platform::runLater, this::anzeigen);
         albumListe.setPlaceholder(leerHinweis);
         albumListe.setAccessibleText("Alben");
@@ -69,9 +78,17 @@ final class AlbumNavigation extends BorderPane {
         oeffnen.setOnAction(event -> oeffneAuswahl());
         aktualisieren.setOnAction(event -> modell.uebersichtLaden());
 
+        Button neu = new Button("Neues Album …");
+        neu.disableProperty().bind(albumListe.disabledProperty());
+        neu.setOnAction(event -> albumErstellen());
+        Button umbenennen = new Button("Umbenennen …");
+        umbenennen.disableProperty().bind(albumListe.getSelectionModel().selectedItemProperty().isNull()
+                .or(albumListe.disabledProperty()));
+        umbenennen.setOnAction(event -> auswahlUmbenennen());
+
         uebersicht = new VBox(12, ueberschrift("Albumübersicht"),
-                new Label("Album auswählen und öffnen."), status, albumListe,
-                new HBox(8, oeffnen, aktualisieren));
+                new Label("Album auswählen und öffnen oder ein neues Album anlegen."), status, albumListe,
+                new HBox(8, oeffnen, neu, umbenennen, aktualisieren));
         VBox.setVgrow(albumListe, Priority.ALWAYS);
         setCenter(uebersicht);
         modell.uebersichtLaden();
@@ -79,6 +96,36 @@ final class AlbumNavigation extends BorderPane {
 
     void schliessen() {
         modell.schliessen();
+    }
+
+    private void albumErstellen() {
+        Optional<NamensErgebnis> ergebnis = AlbumFormular.erstellen(fenster(), service, hintergrund);
+        nachFormular(ergebnis);
+    }
+
+    private void auswahlUmbenennen() {
+        Album album = albumListe.getSelectionModel().getSelectedItem();
+        if (album != null) {
+            nachFormular(AlbumFormular.umbenennen(fenster(), service, hintergrund, album));
+        }
+    }
+
+    /** Lädt immer neu – auch nach Abbruch, falls während des Speicherns geschlossen wurde. */
+    private void nachFormular(Optional<NamensErgebnis> ergebnis) {
+        modell.nachAenderungLaden(ergebnis.map(e -> e.album().id()).orElse(null));
+        ergebnis.filter(NamensErgebnis::angepasst).ifPresent(e -> {
+            Alert hinweis = new Alert(Alert.AlertType.INFORMATION, e.hinweis(), ButtonType.OK);
+            hinweis.setTitle("Name angepasst");
+            hinweis.setHeaderText(null);
+            if (fenster() != null) {
+                hinweis.initOwner(fenster());
+            }
+            hinweis.showAndWait();
+        });
+    }
+
+    private Window fenster() {
+        return getScene() == null ? null : getScene().getWindow();
     }
 
     private void oeffneAuswahl() {

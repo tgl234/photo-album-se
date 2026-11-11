@@ -438,6 +438,22 @@ class AlbumNavigationModellTest {
         }
     }
 
+    @Test
+    void nachAenderungLadenZeigtNeuesAlbumAusgewaehlt() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        AlbumService service = new AlbumService(speicher);
+        Durchlauf lauf = new Durchlauf(service);
+        lauf.uebersichtLaden();
+
+        Album neu = service.erstellen("Urlaub").album();
+        lauf.modell.nachAenderungLaden(neu.id());
+        lauf.abschliessen();
+
+        assertEquals(List.of(neu), lauf.modell.zustand().alben());
+        assertEquals(neu.id(), lauf.modell.zustand().auswahl());
+        assertNull(lauf.modell.zustand().album());
+    }
+
     private static final class Durchlauf {
         private final Warteschlange hintergrund = new Warteschlange();
         private final Warteschlange oberflaeche = new Warteschlange();

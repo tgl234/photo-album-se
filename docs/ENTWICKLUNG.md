@@ -27,7 +27,18 @@ Stand 07.11.2026: Die Oberfläche liest echte Alben und Foto-Metadaten über `Al
 
 `Main.Start` verdrahtet die Komponenten; `FrameVaultApp` und `AlbumNavigation` erhalten den Dienst und einen Hintergrund-Executor. `AlbumNavigationModell` verwaltet Ladezustand und ID-Auswahl. Details und offene Schnittstellen stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Dateiname, optionalen Titel und Beschreibung, noch keine Bildvorschau. Toms Albumformulare sowie Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Dateiname, optionalen Titel und Beschreibung, noch keine Bildvorschau. Albumformulare (Neues Album, Umbenennen) sind angebunden; Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+
+## PL-02: Albumformulare und Neustart prüfen (I-02)
+
+Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintragen.
+
+1. Starten, „Neues Album …“ wählen, „Urlaub“ eingeben, „Erstellen“. Erwartet: Dialog schließt, „Urlaub“ steht ausgewählt in der Übersicht.
+2. Erneut „Neues Album …“, „urlaub“ eingeben. Erwartet: Hinweis „Der Name „urlaub“ ist bereits vergeben. Das Album heißt deshalb „urlaub1“.“; beide Alben in der Übersicht.
+3. Erneut „Neues Album …“, „Urlaub“ eingeben. Erwartet: Dialog bleibt offen, Meldung „Dieser Name ist bereits vergeben, auch mit angehängter „1“ …“; Eingabe bleibt erhalten; nichts gespeichert.
+4. Leere Eingabe bzw. 51 Zeichen: Meldung im Dialog, nichts gespeichert. „Abbrechen“ ändert nichts.
+5. „Urlaub“ auswählen, „Umbenennen …“: Feld ist mit „Urlaub“ vorbelegt; „Sommer“ eingeben. Erwartet: Album heißt „Sommer“ und bleibt ausgewählt.
+6. FrameVault schließen und neu starten. Erwartet: „Sommer“ und „urlaub1“ sind wieder da (I-02, Voraussetzung für `v0.1.0`).
 
 ## PL-05: Navigation im Fenster prüfen
 
