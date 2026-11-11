@@ -1,6 +1,7 @@
 package de.dhbw.framevault.ui;
 
 import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.BildAnzeigeService;
 import java.util.concurrent.Executor;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -17,8 +18,14 @@ public final class FrameVaultApp {
     static final String TITEL = "FrameVault";
     private final AlbumNavigation navigation;
 
+    /** Bisherige Metadatenansicht bis zur Bilddienst-Verdrahtung in Main. */
     public FrameVaultApp(AlbumService service, Executor hintergrund) {
         navigation = new AlbumNavigation(service, hintergrund);
+    }
+
+    /** Übergabepunkt für Galerie und Einzelbild; beide Dienste werden in Main verdrahtet. */
+    public FrameVaultApp(AlbumService service, BildAnzeigeService bilder, Executor hintergrund) {
+        navigation = new AlbumNavigation(service, bilder, hintergrund);
     }
 
     public void anzeigen(Stage stage) {

@@ -8,6 +8,18 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 11.11.2026 – Veröffentlichung der Galerie
+
+- Niklas autorisiert Commit, Push und Galerie-PR nach main mit Lennart als Reviewer. Nach Fetch lagen lokaler/Remote-Branch beide noch bei `d137446`; der Remote-Branch enthielt die 13 bereits gestagten Galerie-Dateien noch nicht. Änderungen thematisch geprüft und separat gesichert; Main-Anbindung bleibt Lennart vorbehalten.
+- Erneuter Verify-Lauf mit JavaFX-Opt-in unter Oracle JDK 21.0.12.1: 150 Tests bestanden, 0 Fehler/Fehlschläge/übersprungen (11.11., 14:41 Uhr Europe/Berlin). Gemeinsame AK-IMG-01-Abnahme mit Neustart und NFA-05-Messung bleiben offen. Details in TESTING/AI_USAGE; GitHub-CI wird nach dem Push separat geprüft.
+
+## Aktueller Arbeitsstand am 10.11.2026 – PL-05-Galerie (Teil von #18)
+
+- Sauberer Ausgangspunkt `d137446` auf dem vom Nutzer vorbereiteten Branch `feature/pl-05-galerie`; Repository und Remote geprüft. Der separate Dokumentationscommit `f15c477` bleibt auf seinem bisherigen Branch. Keine vorhandenen Änderungen übernommen oder verworfen.
+- `FrameVaultApp(AlbumService, BildAnzeigeService, Executor)` reicht den vorhandenen Dienst an Navigation/Zustandsmodell weiter: Galerie über `bilderVon`, Einzelfoto über `bildFuer`. Metadaten bleiben bei fehlenden Kopien, Lade- und Dekodierfehlern sichtbar; feste Platzhaltertexte nach Bildstatus. Dienstaufrufe im Hintergrund, UI auf JavaFX-Thread; alte Album-/Foto-/Bildantworten werden verworfen, Bildladungen/Listener beim Verlassen bereinigt. Keine Dateistatus-Nachprüfung oder Metadatenspeicherung durch die UI.
+- Main unverändert: Der bisherige Zweier-Konstruktor erhält die Metadatenansicht ohne Ersatz-Bilddienst. Lennart muss gemeinsamen JSON-Speicher/Datenordner, DateiBildAblage und Dreier-Aufruf verdrahten; genaue Schritte in `docs/BILDANZEIGE.md`. Gemeinsame sichtbare AK-IMG-01-Abnahme mit Neustart, NFA-05, fremdes Review und CI stehen aus. D6/Import/Formulare unverändert.
+- Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64: Verify mit aktivierten JavaFX-Tests 150/150 erfolgreich; Standard-Verify 145 erfolgreich und zwei deaktivierte Desktop-Testdefinitionen; abschließend fünf JavaFX-Fenstertests erfolgreich. Isolierte temporäre JSON-/Bildbestände, keine manuelle Abnahme. Details in TESTING/AI_USAGE. Commit, Push und PR übernimmt Niklas.
+
 ## Aktueller Arbeitsstand am 10.11.2026 – Konfliktlösung PR #13
 
 - PR-Stand `2b54eeb` mit `main` bei `2f8fde9` in einem separaten Worktree zusammengeführt. In AGENTS bleiben Toms Hinweis zu historischen Protokollen sowie die Branch-/Reviewregeln und Lennarts Bildanzeige-Stand erhalten. In AI_USAGE bleiben beide Nachweise erhalten: Lennart Nr. 7, Tom Nr. 8; der zugehörige Verweis in der PR-Beschreibung muss auf Nr. 8 zeigen.

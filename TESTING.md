@@ -1,5 +1,37 @@
 # FrameVault – Testprotokoll
 
+## 11.11.2026 – Galerie vor Veröffentlichung erneut geprüft
+
+- Gestagter Galerie-Stand auf `feature/pl-05-galerie` geprüft; `FrameVaultApp(AlbumService, BildAnzeigeService, Executor)` und Weitergabe an Navigation vorhanden. Main verwendet weiter den kompatiblen Zweier-Konstruktor; keine Infrastrukturänderung.
+- `.\mvnw.cmd -version` und `.\mvnw.cmd verify '-Dframevault.javafxTests=true'`: Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11/10.0 amd64. **150 Tests erfolgreich, 0 Failures, 0 Errors, 0 Skipped**, 14,793 s, beendet am 11.11.2026 um 14:41:23 Uhr Europe/Berlin. Einschließlich fünf automatisierter JavaFX-Fenstertests mit isoliertem JSON-/Bildbestand; Log: `target/galerie-verify-20261111.log`.
+- Nur anschließende Protokollergänzungen geändert. Keine neue manuelle Sichtprüfung, Main-Anbindung, gemeinsame AK-IMG-01-Neustartabnahme oder NFA-05-Messung. GitHub-CI dieses veröffentlichten Commits ist separat zu prüfen.
+
+## 10.11.2026 – PL-05-Galerie und Einzelansicht (Teil von #18)
+
+Ausgangszustand: `feature/pl-05-galerie` bei `d137446`, Arbeitsverzeichnis sauber. Anbindung an die vorhandenen BildAnzeige-/BildStatus-Typen; keine Änderung an Main, Anwendungsdiensten oder Infrastruktur. Tests instanziieren den neuen Dreier-Konstruktor direkt mit echten Diensten und isoliertem Bestand. Der normale Main-Aufruf verwendet weiterhin den alten Konstruktor und zeigt bis zu Lennarts Anbindung die Metadatenansicht.
+
+**Umgebung:** Windows 11/10.0 amd64, Oracle JDK **21.0.12.1** (`21.0.12.1+1-LTS-4`), Maven **3.9.11**, JavaFX **21.0.6**, Compilerziel 21. `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1` nur für die Testsitzung; keine globale Java-Änderung.
+
+| Tatsächlich ausgeführter Aufruf | Ergebnis |
+| --- | --- |
+| `.\mvnw.cmd -version` | Maven-/JDK-Version bestätigt |
+| `.\mvnw.cmd '-Dtest=AlbumNavigationModellTest,GalerieNavigationModellTest,BildVorschauModellTest' test` | 46 Tests bestanden, 0 Fehler/Fehlschläge/übersprungen; davon 21 bestehende Navigationstests |
+| `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` | **150 Tests bestanden, 0 Failures, 0 Errors, 0 Skipped**, 19,595 s, beendet 11:32:56 Uhr Europe/Berlin; 39 Anwendungs- und 17 Testquelldateien kompiliert |
+| `.\mvnw.cmd verify` | **BUILD SUCCESS**, 147 Testdefinitionen: 145 erfolgreich, 0 Fehler/Fehlschläge, 2 übersprungen; 16,908 s, beendet 11:36:33 Uhr. JavaFX-Desktopklasse bewusst ohne Opt-in deaktiviert |
+| `.\mvnw.cmd '-Dtest=GalerieJavaFxTest' '-Dframevault.javafxTests=true' test` | Abschließend **5 Tests bestanden, 0 Fehler/Fehlschläge/übersprungen**, 14,876 s, beendet 11:36:52 Uhr; zusätzlich tatsächliche Bildmaße/Pixelzugriff und fehlende ImageViews im alten Konstruktor geprüft |
+
+Der Standardlauf überspringt zwei Desktop-Testdefinitionen (eine vierfach parametrierte Methode und einen weiteren Test). Mit Opt-in ergeben diese fünf Ausführungen. Die Desktoptests benötigen ein verfügbares JavaFX-Fenstersystem; die übrigen 145 Ausführungen benötigen kein gestartetes JavaFX. Die JavaFX-Klassenpfadwarnung „Unsupported JavaFX configuration: classes were loaded from 'unnamed module'“ erschien beim Desktopstart; beide Läufe waren erfolgreich. Logs: `target/galerie-modell-tests.log`, `galerie-verify-javafx.log`, `galerie-verify-standard.log`, `galerie-javafx-final.log`; Surefire unter `target/surefire-reports/`. JAR und JaCoCo-Bericht wurden von Verify erzeugt; keine Coverage-Abnahmeschwelle behauptet.
+
+| Neue Testklasse | Ausführungen | Geprüft |
+| --- | ---: | --- |
+| `GalerieNavigationModellTest` | 15 | Echte Dienste mit kontrollierten Speicher-/Ablage-Doubles und getrennten Worker-/UI-Queues: Galerie über Bilddienst statt AlbumService.fotosVon, ein Bestandsabruf für die Liste, Einzelabruf über Foto-ID, alle vier Bildstatus/Pfadkombinationen und unveränderte Metadaten. Lesearten einschließlich UNKLARER_ZUSTAND und nachträglich unbekannte Foto-ID behalten Titel/Beschreibung; Wiederholung möglich. Alte Erfolge/Fehler nach Album-/Fotowechsel, Rückkehr und Schließen werden verworfen. Speicherung, Kopieren und Verwerfen lassen die Tests ausdrücklich fehlschlagen. |
+| `BildVorschauModellTest` | 10 | Nur VORHANDEN startet Bildladen mit dem gelieferten Pfad; alle Platzhaltertexte und Wortgrenze. Kontrolliert verzögerte Erfolge/Fehler nach neuem Foto, fehlender Kopie oder Schließen bleiben wirkungslos; vorherige Ladung wird abgebrochen. Auch unmittelbarer Ladefehler und späterer Dekodierfehler nach Erfolg ergeben Platzhalter. |
+| `GalerieJavaFxTest` | 5, explizit aktiviert | Automatisch erzeugte Fenster über echten Dreier-Konstruktor mit JSON-/Bildablage im `@TempDir`: gültiges JPEG und PNG in Einzelansicht tatsächlich dekodiert (32×16 Pixel, Pixelzugriff); Galerie und Einzelansicht zeigen bei fehlender bzw. regulärer, aber nicht dekodierbarer Kopie den vereinbarten Hinweis. Titel/Beschreibung bleiben sichtbar, JSON und Kontrollbild bytegleich. Service-Lesen auf dem FX-Thread und Speicheraufrufe sind verboten. Alter Zweier-Konstruktor zeigt weiterhin vier Metadateneinträge ohne Bilddienst oder Foto-öffnen-Aktion. |
+
+**Offen:** Lennarts Main-Verdrahtung, menschliches Review, CI dieses Branches, lokale macOS-/Linux-Ausführung und gemeinsame sichtbare AK-IMG-01-Abnahme mit App-Neustart. Die automatisierten Fensterprüfungen sind keine manuelle Sichtabnahme und kein Neustartnachweis. Keine Crash-/Recovery-Prüfung und keine NFA-05-Messung. Die bisherigen Dienst-Integrationstests mit neuer Instanz bleiben Neuladentests.
+
+**Manuelle Prüffolge nach Main-Anbindung, hier nicht ausgeführt:** Mit Lennart einen isolierten Testbestand mit mindestens zwei Fotos und externen Originalen vorbereiten; [docs/BILDANZEIGE.md](docs/BILDANZEIGE.md) beschreibt die genaue Main-Anpassung und Schritte für vorhandenes Bild, fehlende Kopie nach Neustart, Dekodierfehler sowie schnellen Album-/Fotowechsel. Regulären Benutzerbestand dafür nicht verwenden.
+
 ## 10.11.2026 – Zusammenführung PR #13 mit main, lokal vorbereitet
 
 - Ausgangspunkt `2b54eeb` (PR #13), zusammengeführt mit `2f8fde9` (main) in einem separaten Worktree, ohne Commit. Dokumentationskonflikte in AGENTS/AI_USAGE unter Erhalt beider Seiten gelöst; Code und Builddateien stimmen mit diesem main-Stand überein.
