@@ -178,6 +178,27 @@ Zusätzlich: Änderungen innerhalb der App nacheinander ausführen; eine zweite 
 
 **Vor Freigabe der Implementierung:** Fehler- und Neustarttests, insbesondere für **unterbrochene Sammellöschungen** (Albumlöschung mit mehreren Bildern). Lennart übernimmt das unabhängige Speicher-/Recovery-Review und den macOS-Nachweis.
 
+### Java-Vertrag des Änderungskoordinators (Vorschlag 10.11.2026, Review Lennart)
+
+Gilt für **jede** Änderung des Bestands: Änderungen mit Bildkopien (Einzel- und Mehrfachimport, Album löschen, Foto entfernen) **und** reine Bestandsänderungen (Album anlegen/umbenennen, Fototexte über `Plan.nurBestand`). Kein direkter Speicherweg darf die Bearbeitungssperre umgehen; es gibt keine zweite Transaktionslogik. Der bestehende `AlbumService` wird mit der Dateiimplementierung auf den Koordinator umgestellt.
+
+`ausfuehren` wirft nur dann einen `SpeicherFehler`, wenn der Bestand **vor dem Planen** nicht geladen werden kann (nichts verändert). Das ist kein Nachweis eines unklaren Commits. Jeder spätere Fehler wird als eines der vier Ergebnisse gemeldet; ein scheiterndes Speichern wird durch Neuladen und Vergleich mit altem/neuem Bestand eingeordnet.
+
+| Typ (`application`) | Zweck |
+| --- | --- |
+| `Aenderungskoordinator` | `<T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T>)` und `StartZustand beimStartPruefen()` |
+| `Aenderungsplaner<T>` | `Plan<T> planen(Bestand aktuell)` – läuft **unter der Bearbeitungssperre**, nur Rechnen, keine Dateien; `RegelVerletzung` ändert nichts und wird weitergeworfen |
+| `Plan<T>` | neuer `Bestand`, `List<NeueKopie>` (Import), `List<BildPfad> zuEntfernen` (Löschen), Rückgabewert `T` |
+| `NeueKopie` | Original (nur gelesen), `PhotoId`, `Bildformat`, erwarteter `Sha256`; Ziel `images/<id>.<ext>` |
+| `AenderungsErgebnis<T>` | `Abgeschlossen(wert)`, `BereinigungAusstehend(wert)`, `NichtUebernommen(Grund)`, `WiederherstellungErforderlich()`; Gründe `GESPERRT`, `KOPIE_FEHLGESCHLAGEN`, `SPEICHERN_FEHLGESCHLAGEN` |
+| `StartZustand` | `BEREIT`, `BEREINIGUNG_AUSSTEHEND`, `WIEDERHERSTELLUNG_ERFORDERLICH` |
+
+**Ablauf der Dateiimplementierung (Robin):** Sperre (prozessintern + `FileChannel.tryLock`) → offenes Journal? dann `NichtUebernommen(GESPERRT)` → Bestand laden und planen → Journal mit altem und neuem Bestand, neuen und zu entfernenden Kopien schreiben (Phase *vorbereitet*) → neue Kopien anlegen, zu entfernende in `recovery/<journal-id>/` verschieben → bei Fehler vollständig zurück (`NichtUebernommen`), sonst `WiederherstellungErforderlich` → Bestand atomar speichern (Commitpunkt); wirft das, neu laden und mit alt/neu vergleichen statt blind zu löschen → Phase *übernommen* → Recovery bereinigen → `Abgeschlossen` bzw. `BereinigungAusstehend`. `beimStartPruefen()` wertet dasselbe Journal aus.
+
+**Mehrfachimport (Joseph/Niklas):** je Datei ein `ausfuehren`. Weiter mit der nächsten Datei nur nach `Abgeschlossen` oder `NichtUebernommen` mit Grund ≠ `GESPERRT`; bei `sperrtWeitereAenderungen()` wird der Batch beendet, bisherige Ergebnisse bleiben, die übrigen Dateien werden als nicht bearbeitet gemeldet. Wirft `ausfuehren` beim Laden einen `SpeicherFehler` (auch nach erfolgreichen Dateien), endet der Batch ebenfalls mit eigenem Abbruchgrund; bisherige Ergebnisse bleiben erhalten, aktuelle und restliche Dateien erscheinen als nicht bearbeitet.
+
+`InMemoryAenderungskoordinator` (ohne Dateien) erlaubt Anwendungs- und UI-Tests aller vier Ergebnisse, bis die Dateiimplementierung vorliegt.
+
 Lennart prüft gemeinsam mit dem Duo die technische Lösung. Ein OK ersetzt nicht den Nachweis gegen NFA-02 und die Löschkriterien. Ein atomarer Dateiaustausch allein beweist keine Gesamtkonsistenz oder Stromausfallsicherheit.
 
 ## 6. Bibliothek und technische Entscheidungen
