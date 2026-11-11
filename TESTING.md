@@ -1,5 +1,29 @@
 # FrameVault – Testprotokoll
 
+## 11.11.2026 – PR #26 mit main #24 und vorbereitetem Formular-Neuladen
+
+Ausgangszustand `561dd76` auf `feature/pl-05-galerie`, sauber; aktuelles main `2845304` ohne Commit eingearbeitet. Nur AI_USAGE hatte einen Konflikt. Toms D6-Protokoll und Galerie-Protokoll erhalten (Nr. 11/13; Nr. 12 im offenen PR #25 reserviert). AlbumNavigation/Main haben beim main-Merge keine Konflikte und bleiben im veröffentlichten Branch unverändert. Der vorbereitete Übergang `AlbumNavigationModell.nachAenderungLaden(AlbumId)` verwendet alle acht Zustandskomponenten; Foto-/Bildlisten und Einzelfotozustand werden geleert, Auswahl und veraltete Antworten über die vorhandenen Ladeabläufe behandelt.
+
+**Umgebung:** Oracle JDK **21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**, Windows 11/10.0 amd64. JAVA_HOME nur prozesslokal gesetzt.
+
+| Tatsächlich ausgeführt | Ergebnis |
+| --- | --- |
+| `.\mvnw.cmd verify` auf dem vorbereiteten PR-Stand | **BUILD SUCCESS**, 169 Testdefinitionen: 167 erfolgreich, 0 Fehler/Fehlschläge, zwei Desktop-Definitionen ohne Opt-in übersprungen; 22,390 s, 11.11.2026 15:53:43 Europe/Berlin |
+| `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` auf demselben Stand | **172 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**; 22,887 s, 15:56:21 |
+| Derselbe Opt-in-Verify im temporären Kombinations-Worktree mit #25 | **183 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**; 29,010 s, 15:56:27 |
+
+Fünf neue Fälle in GalerieNavigationModellTest (nun 20 Ausführungen): Anlegen mit neuer oder beibehaltener ID-Auswahl, Umbenennen mit vollständigem Galeriezustands-Reset und später alter Erfolgs-/Fehlerantwort, kein erneutes Laden nach Schließen. Nach erneutem Öffnen werden Fotoeinträge und FEHLT-Status frisch vom Bilddienst übernommen. Die bestehenden Bild-/Dekodierfehler- und Wechseltests sowie fünf echte JavaFX-Fenstertests liefen mit Opt-in ebenfalls.
+
+**Temporäre Kombination, ausdrücklich nicht in PR #26 übernommen:** PR #25 ist bei `0a6c76e` weiterhin offen. Auf Niklas' bestätigten Wunsch wurden im separaten Worktree `.review-worktrees/pr26-formulare-kombination-20261111` der vorbereitete main-/Galeriestand und die echten Formularbeiträge/Tests aus #25 zusammengeführt. Die Formular-Handler wurden im gemeinsamen Navigationskonstruktor mit beiden Diensten kombiniert und verwenden den hier korrigierten Neuladeübergang. Main wurde auch dort nicht geändert; der Test-Harness übergibt beide echten Dienste direkt.
+
+Zusätzlicher `target/review/FormGalleryProbe.java` außerhalb src: tatsächliche Fenster mit isolierter JSON-/Bildablage, Anlegen/ID-Auswahl, case-insensitive Kollision mit sichtbarem „1“-Hinweis, leere/51-Zeichen-/erneut belegte Namen, provozierter Speicherfehler ohne technische Details, Eingabeerhalt und Abbruch ohne JSON-Änderung. Nach Umbenennen: gleiche Album-/Foto-ID, Titel und Beschreibung, korrekter Galerie-Platzhalter für fehlende Kopie, zweites vorhandenes Bild, Einzelansicht/Foto-weiter/Rückkehr. Ein zweiter Java-Prozess öffnet denselben Bestand und bestätigt diese Anzeige erneut.
+
+Der erste Zusatz-Schreiblauf endete beim Warten auf den Kollisionsdialog mit Timeout. Zwei weitere isolierte Schreibläufe sowie ein zweiter JVM-Start bestanden vollständig; zwischen diesen Fensterläufen wurde kein Anwendungscode geändert, nur die Probe um Diagnoseausgaben ergänzt. Die Ursache des ersten Timeouts ist nicht abschließend geklärt. Die bekannte JavaFX-Klassenpfadwarnung erschien, ohne die erfolgreichen Läufe zu verhindern. Das ist eine automatisierte Fensterprüfung, keine menschliche Sicht-/Usability-Abnahme.
+
+Logs im Original-Checkout: `target/galerie-integration-standard.log`, `target/galerie-integration-javafx.log`. Temporäre Kombination: `combined-verify.log`, `target/review/combined-write-results.txt` (erster Timeout), `combined-write-results-2.txt`, `combined-write-results-3.txt`, `combined-restart-results-2.txt`, jeweils unter `target/review/` bis auf den Verify-Log.
+
+**Weiter offen:** Übernahme von #25 und tatsächliche gemeinsame Integration im Team, Lennarts Main-Verdrahtung, manuelle gemeinsame AK-IMG-01-Neustartabnahme, NFA-05-Messung sowie erneutes Review/CI des neuen PR-Heads. Keine neuen Crash-/Recovery- oder lokalen macOS-/Linux-Prüfungen. Nach den Tests wurden nur Protokolle ergänzt.
+
 ## 11.11.2026 – Galerie vor Veröffentlichung erneut geprüft
 
 - Gestagter Galerie-Stand auf `feature/pl-05-galerie` geprüft; `FrameVaultApp(AlbumService, BildAnzeigeService, Executor)` und Weitergabe an Navigation vorhanden. Main verwendet weiter den kompatiblen Zweier-Konstruktor; keine Infrastrukturänderung.

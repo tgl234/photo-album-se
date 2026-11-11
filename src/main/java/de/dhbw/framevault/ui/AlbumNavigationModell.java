@@ -77,6 +77,18 @@ final class AlbumNavigationModell {
         });
     }
 
+    /** Lädt nach Anlegen/Umbenennen neu; Foto-/Bildzustand gehört zur verlassenen Ansicht. */
+    void nachAenderungLaden(AlbumId auswahl) {
+        if (geschlossen) {
+            return;
+        }
+        AlbumId neueAuswahl = auswahl != null ? auswahl : zustand.auswahl();
+        zustand = new Zustand(zustand.alben(), neueAuswahl, null,
+                List.of(), List.of(), null, false, "");
+        // Entwertet auch ausstehende Album-/Fotoantworten über die vorhandenen Anfragenummern.
+        uebersichtLaden();
+    }
+
     void albumOeffnen(AlbumId id) {
         if (geschlossen || zustand.laedt() || !zustand.fehler().isEmpty()) {
             return;

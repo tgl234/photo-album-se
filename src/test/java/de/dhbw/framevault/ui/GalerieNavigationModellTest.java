@@ -188,6 +188,72 @@ class GalerieNavigationModellTest {
         assertSame(vorher, modell.zustand());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void nachUmbenennenWerdenAlleGaleriefelderUndAlteFotoantwortenZurueckgesetzt(boolean alterFehler) {
+        galerieOeffnen();
+        modell.fotoOeffnen(erstes.id());
+        speicher.fehler = alterFehler ? new IllegalStateException("alte Fotoantwort") : null;
+        hintergrund.alle();
+        speicher.fehler = null;
+        speicher.bestand = speicher.bestand.mitUmbenanntemAlbum(a.id(), new AlbumName("Umbenannt"));
+
+        modell.nachAenderungLaden(a.id());
+
+        assertTrue(modell.zustand().laedt());
+        assertEquals(a.id(), modell.zustand().auswahl());
+        assertNull(modell.zustand().album());
+        assertTrue(modell.zustand().fotos().isEmpty());
+        assertTrue(modell.zustand().bilder().isEmpty());
+        assertNull(modell.zustand().foto());
+        hintergrund.alle();
+        oberflaeche.letzte();
+        oberflaeche.alle();
+        assertNull(modell.zustand().foto(), "Alte Fotoantwort darf die Übersicht nicht wieder verlassen");
+        assertEquals("", modell.zustand().fehler());
+        assertEquals("Umbenannt", modell.zustand().alben().stream()
+                .filter(album -> album.id().equals(a.id())).findFirst().orElseThrow().name().wert());
+
+        status = BildStatus.FEHLT;
+        modell.albumOeffnen(a.id());
+        abschliessen();
+        assertEquals(List.of(erstes, zweites), modell.zustand().fotos());
+        assertEquals("Umbenannt", modell.zustand().album().name().wert());
+        assertTrue(modell.zustand().bilder().stream().allMatch(bild -> bild.status() == BildStatus.FEHLT));
+        assertSame(erstes, modell.zustand().bilder().getFirst().foto());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void nachAnlegenWirdDieNeueIdOderDieBisherigeAuswahlErhalten(boolean neueIdWaehlen) {
+        galerieOeffnen();
+        Album neu = album("Neu angelegt");
+        speicher.bestand = speicher.bestand.mitAlbum(neu);
+
+        modell.nachAenderungLaden(neueIdWaehlen ? neu.id() : null);
+        abschliessen();
+
+        assertEquals(neueIdWaehlen ? neu.id() : a.id(), modell.zustand().auswahl());
+        assertTrue(modell.zustand().alben().contains(neu));
+        assertNull(modell.zustand().album());
+        assertTrue(modell.zustand().bilder().isEmpty());
+        assertNull(modell.zustand().foto());
+    }
+
+    @Test
+    void nachAenderungWirdBeiGeschlossenerNavigationNichtMehrGeladen() {
+        galerieOeffnen();
+        var vorher = modell.zustand();
+        int ladungenVorher = speicher.ladungen;
+        modell.schliessen();
+
+        modell.nachAenderungLaden(b.id());
+        abschliessen();
+
+        assertSame(vorher, modell.zustand());
+        assertEquals(ladungenVorher, speicher.ladungen);
+    }
+
     private void galerieOeffnen() {
         modell.uebersichtLaden();
         abschliessen();

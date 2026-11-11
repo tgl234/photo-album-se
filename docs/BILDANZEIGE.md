@@ -40,6 +40,8 @@ Hintergrundladen sowie Fortschritt-/Fehlerüberwachung folgen der [JavaFX-21-Ima
 
 ## Main-Anbindung durch Lennart – noch offen
 
+**Kompatibilität mit Albumformularen (11.11.):** `AlbumNavigationModell.nachAenderungLaden(AlbumId)` ist für den tatsächlichen achtteiligen Galeriezustand vorbereitet: Alben/ID-Auswahl bleiben erhalten bzw. werden neu geladen, alte Foto-/Bildlisten und Einzelfotozustand werden zurückgesetzt. Übersichtsladen entwertet dabei die alten Album-/Fotoanfragen; die Ansicht bereinigt ihre Bildladungen. PR #25 ist noch offen und wird auf Niklas' Wunsch hier nicht übernommen. Die gemeinsame Funktion wurde ausschließlich in einem temporären Kombinationsstand mit den echten Formularen/Tests aus #25 geprüft (TESTING.md). Bei der späteren Zusammenführung diesen Übergang und die Galerie-Dienstweitergabe beibehalten; keinen alten sechsargumentigen Zustand-Aufruf übernehmen.
+
 In `Main.java` die Imports `java.nio.file.Path`, `de.dhbw.framevault.application.BildAnzeigeService` und `de.dhbw.framevault.infrastructure.DateiBildAblage` sowie in `Main.Start` das Feld `private BildAnzeigeService bilder;` ergänzen. In `init()` die bisherige AlbumService-Erzeugung durch diesen Block ersetzen; der bestehende Executor wird weiterhin verwendet:
 
 ```java

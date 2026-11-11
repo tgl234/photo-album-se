@@ -8,6 +8,12 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 11.11.2026 – PR #26 mit aktuellem main
+
+- Auf Niklas' Auftrag main `2845304` (D6-Java-Vertrag/Fake aus #24) in den sauberen Galerie-Branch bei `561dd76` eingearbeitet. Tatsächlich nur AI_USAGE konfliktbehaftet; Toms D6-Nachweis bleibt Nr. 11, Galerie jetzt Nr. 13. Nr. 12 ist im offenen Formular-PR #25 belegt; beide Nachweise und ältere Prüfergebnisse bleiben erhalten.
+- PR #25 (`0a6c76e`) ist noch offen. Niklas bestätigt ausdrücklich: nur main übernehmen; Formulare/Galerie temporär gemeinsam testen. `AlbumNavigationModell.nachAenderungLaden` ist für den achtteiligen Galeriezustand vorbereitet, erhält ID-Auswahl und entwertet alte Album-/Fotoantworten. Fünf neue Regressionen prüfen neue/beibehaltene Auswahl, leere Foto-/Bild-/Einzelfotofelder nach Änderungen, späte Erfolge/Fehler und geschlossene Navigation. AlbumNavigation und Main im veröffentlichten Branch unverändert.
+- Oracle JDK 21.0.12.1: Standard-Verify 167 erfolgreich, zwei Desktop-Testdefinitionen übersprungen; mit JavaFX-Opt-in 172 erfolgreich. Temporäre Kombination mit den echten Formularen aus #25: 183 Tests erfolgreich und zusätzliche automatisierte Fenster-/Neustartprobe. Erster Zusatzlauf mit einmaligem Dialog-Timeout, zwei folgende Schreibläufe und neue JVM erfolgreich; Details/Abgrenzung in TESTING. Gemeinsame manuelle AK-IMG-01-Abnahme, NFA-05 und Lennarts Main-Anbindung bleiben offen. Commit/Push in #26 und erneute Reviewer-Anfrage sind autorisiert.
+
 ## Aktueller Arbeitsstand am 11.11.2026 – Veröffentlichung der Galerie
 
 - Niklas autorisiert Commit, Push und Galerie-PR nach main mit Lennart als Reviewer. Nach Fetch lagen lokaler/Remote-Branch beide noch bei `d137446`; der Remote-Branch enthielt die 13 bereits gestagten Galerie-Dateien noch nicht. Änderungen thematisch geprüft und separat gesichert; Main-Anbindung bleibt Lennart vorbehalten.
