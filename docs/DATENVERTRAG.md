@@ -180,7 +180,9 @@ Zusätzlich: Änderungen innerhalb der App nacheinander ausführen; eine zweite 
 
 ### Java-Vertrag des Änderungskoordinators (Vorschlag 10.11.2026, Review Lennart)
 
-Gilt für **jede** Änderung, die Bildkopien anlegt oder entfernt (Einzel- und Mehrfachimport, Album löschen, Foto entfernen); Import und Löschen nutzen denselben Koordinator, es gibt keine zweite Transaktionslogik.
+Gilt für **jede** Änderung des Bestands: Änderungen mit Bildkopien (Einzel- und Mehrfachimport, Album löschen, Foto entfernen) **und** reine Bestandsänderungen (Album anlegen/umbenennen, Fototexte über `Plan.nurBestand`). Kein direkter Speicherweg darf die Bearbeitungssperre umgehen; es gibt keine zweite Transaktionslogik. Der bestehende `AlbumService` wird mit der Dateiimplementierung auf den Koordinator umgestellt.
+
+`ausfuehren` wirft nur dann einen `SpeicherFehler`, wenn der Bestand **vor dem Planen** nicht geladen werden kann (nichts verändert). Das ist kein Nachweis eines unklaren Commits. Jeder spätere Fehler wird als eines der vier Ergebnisse gemeldet; ein scheiterndes Speichern wird durch Neuladen und Vergleich mit altem/neuem Bestand eingeordnet.
 
 | Typ (`application`) | Zweck |
 | --- | --- |
@@ -193,7 +195,7 @@ Gilt für **jede** Änderung, die Bildkopien anlegt oder entfernt (Einzel- und M
 
 **Ablauf der Dateiimplementierung (Robin):** Sperre (prozessintern + `FileChannel.tryLock`) → offenes Journal? dann `NichtUebernommen(GESPERRT)` → Bestand laden und planen → Journal mit altem und neuem Bestand, neuen und zu entfernenden Kopien schreiben (Phase *vorbereitet*) → neue Kopien anlegen, zu entfernende in `recovery/<journal-id>/` verschieben → bei Fehler vollständig zurück (`NichtUebernommen`), sonst `WiederherstellungErforderlich` → Bestand atomar speichern (Commitpunkt); wirft das, neu laden und mit alt/neu vergleichen statt blind zu löschen → Phase *übernommen* → Recovery bereinigen → `Abgeschlossen` bzw. `BereinigungAusstehend`. `beimStartPruefen()` wertet dasselbe Journal aus.
 
-**Mehrfachimport (Joseph/Niklas):** je Datei ein `ausfuehren`. Weiter mit der nächsten Datei nur nach `Abgeschlossen` oder `NichtUebernommen` mit Grund ≠ `GESPERRT`; bei `sperrtWeitereAenderungen()` wird der Batch beendet, bisherige Ergebnisse bleiben, die übrigen Dateien werden als nicht bearbeitet gemeldet.
+**Mehrfachimport (Joseph/Niklas):** je Datei ein `ausfuehren`. Weiter mit der nächsten Datei nur nach `Abgeschlossen` oder `NichtUebernommen` mit Grund ≠ `GESPERRT`; bei `sperrtWeitereAenderungen()` wird der Batch beendet, bisherige Ergebnisse bleiben, die übrigen Dateien werden als nicht bearbeitet gemeldet. Wirft `ausfuehren` beim Laden einen `SpeicherFehler` (auch nach erfolgreichen Dateien), endet der Batch ebenfalls mit eigenem Abbruchgrund; bisherige Ergebnisse bleiben erhalten, aktuelle und restliche Dateien erscheinen als nicht bearbeitet.
 
 `InMemoryAenderungskoordinator` (ohne Dateien) erlaubt Anwendungs- und UI-Tests aller vier Ergebnisse, bis die Dateiimplementierung vorliegt.
 

@@ -1,8 +1,11 @@
 package de.dhbw.framevault.application;
 
 /**
- * Führt Änderungen am Bestand aus, die Bildkopien anlegen oder entfernen (Import, Album
- * löschen, Foto entfernen), als eine zusammenhängende Änderung (Datenvertrag D6, §5).
+ * Einziger Schreibweg für den Bestand (Datenvertrag D6, §5): Änderungen, die Bildkopien anlegen
+ * oder entfernen (Import, Album löschen, Foto entfernen), <b>und</b> reine Bestandsänderungen
+ * (Album anlegen/umbenennen, Fototexte, über {@link Plan#nurBestand}) laufen über denselben
+ * Koordinator, damit kein direkter Speicherweg die Bearbeitungssperre umgeht. Die Umstellung des
+ * bestehenden {@code AlbumService} folgt mit der Dateiimplementierung.
  *
  * <p>Ablauf je Aufruf: Bearbeitungssperre holen → aktuellen Bestand laden → {@link
  * Aenderungsplaner#planen(de.dhbw.framevault.domain.Bestand)} unter derselben Sperre →
@@ -35,8 +38,11 @@ public interface Aenderungskoordinator {
      *               Wirft er eine {@link de.dhbw.framevault.domain.RegelVerletzung}, wird nichts
      *               verändert und die Ausnahme an den Aufrufer weitergegeben.
      * @return eines der vier Ergebnisse; nie {@code null}
-     * @throws SpeicherFehler wenn schon der aktuelle Bestand nicht geladen werden kann
-     *                        (dann wurde nichts verändert)
+     * @throws SpeicherFehler nur, wenn schon der aktuelle Bestand vor dem Planen nicht geladen
+     *                        werden kann (dann wurde nichts verändert). Alle späteren Fehler
+     *                        werden als eines der vier Ergebnisse gemeldet. Ein solcher Ladefehler
+     *                        ist kein Nachweis eines unklaren Commits; ein Mehrfachimport bricht
+     *                        mit eigenem Grund ab und behält bisherige Ergebnisse.
      */
     <T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T> planer);
 

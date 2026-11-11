@@ -5,6 +5,7 @@ import de.dhbw.framevault.application.Aenderungskoordinator;
 import de.dhbw.framevault.application.Aenderungsplaner;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.Plan;
+import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.application.StartZustand;
 import de.dhbw.framevault.domain.Bestand;
 import java.util.ArrayDeque;
@@ -70,24 +71,53 @@ public class InMemoryAenderungskoordinator implements Aenderungskoordinator {
 
         Ausgang ausgang = simuliert.isEmpty() ? Ausgang.ABGESCHLOSSEN : simuliert.removeFirst();
         return switch (ausgang) {
-            case ABGESCHLOSSEN -> {
-                speicher.speichern(plan.neu());
-                yield new AenderungsErgebnis.Abgeschlossen<>(plan.wert());
-            }
+            case ABGESCHLOSSEN -> speichern(aktuell, plan, new AenderungsErgebnis.Abgeschlossen<>(plan.wert()));
             case BEREINIGUNG_AUSSTEHEND -> {
-                speicher.speichern(plan.neu());
-                zustand = StartZustand.BEREINIGUNG_AUSSTEHEND;
-                yield new AenderungsErgebnis.BereinigungAusstehend<>(plan.wert());
+                AenderungsErgebnis<T> ergebnis =
+                        speichern(aktuell, plan, new AenderungsErgebnis.BereinigungAusstehend<>(plan.wert()));
+                if (ergebnis.uebernommen()) {
+                    zustand = StartZustand.BEREINIGUNG_AUSSTEHEND;
+                }
+                yield ergebnis;
             }
             case KOPIE_FEHLGESCHLAGEN ->
                     new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.KOPIE_FEHLGESCHLAGEN);
             case SPEICHERN_FEHLGESCHLAGEN ->
                     new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN);
-            case WIEDERHERSTELLUNG_ERFORDERLICH -> {
-                zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
-                yield new AenderungsErgebnis.WiederherstellungErforderlich<>();
-            }
+            case WIEDERHERSTELLUNG_ERFORDERLICH -> wiederherstellungErforderlich();
         };
+    }
+
+    /**
+     * Commitpunkt des Fakes. Ein {@link SpeicherFehler} des übergebenen Speichers entweicht nicht;
+     * wie im Vertrag wird neu geladen und verglichen statt blind entschieden:
+     * neuer Bestand → übernommen, alter Bestand → {@code NichtUebernommen(SPEICHERN_FEHLGESCHLAGEN)},
+     * nicht lesbar oder weder noch → {@code WiederherstellungErforderlich}.
+     */
+    private <T> AenderungsErgebnis<T> speichern(Bestand alt, Plan<T> plan, AenderungsErgebnis<T> beiErfolg) {
+        try {
+            speicher.speichern(plan.neu());
+            return beiErfolg;
+        } catch (SpeicherFehler fehler) {
+            Bestand jetzt;
+            try {
+                jetzt = speicher.laden();
+            } catch (RuntimeException ladefehler) {
+                return wiederherstellungErforderlich();
+            }
+            if (jetzt.equals(plan.neu())) {
+                return beiErfolg;
+            }
+            if (jetzt.equals(alt)) {
+                return new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN);
+            }
+            return wiederherstellungErforderlich();
+        }
+    }
+
+    private <T> AenderungsErgebnis<T> wiederherstellungErforderlich() {
+        zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+        return new AenderungsErgebnis.WiederherstellungErforderlich<>();
     }
 
     @Override

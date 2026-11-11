@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AenderungsErgebnis;
+import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.Plan;
+import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.application.StartZustand;
 import de.dhbw.framevault.domain.Bestand;
 import de.dhbw.framevault.domain.RegelVerletzung;
@@ -82,5 +84,102 @@ class InMemoryAenderungskoordinatorTest {
 
         koordinator.entsperren();
         assertInstanceOf(AenderungsErgebnis.Abgeschlossen.class, koordinator.ausfuehren(this::albumAnlegen));
+    }
+
+    /** Speicher, der beim Schreiben scheitert und danach einen festgelegten Stand liefert. */
+    private static final class ScheiternderSpeicher implements BestandSpeicher {
+        private Bestand aktuell = Bestand.leer();
+        private final boolean trotzdemGeschrieben;
+        private final boolean danachUnlesbar;
+        private boolean gescheitert;
+
+        ScheiternderSpeicher(boolean trotzdemGeschrieben, boolean danachUnlesbar) {
+            this.trotzdemGeschrieben = trotzdemGeschrieben;
+            this.danachUnlesbar = danachUnlesbar;
+        }
+
+        @Override
+        public Bestand laden() {
+            if (gescheitert && danachUnlesbar) {
+                throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "nicht lesbar");
+            }
+            return aktuell;
+        }
+
+        @Override
+        public void speichern(Bestand neu) {
+            gescheitert = true;
+            if (trotzdemGeschrieben) {
+                aktuell = neu;
+            }
+            throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Schreiben gescheitert");
+        }
+    }
+
+    @Test
+    void schreibfehlerVorAenderungLiefertNichtUebernommenStattAusnahme() {
+        ScheiternderSpeicher kaputt = new ScheiternderSpeicher(false, false);
+        InMemoryAenderungskoordinator k = new InMemoryAenderungskoordinator(kaputt);
+
+        AenderungsErgebnis<String> ergebnis = k.ausfuehren(this::albumAnlegen);
+
+        assertEquals(new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN), ergebnis);
+        assertEquals(Bestand.leer(), kaputt.laden());
+        assertEquals(StartZustand.BEREIT, k.beimStartPruefen());
+    }
+
+    @Test
+    void schreibfehlerImZweigBereinigungAusstehendLiefertNichtUebernommenUndSperrtNicht() {
+        ScheiternderSpeicher kaputt = new ScheiternderSpeicher(false, false);
+        InMemoryAenderungskoordinator k = new InMemoryAenderungskoordinator(kaputt)
+                .simuliere(InMemoryAenderungskoordinator.Ausgang.BEREINIGUNG_AUSSTEHEND);
+
+        AenderungsErgebnis<String> ergebnis = k.ausfuehren(this::albumAnlegen);
+
+        assertEquals(new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN), ergebnis);
+        assertEquals(Bestand.leer(), kaputt.laden());
+        assertEquals(StartZustand.BEREIT, k.beimStartPruefen());
+    }
+
+    @Test
+    void schreibfehlerNachTatsaechlichemSchreibenGiltAlsUebernommen() {
+        ScheiternderSpeicher kaputt = new ScheiternderSpeicher(true, false);
+        InMemoryAenderungskoordinator k = new InMemoryAenderungskoordinator(kaputt);
+
+        AenderungsErgebnis<String> ergebnis = k.ausfuehren(this::albumAnlegen);
+
+        assertEquals(new AenderungsErgebnis.Abgeschlossen<>("angelegt"), ergebnis);
+        assertEquals(1, kaputt.laden().alben().size());
+    }
+
+    @Test
+    void schreibfehlerMitDanachUnlesbaremBestandIstNichtAlsSicherUnuebernommenEingeordnet() {
+        ScheiternderSpeicher kaputt = new ScheiternderSpeicher(false, true);
+        InMemoryAenderungskoordinator k = new InMemoryAenderungskoordinator(kaputt)
+                .simuliere(InMemoryAenderungskoordinator.Ausgang.BEREINIGUNG_AUSSTEHEND);
+
+        AenderungsErgebnis<String> ergebnis = k.ausfuehren(this::albumAnlegen);
+
+        assertInstanceOf(AenderungsErgebnis.WiederherstellungErforderlich.class, ergebnis);
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, k.beimStartPruefen());
+    }
+
+    @Test
+    void ladefehlerVorDemPlanenWirdWeitergeworfenUndAendertNichts() {
+        BestandSpeicher unlesbar = new BestandSpeicher() {
+            @Override
+            public Bestand laden() {
+                throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "nicht lesbar");
+            }
+
+            @Override
+            public void speichern(Bestand neu) {
+                throw new AssertionError("darf nicht speichern");
+            }
+        };
+        InMemoryAenderungskoordinator k = new InMemoryAenderungskoordinator(unlesbar);
+
+        assertThrows(SpeicherFehler.class, () -> k.ausfuehren(this::albumAnlegen));
+        assertEquals(StartZustand.BEREIT, k.beimStartPruefen());
     }
 }
