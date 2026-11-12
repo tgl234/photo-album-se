@@ -13,7 +13,7 @@ Die früheren Tabellennummern werden nicht als neue Kennungen fortgeführt.
 
 Datierte Ergebnisse, offene Prüfungen und alte Versions-/Commitangaben sind
 historische Nachweise. Sie bestätigen keine heutige Funktion oder Freigabe.
-Die Struktur enthält keine Inhalte aus fremden offenen Branches.
+Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches. Auf diesem Galerie-Integrationsstand kommen ausschließlich die eigenen zusätzlichen Galerie-Nachweise aus #26 hinzu; sie sind unten gesondert zugeordnet.
 
 ## Arbeitspakete und Themen
 
@@ -27,6 +27,7 @@ Die Struktur enthält keine Inhalte aus fremden offenen Branches.
 | PL-04 – Fotoimport (Joseph) | Angekündigt: `docs/ai-usage/pl-04-fotoimport.md` | Noch nicht im gemeinsamen Stand vorhanden; deshalb kein Dateilink und kein übernommener Import-Nachweis. |
 | PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
 | PL-05 – AlbumService-Anbindung | [pl-05-albumservice.md](pl-05-albumservice.md) | Kurzangaben vom 07.11.; Einzelnachweise vom 07./09.11.; Promptfassung 2 und gekürzte Fassung 3 |
+| PL-05 – Galerie und Einzelansicht | [pl-05-galerie.md](pl-05-galerie.md) | Galerie-Kurzangabe und vollständige Einzelnachweise vom 10./11.11.; Integrationsprüfung gesondert dokumentiert |
 | PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |
 | Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |
@@ -49,7 +50,6 @@ Beim Zusammenführen sind nur die jeweiligen zusätzlichen Nachweise zu
 
 | Offener PR / geprüfter Head | Quelle | Ziel beim Zusammenführen |
 | --- | --- | --- |
-| [#26 – Galerie](https://github.com/tgl234/photo-album-se/pull/26), `4dcee2e` | `AI_USAGE.md`: zusätzliche Galerie-Kurzangabe sowie Einzelnachweise „11.11.2026 – Galerie-PR #26 an main/D6-Vertrag angepasst (Niklas)“ und „10.11.2026 – PL-05-Galerie und UI-Übergabepunkt (Niklas)“, einschließlich Veröffentlichungsnachtrag vom 11.11. | [pl-05-galerie.md](pl-05-galerie.md) |
 | [#27 – D6-Prüfprotokoll](https://github.com/tgl234/photo-album-se/pull/27), `f15c477` | `AI_USAGE.md`: „09.11.2026 – D6-Bestandsprüfung und UI-Abhängigkeiten (Niklas, historischer Prüfstand)“ einschließlich „Dokumentationspflege am 10.11.2026“ | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) |
 
 Die sieben ursprünglichen Einzelnachweise und die elf früheren Kurzangaben blieben unverändert; der Formularnachweis wurde genau einmal ergänzt. Der Koordinator-Nachweis war bereits vollständig migriert und wurde nicht erneut angelegt.

@@ -1,5 +1,96 @@
 # FrameVault – Testprotokoll
 
+## 12.11.2026 – Tatsächliche main-Integration für PR #26
+
+#28 ist laut authentifizierter GitHub-Abfrage am 12.11.2026 um 10:34:25 Uhr Europe/Berlin gemergt (`6b61eb8d37e8fb8a2bfb9e2e8e4d9e48975ab324`). Nach `git fetch origin` diesen aktuellen main in den sauberen Branch `feature/pl-05-galerie` bei `4dcee2e` übernommen. Vier tatsächliche Konflikte in Navigation, Navigationsmodell, AI_USAGE und TESTING mit der vorbereiteten Referenz `94f956a` gelöst; deren gemeinsame JavaFX-Tests und Nachweise ebenfalls übernommen. Der gesamte zusammengeführte Baum war vor der anschließenden Dokumentationspflege identisch zu `94f956a`; die tatsächlichen Merge-Eltern sind jetzt Galerie `4dcee2e` und der gemergte main `6b61eb8`.
+
+**Erneut ausgeführt auf diesem tatsächlichen Integrationsstand:** `.\mvnw.cmd -version`, danach `.\mvnw.cmd -B clean verify '-Dframevault.javafxTests=true' '-Dmaven.repo.local=C:\Users\nikla\.m2\repository'`. Oracle JDK **21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**, Windows 11/10.0 amd64; JAVA_HOME/PATH nur prozesslokal gesetzt. **BUILD SUCCESS: 251 Tests, 0 Failures, 0 Errors, 0 Skipped**, **30,063 s**, beendet **12.11.2026, 11:08:25 Uhr Europe/Berlin**. `clean` hat 51 Anwendungs- und 24 Testquelldateien frisch kompilieren lassen; JAR und JaCoCo-Bericht erzeugt. Ein erster Sandbox-Aufruf konnte vor der Projektprüfung den dort falsch aufgelösten Maven-Cache `C:\.m2\repository` nicht anlegen; der vollständige Lauf verwendet den vorhandenen Benutzer-Cache explizit. Die bekannte JavaFX-Klassenpfadwarnung erschien im erfolgreichen Lauf.
+
+Sieben erfolgreiche `GalerieJavaFxTest`-Ausführungen: JPEG/PNG, fehlende und nicht dekodierbare Kopie, Metadatenansicht des bisherigen Konstruktors sowie zwei gemeinsame Formular-/Fotoabläufe über beide Konstruktoren. Geprüft sind Anlegen, ID-Auswahl, leeres Album/Rückkehr, Kollision mit „1“-Hinweis, Fehler samt Eingabeerhalt, Abbruch ohne Änderung, Umbenennen und anschließende Galerie/Einzelansicht. Echte Dienste mit isoliertem JSON-/Bildbestand; keine zusätzlichen Speicheraufrufe beim Anzeigen, JSON/Kontrollbild unverändert. Im selben Verify bestanden alle 20 Galerie-Modellfälle, zehn Vorschau-Modellfälle, 22 übrigen Navigations-Modellfälle und zehn Formular-Modellfälle: vollständiger achtteiliger Neuladezustand sowie Schutz gegen verspätete Erfolge/Fehler und Schließen erneut geprüft.
+
+Log außerhalb des Repositorys: `.review-artifacts/20261112-pr26-integration/final-main-javafx-verify.log`; Surefire-Berichte im Worktree unter `target/surefire-reports/`. Alle bisherigen Testabschnitte und Galerie-KI-Nachweise bleiben vollständig erhalten; Galerie-Nachweise liegen in `docs/ai-usage/pl-05-galerie.md`, der zentrale Einstieg bleibt ohne nummerierte Tabelle. Nach diesem Lauf nur Dokumentation ergänzt; Quellcode, Tests, Build und Workflow entsprechen weiter der getesteten Referenz. GitHub-CI und erneute Review-Anfrage werden dem veröffentlichten Commit im PR zugeordnet.
+
+**Weiter offen:** Lennarts Main-Verdrahtung, gemeinsame manuelle AK-IMG-01-Neustartabnahme und NFA-05-Messung. Dieser Lauf ist eine automatisierte Fenster-/Regressionstestprüfung; keine neue manuelle Sicht-/Usability-Abnahme, Crash-/Recovery- oder lokale macOS-/Linux-Prüfung. Merge nach main übernimmt Niklas nach Lennarts Freigabe.
+
+## 12.11.2026 – Vorbereitete Galerie-/Formularintegration für PR #26
+
+**Vorläufiger Prüfstand, noch nicht veröffentlicht:** Separater Worktree `.review-worktrees/g26-20261112`, Ausgangspunkt Galerie `4dcee2e`, zusammengeführt mit dem aktuellen #28-Kandidaten `025282a` (enthält main `1ee5452` mit #25/#29/#19). #28 ist beim Abgleich noch offen; der echte Feature-Branch und PR #26 bleiben unverändert. Nach dem Merge von #28 wird aktuelles origin/main in den Galerie-Branch übernommen und der tatsächlich zu veröffentlichende Stand erneut geprüft. Dieser Nachweis ersetzt diese letzte Prüfung nicht.
+
+Die tatsächlichen Konflikte gegen main und gegen den #28-Kandidaten betreffen `AlbumNavigation.java`, `AlbumNavigationModell.java`, `AI_USAGE.md` und `TESTING.md`. Formular-Buttons/Dialogaufrufe mit Dienst/Executor und ID-Auswahl sind mit Galerie und Bilddienstweitergabe kombiniert. `nachAenderungLaden` verwendet alle acht Komponenten, leert Foto-/Bildlisten und Einzelfotozustand und entwertet alte Anfragen. KI-Einstieg und Paketstruktur aus #28 bleiben erhalten; Galerie-Kurzangabe und beide vollständigen bisherigen Galerie-Einzelnachweise liegen in `docs/ai-usage/pl-05-galerie.md`. Die früheren Testprotokolle beider Konfliktseiten bleiben darunter unverändert erhalten.
+
+**Umgebung:** Oracle JDK **21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**, Windows 11/10.0 amd64. JAVA_HOME nur im Buildprozess gesetzt. 51 Anwendungs- und 24 Testquelldateien kompiliert.
+
+| Tatsächlich ausgeführt | Ergebnis |
+| --- | --- |
+| `.\mvnw.cmd -version` und `test-compile -DskipTests` | JDK/Maven bestätigt; Kompilierung erfolgreich, keine Testausführung |
+| Erster `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` | 251 Tests, zwei fehlgeschlagene neue Formularfälle wegen zu früher Prüfung vor Dialogende, ein Fehler bei der Temp-Dateibereinigung einer noch belegten Bildkopie; kein erfolgreicher Verify-Nachweis |
+| Derselbe vollständige Verify nach Korrektur der Testsynchronisierung und begrenzter Temp-Bilddateibereinigung | **BUILD SUCCESS: 251 Tests, 0 Failures, 0 Errors, 0 Skipped**, **34,073 s**, beendet **12.11.2026, 09:42:53 Uhr Europe/Berlin** |
+
+Die zwei neuen parametrisierten Ausführungen in `GalerieJavaFxTest` verwenden beide tatsächlichen App-Konstruktoren, echte Dienste und JSON-/Bildablage unter `@TempDir`: Anlegen mit Trimmen und ID-Auswahl, Öffnen des neuen leeren Albums/Rückkehr, leere Eingabe mit Erhalt und Abbruch, Namenskollision mit sichtbarem „1“-Hinweis, vorbelegtes Umbenennen, 51-Zeichen-Ablehnung, kontrollierter Speicherfehler ohne technische Details und ohne JSON-Änderung, anschließendes erfolgreiches Umbenennen mit stabiler Album-ID und unveränderten Fotometadaten. Danach bei vorhandenem Bilddienst Einzelansichten für fehlende, nicht dekodierbare und gültige Kopie samt Metadaten; JSON und Kontrollbild unverändert, keine zusätzlichen Speicheraufrufe. Der alte Konstruktor bleibt eine Metadatenansicht. Zusammen mit den fünf bestehenden Fällen sind es sieben erfolgreiche JavaFX-Ausführungen.
+
+Die 20 Galerie-Modellfälle und zehn Vorschau-Modellfälle prüfen im selben Verify erneut die vier Dienstzustände, den vollständigen Neuladezustand, schnelle Album-/Fotowechsel, alte Erfolgs-/Fehlerantworten und Schließen. Die Testkorrektur nach dem ersten Lauf betrifft ausschließlich das Warten auf geschlossene Dialoge und die begrenzte Bereinigung eigener temporärer Bilddateien nach asynchroner Dateifreigabe; keine Anwendungscodekorrektur für diese Testfehler. Die bekannte JavaFX-Klassenpfadwarnung erschien ohne Fehlschlag im erfolgreichen Lauf.
+
+Logs außerhalb des Repositorys: `.review-artifacts/20261112-pr26-integration/compile.log`, `verify-javafx-prepared.log` (Fehllauf), `verify-javafx-prepared-2.log` (erfolgreich); Surefire-Berichte im Worktree unter `target/surefire-reports/`. Die 172 Tests auf `4dcee2e` und die frühere temporäre Kombination mit 183 Tests unten bleiben gesonderte historische Nachweise.
+
+Dokumentationsabgleich: 84 Felder aus main und sieben zusätzliche Galerie-Felder jeweils genau einmal erhalten, ebenso alle neun ursprünglichen ausführlichen Einzelnachweise und sämtliche historischen Testabschnitte. 110 relative Markdown-Links einschließlich drei Abschnittsankern in 24 betroffenen Dateien ohne fehlendes Ziel; `git diff --check` ohne Befund. Main, Anwendungsschicht, Domäne, Infrastruktur, Build und Workflow sind gegenüber dem vorbereiteten #28-Kandidaten unverändert.
+
+**Offen:** Merge von #28, Übernahme des dann aktuellen main auf dem tatsächlichen Galerie-Branch, abschließender Verify und GitHub-CI des veröffentlichbaren Commits, Antwort auf Lennarts Review und erneute Anfrage. Main-Verdrahtung bleibt Lennarts Aufgabe. Keine neue manuelle gemeinsame AK-IMG-01-Neustartabnahme, NFA-05-Messung, Crash-/Recovery-Prüfung oder lokale macOS-/Linux-Prüfung durchgeführt.
+
+## 11.11.2026 – PR #26 mit main #24 und vorbereitetem Formular-Neuladen
+
+Ausgangszustand `561dd76` auf `feature/pl-05-galerie`, sauber; aktuelles main `2845304` ohne Commit eingearbeitet. Nur AI_USAGE hatte einen Konflikt. Toms D6-Protokoll und Galerie-Protokoll erhalten (Nr. 11/13; Nr. 12 im offenen PR #25 reserviert). AlbumNavigation/Main haben beim main-Merge keine Konflikte und bleiben im veröffentlichten Branch unverändert. Der vorbereitete Übergang `AlbumNavigationModell.nachAenderungLaden(AlbumId)` verwendet alle acht Zustandskomponenten; Foto-/Bildlisten und Einzelfotozustand werden geleert, Auswahl und veraltete Antworten über die vorhandenen Ladeabläufe behandelt.
+
+**Umgebung:** Oracle JDK **21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**, Windows 11/10.0 amd64. JAVA_HOME nur prozesslokal gesetzt.
+
+| Tatsächlich ausgeführt | Ergebnis |
+| --- | --- |
+| `.\mvnw.cmd verify` auf dem vorbereiteten PR-Stand | **BUILD SUCCESS**, 169 Testdefinitionen: 167 erfolgreich, 0 Fehler/Fehlschläge, zwei Desktop-Definitionen ohne Opt-in übersprungen; 22,390 s, 11.11.2026 15:53:43 Europe/Berlin |
+| `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` auf demselben Stand | **172 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**; 22,887 s, 15:56:21 |
+| Derselbe Opt-in-Verify im temporären Kombinations-Worktree mit #25 | **183 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**; 29,010 s, 15:56:27 |
+
+Fünf neue Fälle in GalerieNavigationModellTest (nun 20 Ausführungen): Anlegen mit neuer oder beibehaltener ID-Auswahl, Umbenennen mit vollständigem Galeriezustands-Reset und später alter Erfolgs-/Fehlerantwort, kein erneutes Laden nach Schließen. Nach erneutem Öffnen werden Fotoeinträge und FEHLT-Status frisch vom Bilddienst übernommen. Die bestehenden Bild-/Dekodierfehler- und Wechseltests sowie fünf echte JavaFX-Fenstertests liefen mit Opt-in ebenfalls.
+
+**Temporäre Kombination, ausdrücklich nicht in PR #26 übernommen:** PR #25 ist bei `0a6c76e` weiterhin offen. Auf Niklas' bestätigten Wunsch wurden im separaten Worktree `.review-worktrees/pr26-formulare-kombination-20261111` der vorbereitete main-/Galeriestand und die echten Formularbeiträge/Tests aus #25 zusammengeführt. Die Formular-Handler wurden im gemeinsamen Navigationskonstruktor mit beiden Diensten kombiniert und verwenden den hier korrigierten Neuladeübergang. Main wurde auch dort nicht geändert; der Test-Harness übergibt beide echten Dienste direkt.
+
+Zusätzlicher `target/review/FormGalleryProbe.java` außerhalb src: tatsächliche Fenster mit isolierter JSON-/Bildablage, Anlegen/ID-Auswahl, case-insensitive Kollision mit sichtbarem „1“-Hinweis, leere/51-Zeichen-/erneut belegte Namen, provozierter Speicherfehler ohne technische Details, Eingabeerhalt und Abbruch ohne JSON-Änderung. Nach Umbenennen: gleiche Album-/Foto-ID, Titel und Beschreibung, korrekter Galerie-Platzhalter für fehlende Kopie, zweites vorhandenes Bild, Einzelansicht/Foto-weiter/Rückkehr. Ein zweiter Java-Prozess öffnet denselben Bestand und bestätigt diese Anzeige erneut.
+
+Der erste Zusatz-Schreiblauf endete beim Warten auf den Kollisionsdialog mit Timeout. Zwei weitere isolierte Schreibläufe sowie ein zweiter JVM-Start bestanden vollständig; zwischen diesen Fensterläufen wurde kein Anwendungscode geändert, nur die Probe um Diagnoseausgaben ergänzt. Die Ursache des ersten Timeouts ist nicht abschließend geklärt. Die bekannte JavaFX-Klassenpfadwarnung erschien, ohne die erfolgreichen Läufe zu verhindern. Das ist eine automatisierte Fensterprüfung, keine menschliche Sicht-/Usability-Abnahme.
+
+Logs im Original-Checkout: `target/galerie-integration-standard.log`, `target/galerie-integration-javafx.log`. Temporäre Kombination: `combined-verify.log`, `target/review/combined-write-results.txt` (erster Timeout), `combined-write-results-2.txt`, `combined-write-results-3.txt`, `combined-restart-results-2.txt`, jeweils unter `target/review/` bis auf den Verify-Log.
+
+**Weiter offen:** Übernahme von #25 und tatsächliche gemeinsame Integration im Team, Lennarts Main-Verdrahtung, manuelle gemeinsame AK-IMG-01-Neustartabnahme, NFA-05-Messung sowie erneutes Review/CI des neuen PR-Heads. Keine neuen Crash-/Recovery- oder lokalen macOS-/Linux-Prüfungen. Nach den Tests wurden nur Protokolle ergänzt.
+
+## 11.11.2026 – Galerie vor Veröffentlichung erneut geprüft
+
+- Gestagter Galerie-Stand auf `feature/pl-05-galerie` geprüft; `FrameVaultApp(AlbumService, BildAnzeigeService, Executor)` und Weitergabe an Navigation vorhanden. Main verwendet weiter den kompatiblen Zweier-Konstruktor; keine Infrastrukturänderung.
+- `.\mvnw.cmd -version` und `.\mvnw.cmd verify '-Dframevault.javafxTests=true'`: Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11/10.0 amd64. **150 Tests erfolgreich, 0 Failures, 0 Errors, 0 Skipped**, 14,793 s, beendet am 11.11.2026 um 14:41:23 Uhr Europe/Berlin. Einschließlich fünf automatisierter JavaFX-Fenstertests mit isoliertem JSON-/Bildbestand; Log: `target/galerie-verify-20261111.log`.
+- Nur anschließende Protokollergänzungen geändert. Keine neue manuelle Sichtprüfung, Main-Anbindung, gemeinsame AK-IMG-01-Neustartabnahme oder NFA-05-Messung. GitHub-CI dieses veröffentlichten Commits ist separat zu prüfen.
+
+## 10.11.2026 – PL-05-Galerie und Einzelansicht (Teil von #18)
+
+Ausgangszustand: `feature/pl-05-galerie` bei `d137446`, Arbeitsverzeichnis sauber. Anbindung an die vorhandenen BildAnzeige-/BildStatus-Typen; keine Änderung an Main, Anwendungsdiensten oder Infrastruktur. Tests instanziieren den neuen Dreier-Konstruktor direkt mit echten Diensten und isoliertem Bestand. Der normale Main-Aufruf verwendet weiterhin den alten Konstruktor und zeigt bis zu Lennarts Anbindung die Metadatenansicht.
+
+**Umgebung:** Windows 11/10.0 amd64, Oracle JDK **21.0.12.1** (`21.0.12.1+1-LTS-4`), Maven **3.9.11**, JavaFX **21.0.6**, Compilerziel 21. `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1` nur für die Testsitzung; keine globale Java-Änderung.
+
+| Tatsächlich ausgeführter Aufruf | Ergebnis |
+| --- | --- |
+| `.\mvnw.cmd -version` | Maven-/JDK-Version bestätigt |
+| `.\mvnw.cmd '-Dtest=AlbumNavigationModellTest,GalerieNavigationModellTest,BildVorschauModellTest' test` | 46 Tests bestanden, 0 Fehler/Fehlschläge/übersprungen; davon 21 bestehende Navigationstests |
+| `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` | **150 Tests bestanden, 0 Failures, 0 Errors, 0 Skipped**, 19,595 s, beendet 11:32:56 Uhr Europe/Berlin; 39 Anwendungs- und 17 Testquelldateien kompiliert |
+| `.\mvnw.cmd verify` | **BUILD SUCCESS**, 147 Testdefinitionen: 145 erfolgreich, 0 Fehler/Fehlschläge, 2 übersprungen; 16,908 s, beendet 11:36:33 Uhr. JavaFX-Desktopklasse bewusst ohne Opt-in deaktiviert |
+| `.\mvnw.cmd '-Dtest=GalerieJavaFxTest' '-Dframevault.javafxTests=true' test` | Abschließend **5 Tests bestanden, 0 Fehler/Fehlschläge/übersprungen**, 14,876 s, beendet 11:36:52 Uhr; zusätzlich tatsächliche Bildmaße/Pixelzugriff und fehlende ImageViews im alten Konstruktor geprüft |
+
+Der Standardlauf überspringt zwei Desktop-Testdefinitionen (eine vierfach parametrierte Methode und einen weiteren Test). Mit Opt-in ergeben diese fünf Ausführungen. Die Desktoptests benötigen ein verfügbares JavaFX-Fenstersystem; die übrigen 145 Ausführungen benötigen kein gestartetes JavaFX. Die JavaFX-Klassenpfadwarnung „Unsupported JavaFX configuration: classes were loaded from 'unnamed module'“ erschien beim Desktopstart; beide Läufe waren erfolgreich. Logs: `target/galerie-modell-tests.log`, `galerie-verify-javafx.log`, `galerie-verify-standard.log`, `galerie-javafx-final.log`; Surefire unter `target/surefire-reports/`. JAR und JaCoCo-Bericht wurden von Verify erzeugt; keine Coverage-Abnahmeschwelle behauptet.
+
+| Neue Testklasse | Ausführungen | Geprüft |
+| --- | ---: | --- |
+| `GalerieNavigationModellTest` | 15 | Echte Dienste mit kontrollierten Speicher-/Ablage-Doubles und getrennten Worker-/UI-Queues: Galerie über Bilddienst statt AlbumService.fotosVon, ein Bestandsabruf für die Liste, Einzelabruf über Foto-ID, alle vier Bildstatus/Pfadkombinationen und unveränderte Metadaten. Lesearten einschließlich UNKLARER_ZUSTAND und nachträglich unbekannte Foto-ID behalten Titel/Beschreibung; Wiederholung möglich. Alte Erfolge/Fehler nach Album-/Fotowechsel, Rückkehr und Schließen werden verworfen. Speicherung, Kopieren und Verwerfen lassen die Tests ausdrücklich fehlschlagen. |
+| `BildVorschauModellTest` | 10 | Nur VORHANDEN startet Bildladen mit dem gelieferten Pfad; alle Platzhaltertexte und Wortgrenze. Kontrolliert verzögerte Erfolge/Fehler nach neuem Foto, fehlender Kopie oder Schließen bleiben wirkungslos; vorherige Ladung wird abgebrochen. Auch unmittelbarer Ladefehler und späterer Dekodierfehler nach Erfolg ergeben Platzhalter. |
+| `GalerieJavaFxTest` | 5, explizit aktiviert | Automatisch erzeugte Fenster über echten Dreier-Konstruktor mit JSON-/Bildablage im `@TempDir`: gültiges JPEG und PNG in Einzelansicht tatsächlich dekodiert (32×16 Pixel, Pixelzugriff); Galerie und Einzelansicht zeigen bei fehlender bzw. regulärer, aber nicht dekodierbarer Kopie den vereinbarten Hinweis. Titel/Beschreibung bleiben sichtbar, JSON und Kontrollbild bytegleich. Service-Lesen auf dem FX-Thread und Speicheraufrufe sind verboten. Alter Zweier-Konstruktor zeigt weiterhin vier Metadateneinträge ohne Bilddienst oder Foto-öffnen-Aktion. |
+
+**Offen:** Lennarts Main-Verdrahtung, menschliches Review, CI dieses Branches, lokale macOS-/Linux-Ausführung und gemeinsame sichtbare AK-IMG-01-Abnahme mit App-Neustart. Die automatisierten Fensterprüfungen sind keine manuelle Sichtabnahme und kein Neustartnachweis. Keine Crash-/Recovery-Prüfung und keine NFA-05-Messung. Die bisherigen Dienst-Integrationstests mit neuer Instanz bleiben Neuladentests.
+
+**Manuelle Prüffolge nach Main-Anbindung, hier nicht ausgeführt:** Mit Lennart einen isolierten Testbestand mit mindestens zwei Fotos und externen Originalen vorbereiten; [docs/BILDANZEIGE.md](docs/BILDANZEIGE.md) beschreibt die genaue Main-Anpassung und Schritte für vorhandenes Bild, fehlende Kopie nach Neustart, Dekodierfehler sowie schnellen Album-/Fotowechsel. Regulären Benutzerbestand dafür nicht verwenden.
 ## 10.11.2026 – PL-02 Albumformulare und Neustart (I-02, Tom, Bezug #15)
 
 - Branch `feature/pl02-albumformulare` (PR #25). Windows 11, Maven 3.9.11 über den Wrapper, Compilerziel 21. `.\mvnw.cmd verify`: **BUILD SUCCESS, 131 Tests, 0 Failures, 0 Errors, 0 Skipped** (beendet 10.11.2026, 17:31:20 Uhr Europe/Berlin); dabei erstmals lokal Jackson 2.21.8 geladen.
