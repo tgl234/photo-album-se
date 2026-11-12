@@ -28,6 +28,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
 | PL-05 – AlbumService-Anbindung | [pl-05-albumservice.md](pl-05-albumservice.md) | Kurzangaben vom 07.11.; Einzelnachweise vom 07./09.11.; Promptfassung 2 und gekürzte Fassung 3 |
 | PL-05 – Galerie und Einzelansicht | [pl-05-galerie.md](pl-05-galerie.md) | Galerie-Kurzangabe und vollständige Einzelnachweise vom 10./11.11.; Integrationsprüfung gesondert dokumentiert |
+| PL-01 – Main-Anbindung | [pl-01-main-anbindung.md](pl-01-main-anbindung.md) | Umsetzung, Main-Regression und Mac-Sicht-/Neustartprüfung vom 12.11.2026 |
 | PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |
 | Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |

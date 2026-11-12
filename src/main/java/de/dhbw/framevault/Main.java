@@ -1,9 +1,12 @@
 package de.dhbw.framevault;
 
 import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.BildAnzeigeService;
+import de.dhbw.framevault.infrastructure.DateiBildAblage;
 import de.dhbw.framevault.infrastructure.Datenordner;
 import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
 import de.dhbw.framevault.ui.FrameVaultApp;
+import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javafx.application.Application;
@@ -27,12 +30,16 @@ public final class Main {
     /** Einziger Verdrahtungsort für Infrastruktur, Anwendungsdienste und Oberfläche. */
     public static final class Start extends Application {
         private AlbumService alben;
+        private BildAnzeigeService bilder;
         private ExecutorService hintergrund;
         private FrameVaultApp fenster;
 
         @Override
         public void init() {
-            alben = new AlbumService(new JsonBestandSpeicher(Datenordner.standard()));
+            Path datenordner = Datenordner.standard();
+            JsonBestandSpeicher speicher = new JsonBestandSpeicher(datenordner);
+            alben = new AlbumService(speicher);
+            bilder = new BildAnzeigeService(speicher, new DateiBildAblage(datenordner));
             hintergrund = Executors.newSingleThreadExecutor(aufgabe -> {
                 Thread thread = new Thread(aufgabe, "framevault-laden");
                 thread.setDaemon(true);
@@ -42,7 +49,7 @@ public final class Main {
 
         @Override
         public void start(Stage stage) {
-            fenster = new FrameVaultApp(alben, hintergrund);
+            fenster = new FrameVaultApp(alben, bilder, hintergrund);
             fenster.anzeigen(stage);
         }
 

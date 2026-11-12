@@ -1,5 +1,28 @@
 # FrameVault – Testprotokoll
 
+## 12.11.2026 – PL-01 Main-Anbindung und AK-IMG-01 auf macOS
+
+Branch `feature/pl-01-main-bildanzeige`, Basis `331e83855fecc2531d71f14b2ced9eba4adfdd31` plus lokaler Main-Diff/neuer Test. Tatsächlich ist Import-PR #30 bereits in dieser Basis enthalten; daher **285** bestehende Testausführungen gegenüber dem früheren 251er-Galerienachweis. Der Importcode bleibt unverändert.
+
+**Umgebung:** macOS **26.6.2** (25G83), arm64, JetBrains JBR/JDK **21.0.8**, Maven **3.9.11**, JavaFX **21.0.6**. JAVA_HOME ausschließlich prozessbezogen `/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home`.
+
+| Ausgeführter Lauf | Ergebnis |
+| --- | --- |
+| `./mvnw -B verify -Dframevault.javafxTests=true -DreuseForks=false` in der Sandbox | **BUILD FAILURE**: JavaFX-Native-Cache `.lock` nicht zugänglich, zusätzlich native Abbrüche zweier Bildanalyse-/Import-Test-JVMs (Exit 134); kein erfolgreicher Nachweis. |
+| Derselbe vollständige Lauf mit Desktop-/Cachezugriff | **285 Tests erfolgreich**, 0 Fehler/Fehlschläge/übersprungen; 16,371 s, Ende 11:26:43 Europe/Berlin. |
+| Derselbe vollständige Lauf nach Ergänzung von `MainJavaFxTest` | **286 Tests erfolgreich**, 0 Fehler/Fehlschläge/übersprungen; 18,862 s, Ende **11:30:58 Europe/Berlin**. |
+
+Sieben vorhandene Formular-/Galeriefensterausführungen sowie eine neue Main-Regression bestanden. `MainJavaFxTest` führt `Main.Start.init/start/stop` mit echter isolierter JSON-/Bildablage aus, öffnet Album/Einzelbild, prüft Dekodierung (Maße/Pixelzugriff), Titel/Beschreibung, unveränderte Daten-/Bildbytes und Ende des Hintergrund-Threads. Dies ist ein automatisierter Lebenszyklustest in einer Test-JVM, kein eigener Prozessneustart. Die vorhandenen Modelltests prüfen alle vier Bildstatuswerte und verspätete Antworten. Getrennte Test-Forks wegen der bekannten nativen macOS-JavaFX-Grenze; keine Tests deaktiviert. Bekannte JavaFX-Klassenpfadwarnung ohne Fehlschlag. JAR/JaCoCo erzeugt; keine Coverage-Abnahme aus dem Lauf abgeleitet.
+
+**Echte Main-Prozesse / Nutzerbestätigung:** Drei Starts mit `./mvnw -B javafx:run`, obigem JDK und prozesslokalem `JAVA_TOOL_OPTIONS` für ausschließlich `target/main-anbindung/synthetisch/daten`. Zwei künstliche 600×320-PNGs, separate externe Originale, verwaltete Kopien sowie eigene Titel/Beschreibungen vorbereitet. Lennart bestätigt jeweils Galerie und Einzelansicht: (1) beide Bilder/Texte sichtbar, (2) nach Schließen/Entfernen nur der ersten Anwendungskopie und Neustart korrekter Fehlende-Kopie-Platzhalter samt Hinweis, Texte erhalten und zweites Bild sichtbar, (3) nach erneutem Neustart korrekter Ladefehler-Hinweis für eine reguläre, nicht dekodierbare Kopie bei erhaltenen Texten/Kontrollbild. Alle drei Prozesse nach Nutzer-Schließen **Exit 0 / BUILD SUCCESS**.
+
+Die CUA-Erfassung konnte das Java-Fenster nicht erfassen; **keine selbst beobachtete Agenten-Sichtprüfung**. Die sichtbaren Ergebnisse sind ausdrückliche Nutzerbestätigungen. Zusätzlich JSON, Kontrollkopie und beide Originale per SHA-256 und Änderungszeit unverändert; damit gespeicherte Foto-IDs, Albumzuordnung, Titel/Beschreibung erhalten. Keine persönlichen Fotos oder regulären Anwendungsdaten verwendet.
+
+[Detailliertes Protokoll mit Befehlen, Rohlogpfaden, Hashes und Grenzen](docs/pruefprotokolle/PL-01_main-anbindung_macOS_2026-11-12.md); [KI-Nachweis](docs/ai-usage/pl-01-main-anbindung.md). Lokale Rohlogs und Testhelfer unter `target/main-anbindung/`; abschließender Verify `verify-final.log`, Surefire unter `target/surefire-reports/`. Nach diesem Lauf ausschließlich Dokumentation ergänzt.
+
+**Offen:** fremdes Review/CI des zu veröffentlichenden Main-Pakets, frischer Windows-/Linux-Main-Nachweis, manuelle Stress-/Formular-Neustartprüfung dieses Pakets, NFA-05, Recovery und vollständige Importintegration. AK-IMG-01 ist auf diesem Mac mit Nutzerbestätigung einschließlich echtem Neustart geprüft; Issue #14 bleibt wegen der weiteren Integrations-/Plattform-/Qualitätsnachweise offen.
+
+
 ## 12.11.2026 – Tatsächliche main-Integration für PR #26
 
 #28 ist laut authentifizierter GitHub-Abfrage am 12.11.2026 um 10:34:25 Uhr Europe/Berlin gemergt (`6b61eb8d37e8fb8a2bfb9e2e8e4d9e48975ab324`). Nach `git fetch origin` diesen aktuellen main in den sauberen Branch `feature/pl-05-galerie` bei `4dcee2e` übernommen. Vier tatsächliche Konflikte in Navigation, Navigationsmodell, AI_USAGE und TESTING mit der vorbereiteten Referenz `94f956a` gelöst; deren gemeinsame JavaFX-Tests und Nachweise ebenfalls übernommen. Der gesamte zusammengeführte Baum war vor der anschließenden Dokumentationspflege identisch zu `94f956a`; die tatsächlichen Merge-Eltern sind jetzt Galerie `4dcee2e` und der gemergte main `6b61eb8`.
