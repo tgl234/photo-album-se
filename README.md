@@ -23,8 +23,8 @@ Albumübersicht → Album mit Fotoeinträgen oder Leerhinweis → zurück zur Ü
 Die Übersicht liest über den vorhandenen `AlbumService` aus dem JSON-Speicher von PL-03.
 Auswahl und Öffnen verwenden stabile Album-IDs; Ladevorgänge laufen im Hintergrund,
 Fehler werden gesondert mit Wiederholungsmöglichkeit angezeigt. Es gibt keine eingebauten
-Beispielalben mehr. Toms Albumformulare sind noch nicht vorhanden; Anlegen und Umbenennen
-sind deshalb bisher nur als Service-Operationen verfügbar. Startbefehle und Prüfschritte stehen in
+Beispielalben mehr. Über „Neues Album …“ und „Umbenennen …“ lassen sich Alben anlegen und
+umbenennen; die Namensregeln prüft ausschließlich der `AlbumService`. Startbefehle und Prüfschritte stehen in
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
 
@@ -58,7 +58,7 @@ Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine 
 | [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) | Datenformat, Schnittstellen, Lösch- und Recovery-Regeln (D1–D6) |
 | [TESTING.md](TESTING.md) | ausgeführte Tests und Prüfprotokolle |
 | [CHANGE_REQUEST.md](CHANGE_REQUEST.md) | CR-1 für v1.1.0 |
-| [AI_USAGE.md](AI_USAGE.md) | Einsatz von KI-Werkzeugen mit Bewertung |
+| [AI_USAGE.md](AI_USAGE.md) | Gemeinsame Regeln und [KI-Nachweise pro Arbeitspaket](docs/ai-usage/) |
 | [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Bauen, Testen, Starten |
 | [docs/archiv/](docs/archiv/) | frühere Requirements-Entwürfe (nicht mehr maßgeblich) |

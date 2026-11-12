@@ -127,7 +127,7 @@ Bei Verzug zuerst freiwillige Zusatzarbeit und Gestaltung kürzen; v1.0-/v1.1-Si
 - Pro Arbeitstag eine kurze schriftliche Meldung im vereinbarten Teamkanal: Ergebnis/Commit oder PR, nächster Schritt, Blockade. Der konkrete Kanal und die Uhrzeit werden vom Team festgelegt; dieser Plan versendet keine Nachrichten.
 - Kleine PRs mit Bezug zu Issue und FA/AK, eigener Prüfung und benanntem Reviewer. Kurze Branches aus aktuellem `main`; Änderungen am Datenvertrag oder Speicherformat vorher abstimmen. Keine Direktänderungen an `main`.
 - Integration regelmäßig während der Umsetzung, spätestens zum vereinbarten Treffen. Niemand wartet bis zum Paketende mit dem Melden geänderter Schnittstellen oder Blockaden.
-- README, ARCHITECTURE.md/ADRs, TESTING.md und AI_USAGE.md mit den Änderungen nachführen. Vor CR-Umsetzung CHANGE_REQUEST.md; später tatsächlichen Aufwand vergleichen. Vor Abgabe zusätzlich CHANGELOG.md, docs/REFACTORING.md, RISK_ANALYSIS.md, Diagramme, Abschlusspräsentation und geforderte Tags prüfen. Entscheidungen und Nachweise entstehen mit der Arbeit, nicht als erfundene Rückschau.
+- README, ARCHITECTURE.md/ADRs, TESTING.md und den KI-Nachweis unter [docs/ai-usage/](ai-usage/) im zugehörigen PR mit den Änderungen nachführen; AI_USAGE.md bleibt der gemeinsame Einstieg. Vor CR-Umsetzung CHANGE_REQUEST.md; später tatsächlichen Aufwand vergleichen. Vor Abgabe zusätzlich CHANGELOG.md, docs/REFACTORING.md, RISK_ANALYSIS.md, Diagramme, Abschlusspräsentation und geforderte Tags prüfen. Entscheidungen und Nachweise entstehen mit der Arbeit, nicht als erfundene Rückschau.
 
 ## 10. Konkreter nächster gemeinsamer Nachweis
 

@@ -27,9 +27,22 @@ Stand 07.11.2026: Die Oberfläche liest echte Alben und Foto-Metadaten über `Al
 
 `Main.Start` verdrahtet die Komponenten; `FrameVaultApp` und `AlbumNavigation` erhalten den Dienst und einen Hintergrund-Executor. `AlbumNavigationModell` verwaltet Ladezustand und ID-Auswahl. Details und offene Schnittstellen stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Dateiname, optionalen Titel und Beschreibung, noch keine Bildvorschau. Toms Albumformulare sowie Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Dateiname, optionalen Titel und Beschreibung, noch keine Bildvorschau. Albumformulare (Neues Album, Umbenennen) sind angebunden; Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+
+## PL-02: Albumformulare und Neustart prüfen (I-02)
+
+Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintragen.
+
+1. Starten, „Neues Album …“ wählen, „Urlaub“ eingeben, „Erstellen“. Erwartet: Dialog schließt, „Urlaub“ steht ausgewählt in der Übersicht.
+2. Erneut „Neues Album …“, „urlaub“ eingeben. Erwartet: Hinweis „Der Name „urlaub“ ist bereits vergeben. Das Album heißt deshalb „urlaub1“.“; beide Alben in der Übersicht.
+3. Erneut „Neues Album …“, „Urlaub“ eingeben. Erwartet: Dialog bleibt offen, Meldung „Dieser Name ist bereits vergeben, auch mit angehängter „1“ …“; Eingabe bleibt erhalten; nichts gespeichert.
+4. Leere Eingabe bzw. 51 Zeichen: Meldung im Dialog, nichts gespeichert. „Abbrechen“ ändert nichts.
+5. „Urlaub“ auswählen, „Umbenennen …“: Feld ist mit „Urlaub“ vorbelegt; „Sommer“ eingeben. Erwartet: Album heißt „Sommer“ und bleibt ausgewählt.
+6. FrameVault schließen und neu starten. Erwartet: „Sommer“ und „urlaub1“ sind wieder da (I-02, Voraussetzung für `v0.1.0`).
 
 ## PL-05: Navigation im Fenster prüfen
+
+Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Das ist keine produktive Main-Verdrahtung und keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
 
 Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tests. Ergebnisse und noch offene Prüfungen werden in [TESTING.md](../TESTING.md) festgehalten.
 
@@ -40,7 +53,7 @@ Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tes
 5. Während eines sichtbaren Ladevorgangs das Fenster verschieben/verkleinern; beim Laden der Fotoeinträge auch „Zurück zur Übersicht“ betätigen. Erwartet: Fenster und Zurück-Aktion bleiben bedienbar; eine spätere Fotoantwort öffnet das verlassene Album nicht wieder. Bei zu schnellem lokalen Laden ist dieser manuelle Teil nicht beobachtet; die verzögerte Abfrage wird gezielt im Modelltest geprüft. Dies ist keine NFA-05-Messung.
 6. App schließen und mit demselben Datenordner erneut starten. Erwartet: bereits gespeicherte Alben werden wieder angezeigt. Die Auswahl über einen App-Neustart hinweg ist nicht Bestandteil dieses Schritts.
 
-Ohne gespeicherten Bestand bleiben die Schritte mit Album-/Fotoeinträgen offen; die App besitzt derzeit keine Erstellen-Schaltfläche. Testdaten aus automatisierten Tests werden nicht in den Benutzerbestand übernommen.
+Leere Alben lassen sich über „Neues Album …“ anlegen. Für Foto-/Bildprüfungen ist weiterhin ein isolierter, mit dem Team vorbereiteter Bestand nötig, da der Fotoimport hier noch nicht angebunden ist. Testdaten aus automatisierten Tests werden nicht in den Benutzerbestand übernommen. Der normale Main-Aufruf nutzt bis zu Lennarts Bilddienst-Verdrahtung weiterhin die Metadatenansicht.
 
 ### Leeren Bestand und Ladefehler getrennt prüfen
 
@@ -66,15 +79,15 @@ Für einen erfolgreichen Wiederholungsversuch im **gleichen Testordner** die Dat
 
 `JAVA_TOOL_OPTIONS` erreicht auch die vom JavaFX-Maven-Plugin gestartete JVM; ein bloßes `-Dframevault.home=...` am Maven-Aufruf reicht dafür nicht zuverlässig aus. In der IDE kann dieselbe Eigenschaft direkt als VM-Option der Anwendung gesetzt werden. Die obigen manuellen Befehle sind als Anleitung dokumentiert, nicht als bereits ausgeführt.
 
-### Anlegen → Neustart → Wiederanzeigen: noch blockiert
+### Anlegen → Neustart → Wiederanzeigen
 
-PL-03 speichert bereits echt; `AlbumService.erstellen(String)` ist vorhanden. Im aktuellen Stand fehlt jedoch Toms Formular zum Anlegen eines Albums. Deshalb ist der vollständige manuelle I-02-Ablauf noch nicht über die Anwendung ausführbar. Nach Integration von Toms Formular lautet die Prüffolge:
+PL-03 speichert echt; Toms Formular aus #25 nutzt `AlbumService.erstellen(String)`. Die folgende Prüffolge ist über die Anwendung ausführbar. Toms manueller Windows-Nachweis steht in TESTING.md; eine neue gemeinsame Galerie-/AK-IMG-01-Abnahme wird daraus nicht abgeleitet.
 
 1. In der Anwendung „Album erstellen“ verwenden und einen freien Namen wie „PL-05 Neustartprüfung“ speichern. Erwartet: das neue leere Album erscheint in der Übersicht.
 2. Album öffnen und zur Übersicht zurückkehren. Erwartet: Leerhinweis im Album und anschließend erhaltene Auswahl.
 3. App vollständig schließen und mit demselben Datenordner erneut starten. Erwartet: das gespeicherte Album mit demselben Namen ist wieder sichtbar und lässt sich öffnen.
 
-Bis das Formular eingebunden ist, bleibt dieser Nachweis offen. Die automatisierten Tests verwenden die vorhandene Service-Operation und neue Speicher-/Navigationsinstanzen; sie ersetzen nicht den manuellen Neustart der fertigen Oberfläche.
+Die automatisierten Formular-/Galerietests verwenden die vorhandenen Dienste und isolierten Speicher. Sie ersetzen die gemeinsame manuelle AK-IMG-01-Abnahme mit Lennart nach der Main-Anbindung nicht.
 
 ## Paketstruktur
 

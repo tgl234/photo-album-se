@@ -77,7 +77,11 @@ final class AlbumNavigationModell {
         });
     }
 
-    /** Lädt nach Anlegen/Umbenennen neu; Foto-/Bildzustand gehört zur verlassenen Ansicht. */
+    /**
+     * Lädt die Übersicht nach einer Änderung (z. B. Album erstellt oder umbenannt) neu und wählt
+     * das angegebene Album aus, falls es vorhanden ist. Ohne ID bleibt die bisherige Auswahl.
+     * Foto-/Bildlisten und Einzelfotozustand gehören zur verlassenen Ansicht und werden geleert.
+     */
     void nachAenderungLaden(AlbumId auswahl) {
         if (geschlossen) {
             return;

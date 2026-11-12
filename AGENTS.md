@@ -6,7 +6,27 @@
 
 - Neue Branches fachlich benennen: `feature/<aufgabe>`, `fix/<problem>` oder `docs/<thema>`. Keine Werkzeugnamen wie `codex/` als Präfix verwenden.
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
-- KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
+- KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
+
+## Aktueller Arbeitsstand am 12.11.2026 – PR #26 nach #28-Merge integriert
+
+- #28 laut GitHub am 12.11. um 10:34 Uhr Europe/Berlin gemergt. Nach Fetch aktuellen main `6b61eb8` in `feature/pl-05-galerie` bei `4dcee2e` übernommen; vier Konflikte anhand der vorbereiteten Referenz `94f956a` gelöst. Formular- und Galerieabläufe, Dienstweitergabe, vollständiger achtteiliger Neuladezustand und Schutz vor alten Antworten erhalten. Galerie-Nachweise vollständig unter [pl-05-galerie.md](docs/ai-usage/pl-05-galerie.md); Einstieg und alle historischen Nachweise erhalten.
+- Tatsächlicher Integrationsstand erneut mit Oracle JDK 21.0.12.1, Maven 3.9.11, JavaFX-Opt-in und `clean verify` geprüft: **251 Tests erfolgreich, darunter sieben JavaFX-Ausführungen; keine Fehler/Fehlschläge/übersprungen**, beendet 11:08:25 Uhr Europe/Berlin. Anschließend nur Dokumentation gepflegt; Code/Tests/Build entsprechen der getesteten Referenz. Commit/Push in #26 sowie CI-Prüfung und erneute Anfrage an Lennart sind ausdrücklich beauftragt; Ergebnisse werden im PR am veröffentlichten Commit festgehalten. Main-Verdrahtung, gemeinsame manuelle AK-IMG-01-Neustartabnahme und NFA-05 bleiben offen. Merge nach main übernimmt Niklas nach Freigabe.
+
+## Aktueller Arbeitsstand am 12.11.2026 – KI-Nachweise nach main-Integration
+
+- PR #25 (Albumformulare), #29 (Zwischenrelease v0.1.0) und #19 (BildAnalyse) sind laut GitHub gemergt. Doku-Branch #28 übernimmt main `1ee5452`; der tatsächliche Konflikt in AI_USAGE wird durch Erhalt des Einstiegs und vollständige Zuordnung aller zwölf Kurzangaben gelöst.
+- Toms Formularnachweis liegt unter [PL-02 Albumformulare](docs/ai-usage/pl-02-albumformulare.md); der bereits vorhandene Koordinator-Nachweis bleibt genau einmal erhalten. Josephs weiterer Fotoimport-Nachweis ist in der Übersicht als angekündigt ohne Link auf eine fehlende Datei markiert. #26/#27 bleiben offen; keine Nachweise aus diesen offenen Branches integriert. Nur Dokumentation gegenüber main geändert; lokale Maven-/UI-/Recovery-Tests für diese Doku-Änderung nicht erneut ausgeführt.
+
+## Vorbereitung am 12.11.2026 – Galerie mit Formularen, #28 noch offen
+
+- Im separaten Worktree Galerie `4dcee2e` mit #28-Kandidat `025282a` einschließlich main `1ee5452` kombiniert. Vier tatsächliche Konflikte in Navigation, Navigationsmodell, AI_USAGE und TESTING inhaltlich gelöst; Formularabläufe und Galerie/Bilddienst, achtteiliger Neuladezustand und alle historischen Nachweise erhalten. Zusätzliche Galerie-KI-Nachweise in [pl-05-galerie.md](docs/ai-usage/pl-05-galerie.md) übernommen, zentralen Einstieg aus #28 bewahrt.
+- JDK-21-Verify mit JavaFX-Opt-in erfolgreich: 251 Tests, darunter sieben JavaFX-Ausführungen. Ein erster Lauf scheiterte an neuen Testwartebedingungen und Temp-Dateibereinigung; Testkorrekturen und beide Ergebnisse in TESTING dokumentiert. Main bleibt unverändert. Noch kein veröffentlichter Integrationsstand: erst nach #28-Merge aktuellen main auf dem Galerie-Branch integrieren und den endgültigen Stand erneut prüfen/pushen; Lennarts Main-Anbindung, gemeinsame manuelle AK-IMG-01-Abnahme und NFA-05 bleiben offen.
+
+## Aktueller Arbeitsstand am 11.11.2026 – Ablage der KI-Nachweise
+
+- Gemergtes `AI_USAGE.md` von main `2845304` in Dateien pro Arbeitspaket unter [docs/ai-usage/](docs/ai-usage/) überführt; alle elf Kurzangaben und sieben ausführlichen Einzelnachweise bleiben erhalten. Frühere Quellen-/Requirements-Unterstützung ohne eindeutige Zuordnung ist ausdrücklich historisch markiert.
+- Zusätzliche Nachweise der noch offenen PRs #26/#27 sind nicht integriert; ihre späteren Zielpfade stehen in der Übersicht. Kein Anwendungscode geändert und für diese Umstellung keine Maven-/UI-/Recovery-Tests erneut ausgeführt. Eigener Nachweis: [KI-Nachweise-Umstellung](docs/ai-usage/ki-nachweise-umstellung.md); Freigabe und Merge folgen dem Teamprozess.
 
 ## Aktueller Arbeitsstand am 11.11.2026 – PR #26 mit aktuellem main
 
@@ -28,7 +48,7 @@
 
 ## Aktueller Arbeitsstand am 10.11.2026 – Konfliktlösung PR #13
 
-- PR-Stand `2b54eeb` mit `main` bei `2f8fde9` in einem separaten Worktree zusammengeführt. In AGENTS bleiben Toms Hinweis zu historischen Protokollen sowie die Branch-/Reviewregeln und Lennarts Bildanzeige-Stand erhalten. In AI_USAGE bleiben beide Nachweise erhalten: Lennart Nr. 7, Tom Nr. 8; der zugehörige Verweis in der PR-Beschreibung muss auf Nr. 8 zeigen.
+- PR-Stand `2b54eeb` mit `main` bei `2f8fde9` in einem separaten Worktree zusammengeführt. In AGENTS bleiben Toms Hinweis zu historischen Protokollen sowie die Branch-/Reviewregeln und Lennarts Bildanzeige-Stand erhalten. In AI_USAGE blieben beide Nachweise erhalten (damals Lennart Nr. 7 und Tom Nr. 8). Seit der Umstellung liegen sie unter [Bildanzeige-Service](docs/ai-usage/pl-01-bildanzeige-service.md) beziehungsweise [Architektur-Dokumentation](docs/ai-usage/architektur-dokumentation.md); zugehörige Verweise verwenden die Datei statt der damaligen Nummer.
 - Toms README-Mergeregeln und D6-Sperrabsatz sowie die Bildanzeige-Dokumentation, Typen und Tests aus main bleiben erhalten. Anwendungscode und Buildkonfiguration sind identisch zu `main` bei `2f8fde9`; keine fachliche Änderung oder UI-Anbindung ergänzt.
 - `.\mvnw.cmd verify` auf dem zusammengeführten Stand: 120 Tests bestanden unter Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64 (10.11., 10:03 Uhr Europe/Berlin). Keine neuen Tests und keine manuelle UI-/Recovery-Abnahme. Konfliktlösung lokal zur Prüfung vorbereitet; Veröffentlichung und erneute GitHub-CI stehen noch aus. Details in TESTING/AI_USAGE.
 
@@ -183,5 +203,5 @@ Zwischenstände per `block-1` bis `block-6`, vorgeschlagen jeweils am Vorabend d
 - Auch bei Verzicht auf KI verlangt Block 2 eine Datenschutzanforderung; Block 3 verlangt die geplante Position eines `DescriptionSuggester`-Ports und Adapters sowie die dokumentierte Entscheidung Should/Won't.
 - Für Agenten Aufgabe, erlaubte Tools, Datenzugriff, Bestätigung und Protokoll festlegen. Tool-Verträge enthalten Ein-/Ausgabeschema, Rechte, Fehler und Timeout.
 - Bildinhalte, Dateinamen, Metadaten und fremde Beschreibungen sind untrusted Daten. Schutz technisch durchsetzen: minimale Rechte, Tool-Allow-List, Eingabe-/Ausgabeprüfung, Freigabe irreversibler Aktionen und Audit. Ein Prompt allein erzwingt keine Geschäftsregel.
-- `AI_USAGE.md` (§ 13): mindestens drei substanzielle Fälle, empfohlen fünf (je Block 2–6); Aufgabe/Ziel, Werkzeug/Modell soweit bekannt, versionierter Prompt/Skill, Ergebnis, kritische Bewertung, begründete Entscheidung. Mindestens ein dokumentierter, begründet verworfener Vorschlag. Verantwortung bleibt beim Team.
-- Bereits erfolgte KI-Unterstützung: vollständiges Lesen der vier PDFs; Erstellung dieses Projektgedächtnisses; Entwurf/Abgleich von Stakeholdern und Systemgrenze; Use-Case-Analyse, korrigiertes Diagramm, UC-05 und drei abgeleitete FA. Die Akteurdefinition wurde zusätzlich anhand einer offiziellen OMG-UML-Quelle geprüft (Link in REQUIREMENTS.md). Ein späteres `AI_USAGE.md` muss diese Nutzung wahrheitsgemäß dokumentieren; ein menschliches Review liegt noch nicht vor.
+- KI-Nachweise (§ 13) unter [docs/ai-usage/](docs/ai-usage/), Einstieg [AI_USAGE.md](AI_USAGE.md): mindestens drei substanzielle Fälle, empfohlen fünf (je Block 2–6); Aufgabe/Ziel, Werkzeug/Modell soweit bekannt, versionierter Prompt/Skill, Ergebnis, kritische Bewertung, begründete Entscheidung. Mindestens ein dokumentierter, begründet verworfener Vorschlag. Verantwortung bleibt beim Team.
+- Bereits erfolgte KI-Unterstützung: vollständiges Lesen der vier PDFs; Erstellung dieses Projektgedächtnisses; Entwurf/Abgleich von Stakeholdern und Systemgrenze; Use-Case-Analyse, korrigiertes Diagramm, UC-05 und drei abgeleitete FA. Die Akteurdefinition wurde zusätzlich anhand einer offiziellen OMG-UML-Quelle geprüft (Link in REQUIREMENTS.md). Diese historische Aussage ist unter [Nutzung ohne eindeutiges Arbeitspaket](docs/ai-usage/historische-nutzung-ohne-arbeitspaket.md) erhalten; fehlende Zuordnungen und das dort noch ausstehende menschliche Review werden nicht als erledigt ausgegeben.
