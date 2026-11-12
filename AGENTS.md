@@ -8,6 +8,11 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in `AI_USAGE.md` dokumentieren; die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 12.11.2026 – Reviewkorrektur PR #27
+
+- Toms Reviewpunkte zum historischen D6-Protokoll mit main `1ee5452` abgeglichen und den Stand direkt unter den damaligen Teamfragen in TESTING ergänzt: Dokumentation #12, Java-Vertrag/Fake #24 und Formulare #25 vorhanden; AlbumService/Formulare noch ohne D6-Sperranbindung. Produktiver Dateikoordinator und anschließende durchgängige Anbindung bleiben offen.
+- Aktuellen main ohne Konflikt eingearbeitet, nur eigene Dokumentation gegenüber main geändert; historische Prüfungen nicht wiederholt. KI-Eintrag bleibt bis zum Merge von #28 am bisherigen Ort und wird danach einschließlich dieses Nachtrags nach `docs/ai-usage/pl-05-d6-bestandspruefung.md` übertragen. Keine neue zentrale Tabellenzeile und keine parallele Ablagestruktur eingeführt.
+
 ## Aktueller Arbeitsstand am 10.11.2026 – D6-Prüfprotokoll
 
 - Auf Niklas' Auftrag werden die bisher uncommitteten Ergänzungen in AGENTS, AI_USAGE und TESTING auf `docs/d6-pruefprotokoll` lokal versioniert. Sie dokumentieren die historische Prüfung vom 09.11.; damalige Ergebnisse und offene Prüfungen bleiben als solche erhalten.
