@@ -30,10 +30,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Integrationstest mit echter Analyse, Ablage und JSON-Speicherung (FA-10, GR-11, GR-12; AK-10.3, AK-10.4).
+ * Integrationstest mit echter Analyse und JSON-Speicherung (FA-10, GR-11, GR-12; AK-10.4).
  *
- * <p>Fachliche Frage: Sind importierte Fotos nach erneutem Laden mit inhaltsgleicher Kopie
- * vorhanden, während Originale unverändert bleiben und ungültige Dateien nichts hinterlassen?
+ * <p>Fachliche Frage: Sind echte Bilddateien nach erneutem Laden in Auswahlreihenfolge als
+ * Fotos vorhanden, während ungültige Dateien und Duplikate abgelehnt werden und Originale
+ * unverändert bleiben?
+ *
+ * <p>Der Bestand wird über den {@link InMemoryAenderungskoordinator} gespeichert; Bildkopien
+ * legt er nicht an. Die Prüfung der Kopien (AK-10.3) kommt hinzu, sobald der
+ * dateibasierte Änderungskoordinator (Robin) vorliegt.
  */
 class ImportIntegrationTest {
 
@@ -60,7 +65,8 @@ class ImportIntegrationTest {
         byte[] pngVorher = Files.readAllBytes(png);
         FileTime pngZeit = Files.getLastModifiedTime(png);
 
-        List<ImportErgebnis> ergebnisse = neuerService().importiere(album.id(), List.of(png, text, jpeg, png));
+        List<ImportErgebnis> ergebnisse = neuerService().importiere(album.id(), List.of(png, text, jpeg, png))
+                .ergebnisse();
 
         assertInstanceOf(ImportErgebnis.Erfolg.class, ergebnisse.get(0));
         assertEquals(Set.of(ImportGrund.KEIN_BILD), ablehnung(ergebnisse.get(1)).gruende());
@@ -73,21 +79,16 @@ class ImportIntegrationTest {
         assertEquals(List.of("strand.png", "berg.jpg"), fotos.stream().map(Photo::originalDateiname).toList());
         assertEquals(List.of(Bildformat.PNG, Bildformat.JPEG), fotos.stream().map(Photo::format).toList());
 
-        DateiBildAblage ablage = new DateiBildAblage(daten);
-        Path kopie = ablage.aufloesen(fotos.get(0).bildDatei());
-        assertArrayEquals(pngVorher, Files.readAllBytes(kopie));
-        assertEquals(fotos.get(0).sha256(), Hashing.sha256(kopie));
-        assertEquals(fotos.get(1).sha256(), Hashing.sha256(ablage.aufloesen(fotos.get(1).bildDatei())));
+        assertEquals(Hashing.sha256(png), fotos.get(0).sha256());
+        assertEquals(Hashing.sha256(jpeg), fotos.get(1).sha256());
 
         assertArrayEquals(pngVorher, Files.readAllBytes(png));
         assertEquals(pngZeit, Files.getLastModifiedTime(png));
-        try (var bilder = Files.list(daten.resolve("images"))) {
-            assertEquals(2, bilder.count(), "Abgelehnte Dateien dürfen keine Kopie hinterlassen.");
-        }
     }
 
     private ImportService neuerService() {
-        return new ImportService(new JsonBestandSpeicher(daten), new DateiBildAblage(daten), new DateiBildAnalyse());
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(daten);
+        return new ImportService(speicher, new InMemoryAenderungskoordinator(speicher), new DateiBildAnalyse());
     }
 
     private Path bild(String name, String format, Color farbe) throws IOException {

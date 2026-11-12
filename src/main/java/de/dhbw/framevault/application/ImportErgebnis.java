@@ -14,7 +14,8 @@ import java.util.Set;
  * Reihenfolge der Auswahl. Die Oberfläche fasst daraus Erfolge und Ablehnungen zusammen.
  */
 public sealed interface ImportErgebnis
-        permits ImportErgebnis.Erfolg, ImportErgebnis.Abgelehnt, ImportErgebnis.NichtBearbeitet {
+        permits ImportErgebnis.Erfolg, ImportErgebnis.Abgelehnt, ImportErgebnis.NichtBearbeitet,
+        ImportErgebnis.Ungeklaert {
 
     /** Nur der Dateiname des Originals, nie ein Pfad. */
     String dateiname();
@@ -57,6 +58,17 @@ public sealed interface ImportErgebnis
     record NichtBearbeitet(String dateiname) implements ImportErgebnis {
 
         public NichtBearbeitet {
+            Objects.requireNonNull(dateiname, "Der Dateiname darf nicht fehlen.");
+        }
+    }
+
+    /**
+     * Unklar, ob die Datei übernommen wurde (Koordinator: Wiederherstellung erforderlich). Sie
+     * ist weder als Erfolg noch als Ablehnung zu zeigen; der Mehrfachimport endet hier.
+     */
+    record Ungeklaert(String dateiname) implements ImportErgebnis {
+
+        public Ungeklaert {
             Objects.requireNonNull(dateiname, "Der Dateiname darf nicht fehlen.");
         }
     }

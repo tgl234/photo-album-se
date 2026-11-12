@@ -10,10 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.dhbw.framevault.TestDaten;
+import de.dhbw.framevault.application.ImportBericht.Abbruch;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.Bestand;
-import de.dhbw.framevault.domain.BildPfad;
 import de.dhbw.framevault.domain.Bildformat;
 import de.dhbw.framevault.domain.Bildgrenzen;
 import de.dhbw.framevault.domain.FotoBeschreibung;
@@ -21,7 +21,8 @@ import de.dhbw.framevault.domain.FotoTitel;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
 import de.dhbw.framevault.domain.RegelVerletzung;
-import de.dhbw.framevault.domain.Sha256;
+import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator;
+import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator.Ausgang;
 import de.dhbw.framevault.infrastructure.InMemoryBestandSpeicher;
 
 import java.nio.file.Path;
@@ -30,7 +31,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,8 +42,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * UC-05/UC-08/UC-09 gegen AK-02.x, AK-09.x, AK-10.x, AK-11.x und AK-IMP-01, ohne Dateisystem
- * (NFA-03). Analyse, Ablage und Speicher sind Fakes; die echten Adapter testen
- * {@code DateiBildAnalyseTest}, {@code DateiBildAblageTest} und {@code JsonBestandSpeicherTest}.
+ * (NFA-03). Analyse und Speicher sind Fakes; die Übernahme läuft über Toms
+ * {@link InMemoryAenderungskoordinator}, der alle vier Ergebniszustände simulieren kann. Die
+ * echten Adapter testen {@code DateiBildAnalyseTest} und {@code JsonBestandSpeicherTest}.
  */
 class ImportServiceTest {
 
@@ -51,7 +52,7 @@ class ImportServiceTest {
 
     private Album album;
     private FehlerSpeicher speicher;
-    private FakeAblage ablage;
+    private InMemoryAenderungskoordinator koordinator;
     private FakeAnalyse analyse;
     private ImportService service;
 
@@ -63,9 +64,9 @@ class ImportServiceTest {
 
     private void starteMit(Bestand bestand) {
         speicher = new FehlerSpeicher(bestand);
-        ablage = new FakeAblage();
+        koordinator = new InMemoryAenderungskoordinator(speicher);
         analyse = new FakeAnalyse();
-        service = new ImportService(speicher, ablage, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));
+        service = new ImportService(speicher, koordinator, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));
     }
 
     @Nested
@@ -75,7 +76,7 @@ class ImportServiceTest {
         void ak11_3_einzelnesBildWirdOhneTexteUebernommen() {
             Path datei = analyse.gueltig("strand.png", Bildformat.PNG, 7);
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(datei));
+            List<ImportErgebnis> ergebnisse = importiere(album.id(), List.of(datei));
 
             ImportErgebnis.Erfolg erfolg = erfolg(ergebnisse.get(0));
             Photo foto = speicher.laden().foto(erfolg.fotoId()).orElseThrow();
@@ -88,7 +89,10 @@ class ImportServiceTest {
             assertEquals(Optional.empty(), foto.beschreibung());
             assertEquals(1, foto.importPosition());
             assertEquals(JETZT, foto.importiertAm());
-            assertEquals(Set.of(foto.bildDatei()), ablage.kopien);
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertEquals(List.of(new NeueKopie(datei, foto.id(), Bildformat.PNG, hash(7))), plan.neueKopien());
+            assertEquals(List.of(), plan.zuEntfernen());
+            assertEquals(foto.bildDatei(), plan.neueKopien().get(0).ziel());
             assertEquals(1, speicher.anzahlSpeicherungen());
         }
 
@@ -103,8 +107,10 @@ class ImportServiceTest {
                     analyse.abgelehnt("defekt.jpg", ImportGrund.KEIN_BILD),
                     analyse.gueltig("c.png", Bildformat.PNG, 3));
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), auswahl);
+            ImportBericht bericht = service.importiere(album.id(), auswahl);
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
 
+            assertEquals(Optional.empty(), bericht.abbruch(), "Planer-Ablehnungen brechen nicht ab.");
             assertEquals(List.of("a.jpg", "doppelt.jpg", "b.jpg", "defekt.jpg", "c.png"),
                     ergebnisse.stream().map(ImportErgebnis::dateiname).toList());
             erfolg(ergebnisse.get(0));
@@ -113,12 +119,12 @@ class ImportServiceTest {
             assertEquals(Set.of(ImportGrund.KEIN_BILD), abgelehnt(ergebnisse.get(3)).gruende());
             erfolg(ergebnisse.get(4));
             assertEquals(4, speicher.laden().anzahlFotos(album.id()));
-            assertEquals(3, ablage.kopien.size());
+            assertEquals(3, koordinator.ausgefuehrtePlaene().size(), "Abgelehnte Dateien erzeugen keinen Plan.");
         }
 
         @Test
         void fotosErhaltenImportpositionenInAuswahlreihenfolge() {
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(
+            List<ImportErgebnis> ergebnisse = importiere(album.id(), List.of(
                     analyse.gueltig("erst.jpg", Bildformat.JPEG, 1),
                     analyse.gueltig("dann.jpg", Bildformat.JPEG, 2)));
 
@@ -133,7 +139,7 @@ class ImportServiceTest {
         void gleicheDateiZweimalAusgewaehltIstBeimZweitenMalDuplikat() {
             Path datei = analyse.gueltig("strand.jpg", Bildformat.JPEG, 5);
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(datei, datei));
+            List<ImportErgebnis> ergebnisse = importiere(album.id(), List.of(datei, datei));
 
             erfolg(ergebnisse.get(0));
             assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM), abgelehnt(ergebnisse.get(1)).gruende());
@@ -145,7 +151,7 @@ class ImportServiceTest {
             starteMit(Bestand.leer().mitAlbum(album).mitFoto(foto(album.id(), 1, hash(1))));
             Path datei = analyse.gueltig("IMG_1.jpg", Bildformat.JPEG, 2);
 
-            erfolg(service.importiere(album.id(), List.of(datei)).get(0));
+            erfolg(importiere(album.id(), List.of(datei)).get(0));
             assertEquals(2, speicher.laden().anzahlFotos(album.id()));
         }
 
@@ -157,7 +163,7 @@ class ImportServiceTest {
                 auswahl.add(analyse.gueltig("neu" + i + ".jpg", Bildformat.JPEG, 100_000 + i));
             }
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), auswahl);
+            List<ImportErgebnis> ergebnisse = importiere(album.id(), auswahl);
 
             for (int i = 0; i < 3; i++) {
                 erfolg(ergebnisse.get(i));
@@ -173,12 +179,12 @@ class ImportServiceTest {
             starteMit(voll);
             Path datei = analyse.gueltig("doppelt.jpg", Bildformat.JPEG, 1);
 
-            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(service.importiere(album.id(), List.of(datei)).get(0));
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(), List.of(datei)).get(0));
 
             assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM, ImportGrund.ALBUM_VOLL), ergebnis.gruende());
             assertSame(voll, speicher.laden());
             assertEquals(0, speicher.anzahlSpeicherungen());
-            assertTrue(ablage.kopien.isEmpty());
+            assertTrue(koordinator.ausgefuehrtePlaene().isEmpty());
         }
 
         @Test
@@ -186,7 +192,7 @@ class ImportServiceTest {
             starteMit(albumMitFotos(Bildgrenzen.MAX_FOTOS_JE_ALBUM));
             Path datei = analyse.abgelehnt("scan.gif", ImportGrund.FORMAT_UNZULAESSIG);
 
-            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(service.importiere(album.id(), List.of(datei)).get(0));
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(), List.of(datei)).get(0));
 
             assertEquals(Set.of(ImportGrund.FORMAT_UNZULAESSIG, ImportGrund.ALBUM_VOLL), ergebnis.gruende());
         }
@@ -195,91 +201,168 @@ class ImportServiceTest {
         void ak10_1_abgelehnteAnalyseLegtKeineKopieAnUndSpeichertNicht() {
             Path datei = analyse.abgelehnt("zu_gross.jpg", ImportGrund.ZU_GROSS);
 
-            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(service.importiere(album.id(), List.of(datei)).get(0));
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(), List.of(datei)).get(0));
 
             assertEquals(Set.of(ImportGrund.ZU_GROSS), ergebnis.gruende());
-            assertEquals(0, ablage.anzahlUebernahmen);
+            assertTrue(koordinator.ausgefuehrtePlaene().isEmpty());
             assertEquals(0, speicher.anzahlSpeicherungen());
         }
 
         @Test
-        void ak10_5_speicherfehlerVerwirftKopieUndFruehereErfolgeBleiben() {
+        void ak10_5_nichtUebernommenMeldetSpeicherfehlerUndFruehereErfolgeBleiben() {
             Path gut = analyse.gueltig("gut.jpg", Bildformat.JPEG, 1);
             Path scheitert = analyse.gueltig("scheitert.jpg", Bildformat.JPEG, 2);
             Path danach = analyse.gueltig("danach.jpg", Bildformat.JPEG, 3);
-            speicher.scheitereBeiSpeicherung(2, SpeicherFehler.Art.SCHREIBFEHLER);
+            koordinator.simuliere(Ausgang.ABGESCHLOSSEN).simuliere(Ausgang.SPEICHERN_FEHLGESCHLAGEN);
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(gut, scheitert, danach));
+            List<ImportErgebnis> ergebnisse = importiere(album.id(), List.of(gut, scheitert, danach));
 
             erfolg(ergebnisse.get(0));
             assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(1)).gruende());
             erfolg(ergebnisse.get(2));
             assertEquals(List.of("gut.jpg", "danach.jpg"),
                     speicher.laden().fotosVon(album.id()).stream().map(Photo::originalDateiname).toList());
-            assertEquals(1, ablage.verworfen.size());
-            assertEquals(2, ablage.kopien.size(), "Die verworfene Kopie darf nicht übrig bleiben.");
         }
 
         @Test
         void fehlgeschlageneKopieSpeichertNichtsUndMachtWeiter() {
             Path scheitert = analyse.gueltig("gesperrt.jpg", Bildformat.JPEG, 1);
             Path danach = analyse.gueltig("danach.jpg", Bildformat.JPEG, 2);
-            ablage.scheitereBeiUebernahme(1);
+            koordinator.simuliere(Ausgang.KOPIE_FEHLGESCHLAGEN);
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(scheitert, danach));
+            List<ImportErgebnis> ergebnisse = importiere(album.id(), List.of(scheitert, danach));
 
             assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(0)).gruende());
             erfolg(ergebnisse.get(1));
             assertEquals(1, speicher.anzahlSpeicherungen());
         }
 
-        // Lennart, 09.11.: Weiter nur nach abgeschlossener oder nachweislich zurückgesetzter Übernahme
+        // Datenvertrag D6: bei sperrtWeitereAenderungen() endet der Batch, bisherige Ergebnisse bleiben
         @Test
-        void scheitertAuchDasVerwerfenWirdGestoppt() {
+        void wiederherstellungErforderlichStopptUndBehaeltBisherigeErgebnisse() {
             Path erste = analyse.gueltig("erste.jpg", Bildformat.JPEG, 1);
-            Path scheitert = analyse.gueltig("scheitert.jpg", Bildformat.JPEG, 2);
-            Path rest = analyse.gueltig("rest.jpg", Bildformat.JPEG, 3);
-            speicher.scheitereBeiSpeicherung(2, SpeicherFehler.Art.SCHREIBFEHLER);
-            ablage.verwerfenScheitert = true;
+            Path unklar = analyse.gueltig("unklar.jpg", Bildformat.JPEG, 2);
+            Path rest1 = analyse.gueltig("rest1.jpg", Bildformat.JPEG, 3);
+            Path rest2 = analyse.abgelehnt("rest2.gif", ImportGrund.FORMAT_UNZULAESSIG);
+            koordinator.simuliere(Ausgang.ABGESCHLOSSEN).simuliere(Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(erste, scheitert, rest));
+            ImportBericht bericht = service.importiere(album.id(), List.of(erste, unklar, rest1, rest2));
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
 
+            assertEquals(Optional.of(Abbruch.WIEDERHERSTELLUNG_ERFORDERLICH), bericht.abbruch());
+            assertEquals(4, ergebnisse.size(), "Bisherige Ergebnisse dürfen nicht verloren gehen.");
             erfolg(ergebnisse.get(0));
-            assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(1)).gruende());
-            assertEquals("rest.jpg", nichtBearbeitet(ergebnisse.get(2)).dateiname());
-            assertFalse(analyse.analysiert.contains(rest), "Nach dem Stopp wird nichts mehr analysiert.");
+            assertInstanceOf(ImportErgebnis.Ungeklaert.class, ergebnisse.get(1));
+            assertEquals("unklar.jpg", ergebnisse.get(1).dateiname());
+            assertEquals("rest1.jpg", nichtBearbeitet(ergebnisse.get(2)).dateiname());
+            assertEquals("rest2.gif", nichtBearbeitet(ergebnisse.get(3)).dateiname());
+            assertEquals(List.of(erste, unklar), analyse.analysiert, "Nach dem Stopp wird nichts mehr analysiert.");
             assertEquals(List.of("erste.jpg"),
                     speicher.laden().fotosVon(album.id()).stream().map(Photo::originalDateiname).toList());
         }
 
         @Test
-        void unklarerZustandStopptUndLaesstKopieLiegen() {
+        void bereinigungAusstehendIstErfolgUndStoppt() {
             Path erste = analyse.gueltig("erste.jpg", Bildformat.JPEG, 1);
-            Path unklar = analyse.gueltig("unklar.jpg", Bildformat.JPEG, 2);
-            Path rest1 = analyse.gueltig("rest1.jpg", Bildformat.JPEG, 3);
-            Path rest2 = analyse.abgelehnt("rest2.gif", ImportGrund.FORMAT_UNZULAESSIG);
-            speicher.scheitereBeiSpeicherung(2, SpeicherFehler.Art.UNKLARER_ZUSTAND);
+            Path rest = analyse.gueltig("rest.jpg", Bildformat.JPEG, 2);
+            koordinator.simuliere(Ausgang.BEREINIGUNG_AUSSTEHEND);
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(erste, unklar, rest1, rest2));
+            ImportBericht bericht = service.importiere(album.id(), List.of(erste, rest));
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
 
-            assertEquals(4, ergebnisse.size(), "Bisherige Ergebnisse dürfen nicht verloren gehen.");
-            erfolg(ergebnisse.get(0));
-            assertEquals(Set.of(ImportGrund.SPEICHERFEHLER), abgelehnt(ergebnisse.get(1)).gruende());
-            assertEquals("rest1.jpg", nichtBearbeitet(ergebnisse.get(2)).dateiname());
-            assertEquals("rest2.gif", nichtBearbeitet(ergebnisse.get(3)).dateiname());
-            assertTrue(ablage.verworfen.isEmpty(), "Bei unklarem Zustand darf keine Kopie entfernt werden.");
-            assertEquals(List.of(erste, unklar), analyse.analysiert);
-            assertEquals(1, speicher.laden().anzahlFotos(album.id()));
+            assertEquals(Optional.of(Abbruch.BEREINIGUNG_AUSSTEHEND), bericht.abbruch());
+            ImportErgebnis.Erfolg erfolg = erfolg(ergebnisse.get(0));
+            assertTrue(speicher.laden().foto(erfolg.fotoId()).isPresent(), "Die Änderung ist übernommen.");
+            assertEquals("rest.jpg", nichtBearbeitet(ergebnisse.get(1)).dateiname());
+            assertEquals(List.of(erste), analyse.analysiert);
         }
 
         @Test
-        void fehlgeschlageneKopieStopptNicht() {
-            ablage.scheitereBeiUebernahme(1);
+        void gesperrterKoordinatorMeldetAlleDateienAlsNichtBearbeitet() {
+            koordinator.simuliere(Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
+            importiere(album.id(), List.of(analyse.gueltig("vorher.jpg", Bildformat.JPEG, 1)));
+            Path a = analyse.gueltig("a.jpg", Bildformat.JPEG, 2);
+            Path b = analyse.gueltig("b.jpg", Bildformat.JPEG, 3);
+            analyse.analysiert.clear();
 
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(), List.of(
-                    analyse.gueltig("a.jpg", Bildformat.JPEG, 1), analyse.gueltig("b.jpg", Bildformat.JPEG, 2)));
+            ImportBericht bericht = service.importiere(album.id(), List.of(a, b));
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
 
-            assertTrue(ergebnisse.stream().noneMatch(ImportErgebnis.NichtBearbeitet.class::isInstance));
+            assertEquals(Optional.of(Abbruch.GESPERRT), bericht.abbruch());
+            assertEquals("a.jpg", nichtBearbeitet(ergebnisse.get(0)).dateiname());
+            assertEquals("b.jpg", nichtBearbeitet(ergebnisse.get(1)).dateiname());
+            assertEquals(List.of(a), analyse.analysiert);
+            assertEquals(0, speicher.laden().anzahlFotos(album.id()));
+
+            koordinator.entsperren();
+            erfolg(importiere(album.id(), List.of(a)).get(0));
+        }
+
+        @Test
+        void waehrendDesImportsEntferntesAlbumStopptOhneAenderung() {
+            Aenderungskoordinator ohneAlbum = new Aenderungskoordinator() {
+                @Override
+                public <T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T> planer) {
+                    planer.planen(Bestand.leer());
+                    throw new AssertionError("Der Planer hätte ablehnen müssen.");
+                }
+
+                @Override
+                public StartZustand beimStartPruefen() {
+                    return StartZustand.BEREIT;
+                }
+            };
+            service = new ImportService(speicher, ohneAlbum, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));
+            Path a = analyse.gueltig("a.jpg", Bildformat.JPEG, 1);
+            Path b = analyse.gueltig("b.jpg", Bildformat.JPEG, 2);
+
+            ImportBericht bericht = service.importiere(album.id(), List.of(a, b));
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
+
+            assertEquals(Optional.of(Abbruch.ALBUM_NICHT_GEFUNDEN), bericht.abbruch());
+            assertEquals("a.jpg", nichtBearbeitet(ergebnisse.get(0)).dateiname());
+            assertEquals("b.jpg", nichtBearbeitet(ergebnisse.get(1)).dateiname());
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+
+        // Tom/Lennart, 10.11.: Ladefehler auch nach erfolgreichen Dateien; kein unklarer Commit
+        @Test
+        void ladefehlerImKoordinatorBeendetBatchUndBehaeltBisherigeErgebnisse() {
+            Path gut = analyse.gueltig("gut.jpg", Bildformat.JPEG, 1);
+            Path abgelehnt = analyse.abgelehnt("defekt.jpg", ImportGrund.KEIN_BILD);
+            Path ladefehler = analyse.gueltig("ladefehler.jpg", Bildformat.JPEG, 2);
+            Path rest = analyse.gueltig("rest.jpg", Bildformat.JPEG, 3);
+            Aenderungskoordinator echt = koordinator;
+            int[] aufrufe = {0};
+            Aenderungskoordinator zweiterScheitert = new Aenderungskoordinator() {
+                @Override
+                public <T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T> planer) {
+                    if (++aufrufe[0] == 2) {
+                        throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Test: Laden scheitert");
+                    }
+                    return echt.ausfuehren(planer);
+                }
+
+                @Override
+                public StartZustand beimStartPruefen() {
+                    return StartZustand.BEREIT;
+                }
+            };
+            service = new ImportService(speicher, zweiterScheitert, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));
+
+            ImportBericht bericht = service.importiere(album.id(), List.of(gut, abgelehnt, ladefehler, rest));
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
+
+            assertEquals(Optional.of(Abbruch.BESTAND_NICHT_LESBAR), bericht.abbruch());
+            assertEquals(List.of("gut.jpg", "defekt.jpg", "ladefehler.jpg", "rest.jpg"),
+                    ergebnisse.stream().map(ImportErgebnis::dateiname).toList());
+            erfolg(ergebnisse.get(0));
+            assertEquals(Set.of(ImportGrund.KEIN_BILD), abgelehnt(ergebnisse.get(1)).gruende());
+            nichtBearbeitet(ergebnisse.get(2));
+            nichtBearbeitet(ergebnisse.get(3));
+            assertFalse(analyse.analysiert.contains(rest), "Nach dem Abbruch wird nichts mehr analysiert.");
+            assertEquals(List.of("gut.jpg"),
+                    speicher.laden().fotosVon(album.id()).stream().map(Photo::originalDateiname).toList());
         }
 
         @Test
@@ -305,7 +388,7 @@ class ImportServiceTest {
 
         @Test
         void leereAuswahlAendertNichts() {
-            assertEquals(List.of(), service.importiere(album.id(), List.of()));
+            assertEquals(List.of(), importiere(album.id(), List.of()));
             assertEquals(0, speicher.anzahlSpeicherungen());
         }
 
@@ -314,7 +397,7 @@ class ImportServiceTest {
             Bestand mitLuecke = new Bestand(List.of(album), List.of(foto(album.id(), 4, hash(1))), 9);
             starteMit(mitLuecke);
 
-            ImportErgebnis.Erfolg erfolg = erfolg(service.importiere(album.id(),
+            ImportErgebnis.Erfolg erfolg = erfolg(importiere(album.id(),
                     List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 2))).get(0));
 
             assertEquals(9, speicher.laden().foto(erfolg.fotoId()).orElseThrow().importPosition());
@@ -322,7 +405,7 @@ class ImportServiceTest {
 
         @Test
         void ergebnisseSindNichtVeraenderbar() {
-            List<ImportErgebnis> ergebnisse = service.importiere(album.id(),
+            List<ImportErgebnis> ergebnisse = importiere(album.id(),
                     List.of(analyse.abgelehnt("x.txt", ImportGrund.KEIN_BILD)));
             assertThrows(UnsupportedOperationException.class, () -> ergebnisse.add(null));
             assertThrows(UnsupportedOperationException.class,
@@ -346,16 +429,18 @@ class ImportServiceTest {
         void ak11_2_titelMitFuenfzigZeichenWirdGespeichert() {
             String titel = "t".repeat(FotoTitel.MAX_LAENGE);
 
-            Photo ergebnis = service.aendereTitel(foto.id(), titel);
+            Photo ergebnis = abgeschlossen(service.aendereTitel(foto.id(), titel));
 
             assertEquals(Optional.of(new FotoTitel(titel)), ergebnis.titel());
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertTrue(plan.neueKopien().isEmpty() && plan.zuEntfernen().isEmpty(), "Nur der Bestand ändert sich.");
             assertEquals(ergebnis, gespeichert());
             assertEquals(foto.beschreibung(), gespeichert().beschreibung());
         }
 
         @Test
         void titelWirdBereinigtGespeichert() {
-            assertEquals("Strand", service.aendereTitel(foto.id(), "  Strand ").titel().orElseThrow().wert());
+            assertEquals("Strand", abgeschlossen(service.aendereTitel(foto.id(), "  Strand ")).titel().orElseThrow().wert());
         }
 
         @Test
@@ -372,7 +457,7 @@ class ImportServiceTest {
 
         @Test
         void ak11_4_leererTitelEntferntIhn() {
-            assertEquals(Optional.empty(), service.aendereTitel(foto.id(), " \t ").titel());
+            assertEquals(Optional.empty(), abgeschlossen(service.aendereTitel(foto.id(), " \t ")).titel());
             assertEquals(Optional.empty(), gespeichert().titel());
         }
 
@@ -405,8 +490,9 @@ class ImportServiceTest {
 
         @Test
         void unveraenderterTextSpeichertNicht() {
-            assertEquals(foto, service.aendereTitel(foto.id(), " Alt "));
+            assertEquals(foto, abgeschlossen(service.aendereTitel(foto.id(), " Alt ")));
             assertEquals(0, speicher.anzahlSpeicherungen());
+            assertTrue(koordinator.ausgefuehrtePlaene().isEmpty());
         }
 
         @Test
@@ -418,9 +504,24 @@ class ImportServiceTest {
 
         @Test
         void speicherfehlerBehaeltAltenText() {
-            speicher.scheitereBeiSpeicherung(1, SpeicherFehler.Art.SCHREIBFEHLER);
+            koordinator.simuliere(Ausgang.SPEICHERN_FEHLGESCHLAGEN);
 
-            assertThrows(SpeicherFehler.class, () -> service.aendereTitel(foto.id(), "Neu"));
+            AenderungsErgebnis<Photo> ergebnis = service.aendereTitel(foto.id(), "Neu");
+
+            assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN),
+                    ergebnis);
+            assertEquals(foto, gespeichert());
+        }
+
+        // D6: Textänderungen umgehen die Sperre nicht
+        @Test
+        void gesperrterKoordinatorLaesstTextUnveraendert() {
+            koordinator.simuliere(Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
+            service.aendereBeschreibung(foto.id(), "Erster Versuch");
+
+            AenderungsErgebnis<Photo> ergebnis = service.aendereTitel(foto.id(), "Neu");
+
+            assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.GESPERRT), ergebnis);
             assertEquals(foto, gespeichert());
         }
 
@@ -437,6 +538,17 @@ class ImportServiceTest {
             fotos.add(foto(album.id(), i, hash(i)));
         }
         return new Bestand(List.of(album), fotos, anzahl + 1L);
+    }
+
+    private List<ImportErgebnis> importiere(AlbumId albumId, List<Path> dateien) {
+        return service.importiere(albumId, dateien).ergebnisse();
+    }
+
+    private static Photo abgeschlossen(AenderungsErgebnis<Photo> ergebnis) {
+        if (ergebnis instanceof AenderungsErgebnis.Abgeschlossen<Photo> a) {
+            return a.wert();
+        }
+        throw new AssertionError("Erwartet abgeschlossen, war " + ergebnis);
     }
 
     private static ImportErgebnis.Erfolg erfolg(ImportErgebnis ergebnis) {
@@ -474,50 +586,6 @@ class ImportServiceTest {
         public Ergebnis analysiere(Path original) {
             analysiert.add(original);
             return ergebnisse.get(original);
-        }
-    }
-
-    /** Merkt sich Kopien im Arbeitsspeicher und kann gezielt scheitern. */
-    private static final class FakeAblage implements BildAblage {
-
-        final Set<BildPfad> kopien = new HashSet<>();
-        final List<BildPfad> verworfen = new ArrayList<>();
-        int anzahlUebernahmen;
-        int scheitereBeiUebernahme;
-        boolean verwerfenScheitert;
-
-        void scheitereBeiUebernahme(int nummer) {
-            scheitereBeiUebernahme = nummer;
-        }
-
-        @Override
-        public BildPfad uebernehmen(Path original, PhotoId id, Bildformat format, Sha256 erwarteterInhalt) {
-            anzahlUebernahmen++;
-            if (anzahlUebernahmen == scheitereBeiUebernahme) {
-                throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Test: Kopie scheitert");
-            }
-            BildPfad pfad = BildPfad.fuer(id, format);
-            kopien.add(pfad);
-            return pfad;
-        }
-
-        @Override
-        public void verwerfen(BildPfad pfad) {
-            verworfen.add(pfad);
-            if (verwerfenScheitert) {
-                throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Test: Verwerfen scheitert");
-            }
-            kopien.remove(pfad);
-        }
-
-        @Override
-        public boolean existiert(BildPfad pfad) {
-            return kopien.contains(pfad);
-        }
-
-        @Override
-        public Path aufloesen(BildPfad pfad) {
-            return Path.of(pfad.wert());
         }
     }
 

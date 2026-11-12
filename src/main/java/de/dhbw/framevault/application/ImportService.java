@@ -1,5 +1,6 @@
 package de.dhbw.framevault.application;
 
+import de.dhbw.framevault.application.ImportBericht.Abbruch;
 import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.Bestand;
 import de.dhbw.framevault.domain.BildPfad;
@@ -27,23 +28,30 @@ import java.util.function.UnaryOperator;
  *
  * <p>Jede Datei eines Mehrfachimports ist ein eigener Importversuch in Auswahlreihenfolge:
  * <ol>
- *   <li>{@link BildAnalyse} prüft Lesbarkeit, Format und Größe (GR-05, GR-06).</li>
- *   <li>{@link Bestand#pruefeHinzufuegen} prüft Kapazität und Duplikat gegen den Bestand
- *       einschließlich der in diesem Durchlauf schon übernommenen Dateien (Datenvertrag H).</li>
- *   <li>{@link BildAblage#uebernehmen} legt die Kopie an; das Original bleibt unverändert (GR-11).</li>
- *   <li>Die Übernahme legt die Kopie an und speichert den Bestand. Sie ist ganz oder gar nicht:
- *       Scheitert sie, bleibt kein Teilzustand; frühere Erfolge bleiben bestehen (AK-10.5).</li>
+ *   <li>{@link BildAnalyse} prüft Lesbarkeit, Format und Größe (GR-05, GR-06). Das liest nur
+ *       das Original und läuft deshalb vor dem Koordinator.</li>
+ *   <li>Je Datei genau ein {@link Aenderungskoordinator#ausfuehren}. Der Planer prüft unter der
+ *       Sperre mit {@link Bestand#pruefeHinzufuegen} Kapazität und Duplikat gegen den aktuellen
+ *       Bestand (Datenvertrag H) und plant eine {@link NeueKopie}; das Original bleibt
+ *       unverändert (GR-11).</li>
+ *   <li>Der Koordinator übernimmt Kopie und Bestand ganz oder gar nicht (D6, AK-10.5);
+ *       frühere Erfolge bleiben bestehen.</li>
  * </ol>
  *
- * <p>Mit der nächsten Datei geht es nur weiter, wenn die Übernahme abgeschlossen oder
- * nachweislich vollständig zurückgesetzt ist. Ist der Zustand danach unklar, wird der
- * Mehrfachimport gestoppt; alle übrigen Dateien erhalten {@link ImportErgebnis.NichtBearbeitet}.
- *
- * <p><b>Übergangslösung:</b> {@link #uebernehme} arbeitet direkt mit {@link BildAblage} und
- * {@link BestandSpeicher}. Sie wird durch den gemeinsamen Änderungskoordinator mit Journal,
- * Sperre und Recovery ersetzt (D6, Abstimmung Tom/Robin/Lennart vom 09.11.2026). Erst damit
- * sind Prozessabbrüche und konkurrierende Schreibzugriffe abgesichert. Die übrige Logik
- * dieses Dienstes bleibt davon unberührt.
+ * <p>Zuordnung der Koordinator-Ergebnisse (Abstimmung Joseph/Lennart/Tom vom 10.11.2026):
+ * <ul>
+ *   <li>{@code Abgeschlossen} → {@link ImportErgebnis.Erfolg}, nächste Datei</li>
+ *   <li>{@code NichtUebernommen} (Kopie oder Speichern) → {@code Abgelehnt(SPEICHERFEHLER)}, nächste Datei</li>
+ *   <li>Ablehnung des Planers (Duplikat, Album voll) → {@code Abgelehnt} mit allen Gründen, nächste Datei</li>
+ *   <li>{@code BereinigungAusstehend} → {@code Erfolg}, Abbruch {@code BEREINIGUNG_AUSSTEHEND}</li>
+ *   <li>{@code WiederherstellungErforderlich} → {@link ImportErgebnis.Ungeklaert}, Abbruch
+ *       {@code WIEDERHERSTELLUNG_ERFORDERLICH}</li>
+ *   <li>{@code NichtUebernommen(GESPERRT)} → {@code NichtBearbeitet}, Abbruch {@code GESPERRT}</li>
+ *   <li>{@link SpeicherFehler} beim Laden im Koordinator → {@code NichtBearbeitet}, Abbruch
+ *       {@code BESTAND_NICHT_LESBAR}; das ist kein unklarer Commit, es wurde nichts verändert.</li>
+ * </ul>
+ * Nach einem Abbruch erhalten alle übrigen Dateien {@link ImportErgebnis.NichtBearbeitet};
+ * bisherige Ergebnisse bleiben im {@link ImportBericht}.
  *
  * <p>Ein Fortschritts-Rückruf ist nicht vorgesehen; die Oberfläche ruft den Import im
  * Hintergrund auf (Datenvertrag, Antwort Niklas).
@@ -51,19 +59,24 @@ import java.util.function.UnaryOperator;
 public class ImportService {
 
     private final BestandSpeicher speicher;
-    private final BildAblage ablage;
+    private final Aenderungskoordinator koordinator;
     private final BildAnalyse analyse;
     private final Clock uhr;
 
-    public ImportService(BestandSpeicher speicher, BildAblage ablage, BildAnalyse analyse, Clock uhr) {
+    /**
+     * @param speicher    nur zum Lesen; geschrieben wird ausschließlich über den Koordinator
+     * @param koordinator einziger Schreibweg für den Bestand (D6)
+     */
+    public ImportService(BestandSpeicher speicher, Aenderungskoordinator koordinator, BildAnalyse analyse,
+                         Clock uhr) {
         this.speicher = Objects.requireNonNull(speicher);
-        this.ablage = Objects.requireNonNull(ablage);
+        this.koordinator = Objects.requireNonNull(koordinator);
         this.analyse = Objects.requireNonNull(analyse);
         this.uhr = Objects.requireNonNull(uhr);
     }
 
-    public ImportService(BestandSpeicher speicher, BildAblage ablage, BildAnalyse analyse) {
-        this(speicher, ablage, analyse, Clock.systemUTC());
+    public ImportService(BestandSpeicher speicher, Aenderungskoordinator koordinator, BildAnalyse analyse) {
+        this(speicher, koordinator, analyse, Clock.systemUTC());
     }
 
     // ---------------------------------------------------------------- Import
@@ -71,99 +84,119 @@ public class ImportService {
     /**
      * Importiert die Dateien einzeln in das Album (UC-05, GR-12).
      *
-     * @return je Datei genau ein Ergebnis, in der Reihenfolge von {@code dateien}
+     * @return je Datei genau ein Ergebnis in der Reihenfolge von {@code dateien}, dazu der Abbruchgrund
      * @throws RegelVerletzung mit {@code ALBUM_NICHT_GEFUNDEN}, wenn das Album fehlt; dann wird nichts geprüft
-     * @throws SpeicherFehler  wenn der Bestand schon vor der ersten Datei nicht geladen werden kann
+     * @throws SpeicherFehler  wenn der Bestand schon vor der ersten Datei nicht geladen werden kann;
+     *                         danach gibt es keine Ausnahme mehr, sondern einen Abbruchgrund
      */
-    public List<ImportErgebnis> importiere(AlbumId albumId, List<Path> dateien) {
+    public ImportBericht importiere(AlbumId albumId, List<Path> dateien) {
         Objects.requireNonNull(albumId, "Das Album darf nicht fehlen.");
         List<Path> auswahl = List.copyOf(dateien);
-        Bestand bestand = speicher.laden();
-        if (bestand.album(albumId).isEmpty()) {
+        Bestand bekannt = speicher.laden();
+        if (bekannt.album(albumId).isEmpty()) {
             throw albumNichtGefunden();
         }
         List<ImportErgebnis> ergebnisse = new ArrayList<>(auswahl.size());
-        boolean gestoppt = false;
+        Optional<Abbruch> abbruch = Optional.empty();
         for (Path datei : auswahl) {
-            if (gestoppt) {
+            if (abbruch.isPresent()) {
                 ergebnisse.add(new ImportErgebnis.NichtBearbeitet(dateiname(datei)));
                 continue;
             }
-            Schritt schritt = importiereEine(bestand, albumId, datei);
+            Schritt schritt = importiereEine(bekannt, albumId, datei);
             ergebnisse.add(schritt.ergebnis());
-            bestand = schritt.bestand();
-            gestoppt = schritt.stoppen();
+            bekannt = schritt.bekannt();
+            abbruch = schritt.abbruch();
         }
-        return List.copyOf(ergebnisse);
+        return new ImportBericht(ergebnisse, abbruch);
     }
 
-    private Schritt importiereEine(Bestand bestand, AlbumId albumId, Path datei) {
+    /**
+     * @param bekannt zuletzt bekannter Bestand; nur für den Zusatzgrund {@code ALBUM_VOLL} bei
+     *                abgelehnter Analyse. Geprüft wird immer gegen den Bestand des Koordinators.
+     */
+    private Schritt importiereEine(Bestand bekannt, AlbumId albumId, Path datei) {
         BildAnalyse.Geprueft bild;
         switch (analyse.analysiere(datei)) {
             case BildAnalyse.Abgelehnt a -> {
                 // Ein volles Album ist unabhängig vom Inhalt ein weiterer zutreffender Grund (AK-02.4).
                 Set<ImportGrund> gruende = EnumSet.of(a.grund());
-                if (bestand.anzahlFotos(albumId) >= Bildgrenzen.MAX_FOTOS_JE_ALBUM) {
+                if (bekannt.anzahlFotos(albumId) >= Bildgrenzen.MAX_FOTOS_JE_ALBUM) {
                     gruende.add(ImportGrund.ALBUM_VOLL);
                 }
-                return Schritt.unveraendert(bestand, abgelehnt(a.dateiname(), gruende));
+                return Schritt.weiter(abgelehnt(a.dateiname(), gruende), bekannt);
             }
             case BildAnalyse.Geprueft g -> bild = g;
         }
+        String name = bild.dateiname();
 
-        Set<HinzufuegenFehler> regelFehler = bestand.pruefeHinzufuegen(albumId, bild.sha256());
-        if (!regelFehler.isEmpty()) {
-            return Schritt.unveraendert(bestand, abgelehnt(bild.dateiname(), alsImportGruende(regelFehler)));
+        AenderungsErgebnis<Uebernahme> ergebnis;
+        try {
+            ergebnis = koordinator.ausfuehren(aktuell -> planeFoto(aktuell, albumId, datei, bild));
+        } catch (Ablehnung a) {
+            return Schritt.weiter(abgelehnt(name, a.gruende), a.aktuell);
+        } catch (RegelVerletzung e) {
+            if (e.art() != RegelVerletzung.Art.ALBUM_NICHT_GEFUNDEN) {
+                throw e;
+            }
+            // Das Album wurde während des Imports entfernt; nichts wurde verändert.
+            return Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, Abbruch.ALBUM_NICHT_GEFUNDEN);
+        } catch (SpeicherFehler e) {
+            // Laden vor dem Planen gescheitert; nichts verändert. Stoppen statt denselben Fehler je Datei.
+            return Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, Abbruch.BESTAND_NICHT_LESBAR);
         }
 
-        PhotoId id = PhotoId.neu();
-        Photo foto = new Photo(id, albumId, BildPfad.fuer(id, bild.format()), bild.format(), bild.sha256(),
-                bild.groesseBytes(), bild.dateiname(), Optional.empty(), Optional.empty(),
-                bestand.naechsteImportPosition(), uhr.instant());
-        Bestand neu = bestand.mitFoto(foto);
-        return switch (uebernehme(datei, foto, neu)) {
-            case UEBERNOMMEN -> new Schritt(new ImportErgebnis.Erfolg(bild.dateiname(), id), neu, false);
-            case ZURUECKGESETZT -> new Schritt(speicherfehler(bild.dateiname()), bestand, false);
-            case UNKLAR -> new Schritt(speicherfehler(bild.dateiname()), bestand, true);
+        return switch (ergebnis) {
+            case AenderungsErgebnis.Abgeschlossen<Uebernahme> a ->
+                    Schritt.weiter(new ImportErgebnis.Erfolg(name, a.wert().id()), a.wert().neu());
+            case AenderungsErgebnis.BereinigungAusstehend<Uebernahme> b ->
+                    Schritt.abbruch(new ImportErgebnis.Erfolg(name, b.wert().id()), b.wert().neu(),
+                            Abbruch.BEREINIGUNG_AUSSTEHEND);
+            case AenderungsErgebnis.NichtUebernommen<Uebernahme> n -> n.grund() == AenderungsErgebnis.Grund.GESPERRT
+                    ? Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, Abbruch.GESPERRT)
+                    : Schritt.weiter(abgelehnt(name, EnumSet.of(ImportGrund.SPEICHERFEHLER)), bekannt);
+            case AenderungsErgebnis.WiederherstellungErforderlich<Uebernahme> w ->
+                    Schritt.abbruch(new ImportErgebnis.Ungeklaert(name), bekannt, Abbruch.WIEDERHERSTELLUNG_ERFORDERLICH);
         };
     }
 
-    /** Ausgang einer Übernahme; entscheidet, ob der Mehrfachimport weiterlaufen darf. */
-    private enum Ausgang {
-        /** Kopie und Bestand sind gespeichert. */
-        UEBERNOMMEN,
-        /** Nichts wurde übernommen und nachweislich nichts zurückgelassen. */
-        ZURUECKGESETZT,
-        /** Unklar, ob übernommen, oder eine Kopie konnte nicht entfernt werden. */
-        UNKLAR
+    /** Läuft im Koordinator unter der Sperre; rechnet nur, fasst keine Dateien an. */
+    private Plan<Uebernahme> planeFoto(Bestand aktuell, AlbumId albumId, Path datei, BildAnalyse.Geprueft bild) {
+        if (aktuell.album(albumId).isEmpty()) {
+            throw albumNichtGefunden();
+        }
+        Set<HinzufuegenFehler> regelFehler = aktuell.pruefeHinzufuegen(albumId, bild.sha256());
+        if (!regelFehler.isEmpty()) {
+            throw new Ablehnung(alsImportGruende(regelFehler), aktuell);
+        }
+        PhotoId id = PhotoId.neu();
+        Photo foto = new Photo(id, albumId, BildPfad.fuer(id, bild.format()), bild.format(), bild.sha256(),
+                bild.groesseBytes(), bild.dateiname(), Optional.empty(), Optional.empty(),
+                aktuell.naechsteImportPosition(), uhr.instant());
+        Bestand neu = aktuell.mitFoto(foto);
+        return Plan.mitNeuerKopie(neu, new NeueKopie(datei, id, bild.format(), bild.sha256()),
+                new Uebernahme(id, neu));
+    }
+
+    /** Wert eines übernommenen Imports: neue Foto-ID und der Bestand danach. */
+    private record Uebernahme(PhotoId id, Bestand neu) {
     }
 
     /**
-     * Übernimmt genau ein Foto: Kopie anlegen, dann den neuen Bestand speichern.
-     * <b>Übergangslösung</b> bis zum Änderungskoordinator (siehe Klassenbeschreibung).
+     * Fachliche Ablehnung durch den Planer mit allen zutreffenden Gründen (AK-02.4). Verlässt
+     * diese Klasse nie; der Koordinator gibt sie unverändert weiter und ändert nichts.
      */
-    private Ausgang uebernehme(Path original, Photo foto, Bestand neu) {
-        try {
-            ablage.uebernehmen(original, foto.id(), foto.format(), foto.sha256());
-        } catch (SpeicherFehler e) {
-            // Die Ablage räumt eine gescheiterte Kopie selbst auf.
-            return Ausgang.ZURUECKGESETZT;
-        }
-        try {
-            speicher.speichern(neu);
-            return Ausgang.UEBERNOMMEN;
-        } catch (SpeicherFehler e) {
-            if (e.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
-                // Der gespeicherte Bestand könnte die Kopie schon verwenden: nicht anfassen.
-                return Ausgang.UNKLAR;
-            }
-        }
-        try {
-            ablage.verwerfen(foto.bildDatei());
-            return Ausgang.ZURUECKGESETZT;
-        } catch (SpeicherFehler e) {
-            // Eine nicht übernommene Kopie bleibt liegen; das ist kein sauberer Ausgangszustand.
-            return Ausgang.UNKLAR;
+    private static final class Ablehnung extends RegelVerletzung {
+
+        private static final long serialVersionUID = 1L;
+
+        private final transient Set<ImportGrund> gruende;
+        private final transient Bestand aktuell;
+
+        Ablehnung(Set<ImportGrund> gruende, Bestand aktuell) {
+            super(Art.HINZUFUEGEN_ABGELEHNT, "Das Foto kann nicht hinzugefügt werden.");
+            this.gruende = gruende;
+            this.aktuell = aktuell;
         }
     }
 
@@ -182,20 +215,20 @@ public class ImportService {
         return new ImportErgebnis.Abgelehnt(dateiname, gruende);
     }
 
-    private static ImportErgebnis speicherfehler(String dateiname) {
-        return abgelehnt(dateiname, EnumSet.of(ImportGrund.SPEICHERFEHLER));
-    }
-
     private static String dateiname(Path pfad) {
         Path name = pfad.getFileName();
         return name == null ? "" : name.toString();
     }
 
-    /** Zwischenstand nach einer Datei: ihr Ergebnis, der aktuelle Bestand und ob gestoppt wird. */
-    private record Schritt(ImportErgebnis ergebnis, Bestand bestand, boolean stoppen) {
+    /** Zwischenstand nach einer Datei: ihr Ergebnis, der zuletzt bekannte Bestand und ein etwaiger Abbruch. */
+    private record Schritt(ImportErgebnis ergebnis, Bestand bekannt, Optional<Abbruch> abbruch) {
 
-        static Schritt unveraendert(Bestand bestand, ImportErgebnis ergebnis) {
-            return new Schritt(ergebnis, bestand, false);
+        static Schritt weiter(ImportErgebnis ergebnis, Bestand bekannt) {
+            return new Schritt(ergebnis, bekannt, Optional.empty());
+        }
+
+        static Schritt abbruch(ImportErgebnis ergebnis, Bestand bekannt, Abbruch grund) {
+            return new Schritt(ergebnis, bekannt, Optional.of(grund));
         }
     }
 
@@ -204,11 +237,11 @@ public class ImportService {
     /**
      * Setzt den Fototitel (GR-10). Leere Eingabe oder nur Leerraum entfernt den Titel.
      *
-     * @return das gespeicherte Foto
+     * @return Ergebnis des Koordinators; bei Übernahme mit dem gespeicherten Foto
      * @throws RegelVerletzung mit {@code TITEL_ZU_LANG} oder {@code FOTO_NICHT_GEFUNDEN}; nichts wird gespeichert
-     * @throws SpeicherFehler  wenn nicht gespeichert werden konnte; der alte Stand bleibt gültig
+     * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird gespeichert
      */
-    public Photo aendereTitel(PhotoId fotoId, String eingabe) {
+    public AenderungsErgebnis<Photo> aendereTitel(PhotoId fotoId, String eingabe) {
         Objects.requireNonNull(eingabe, "Die Eingabe darf nicht fehlen.");
         Optional<FotoTitel> titel = FotoTitel.aus(eingabe);
         return aendere(fotoId, foto -> foto.mitTitel(titel));
@@ -217,26 +250,32 @@ public class ImportService {
     /**
      * Setzt die Fotobeschreibung (GR-07). Leere Eingabe oder nur Leerraum entfernt sie.
      *
-     * @return das gespeicherte Foto
+     * @return Ergebnis des Koordinators; bei Übernahme mit dem gespeicherten Foto
      * @throws RegelVerletzung mit {@code BESCHREIBUNG_ZU_LANG} oder {@code FOTO_NICHT_GEFUNDEN}; nichts wird gespeichert
-     * @throws SpeicherFehler  wenn nicht gespeichert werden konnte; der alte Stand bleibt gültig
+     * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird gespeichert
      */
-    public Photo aendereBeschreibung(PhotoId fotoId, String eingabe) {
+    public AenderungsErgebnis<Photo> aendereBeschreibung(PhotoId fotoId, String eingabe) {
         Objects.requireNonNull(eingabe, "Die Eingabe darf nicht fehlen.");
         Optional<FotoBeschreibung> beschreibung = FotoBeschreibung.aus(eingabe);
         return aendere(fotoId, foto -> foto.mitBeschreibung(beschreibung));
     }
 
-    private Photo aendere(PhotoId fotoId, UnaryOperator<Photo> aenderung) {
+    /**
+     * Textänderungen laufen wie jede Bestandsänderung über den Koordinator
+     * ({@link Plan#nurBestand}), damit keine Sperre umgangen wird (D6, §5). Ein unveränderter
+     * Text wird nicht geschrieben und gilt als abgeschlossen.
+     */
+    private AenderungsErgebnis<Photo> aendere(PhotoId fotoId, UnaryOperator<Photo> aenderung) {
         Objects.requireNonNull(fotoId, "Das Foto darf nicht fehlen.");
-        Bestand bestand = speicher.laden();
-        Photo alt = bestand.foto(fotoId).orElseThrow(ImportService::fotoNichtGefunden);
-        Photo neu = aenderung.apply(alt);
-        if (neu.equals(alt)) {
-            return alt;
+        Photo vorher = speicher.laden().foto(fotoId).orElseThrow(ImportService::fotoNichtGefunden);
+        if (aenderung.apply(vorher).equals(vorher)) {
+            return new AenderungsErgebnis.Abgeschlossen<>(vorher);
         }
-        speicher.speichern(bestand.mitGeaendertemFoto(neu));
-        return neu;
+        return koordinator.ausfuehren(aktuell -> {
+            Photo alt = aktuell.foto(fotoId).orElseThrow(ImportService::fotoNichtGefunden);
+            Photo neu = aenderung.apply(alt);
+            return Plan.nurBestand(aktuell.mitGeaendertemFoto(neu), neu);
+        });
     }
 
     private static RegelVerletzung albumNichtGefunden() {
