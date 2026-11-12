@@ -58,7 +58,7 @@ Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine 
 | [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) | Datenformat, Schnittstellen, Lösch- und Recovery-Regeln (D1–D6) |
 | [TESTING.md](TESTING.md) | ausgeführte Tests und Prüfprotokolle |
 | [CHANGE_REQUEST.md](CHANGE_REQUEST.md) | CR-1 für v1.1.0 |
-| [AI_USAGE.md](AI_USAGE.md) | Einsatz von KI-Werkzeugen mit Bewertung |
+| [AI_USAGE.md](AI_USAGE.md) | Gemeinsame Regeln und [KI-Nachweise pro Arbeitspaket](docs/ai-usage/) |
 | [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Bauen, Testen, Starten |
 | [docs/archiv/](docs/archiv/) | frühere Requirements-Entwürfe (nicht mehr maßgeblich) |

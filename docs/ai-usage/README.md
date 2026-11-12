@@ -1,0 +1,52 @@
+# KI-Nachweise nach Arbeitspaketen
+
+[Gemeinsame Regeln und Einstieg](../../AI_USAGE.md)
+
+## Übernommener Stand
+
+Aktualisiert nach den bestätigten Merges von #25 und #29 sowie dem nachfolgenden Merge von #19. Quelle ist ausschließlich das gemergte `AI_USAGE.md` auf main
+`1ee5452bdf5c498a2d9884f2a33fdc78790503f5`. Alle zwölf Tabellenzeilen mit ihren insgesamt 84
+Inhaltsfeldern sowie alle sieben ausführlichen Einzelnachweise einschließlich
+der zwei mehrzeiligen Promptfassungen wurden erhalten. Die Reihenfolge
+innerhalb der ursprünglichen Einzelnachweise und ihr Wortlaut bleiben bestehen.
+Die früheren Tabellennummern werden nicht als neue Kennungen fortgeführt.
+
+Datierte Ergebnisse, offene Prüfungen und alte Versions-/Commitangaben sind
+historische Nachweise. Sie bestätigen keine heutige Funktion oder Freigabe.
+Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches. Inzwischen sind die Galerie-Nachweise aus #26 und der Fotoimport-Nachweis aus #30 auf main vorhanden. Auf dem zugehörigen PR-Branch ergänzt #27 seinen vollständigen historischen D6-Nachweis einschließlich der Nachträge vom 10./12.11. und des aktuellen Reviewabgleichs; eine Mergefreigabe wird daraus nicht abgeleitet.
+
+## Arbeitspakete und Themen
+
+| Thema / Zuordnung | Datei | Übernommener Umfang |
+| --- | --- | --- |
+| PL-01 – Build-Gerüst | [pl-01-build.md](pl-01-build.md) | Kurzangaben vom 21.10.2026; PL-01 aus dem Thema abgeleitet |
+| Datenvertrag | [datenvertrag.md](datenvertrag.md) | Kurzangaben vom 05.11.2026 |
+| PL-02 – Domäne und AlbumService | [pl-02-domain-albumservice.md](pl-02-domain-albumservice.md) | Kurzangaben vom 06.11.2026 |
+| PL-02 – Albumformulare | [pl-02-albumformulare.md](pl-02-albumformulare.md) | Toms vollständige Kurzangabe vom 10.11.2026 aus dem gemergten PR #25 |
+| PL-03 – JSON-Persistenz und Bildablage | [pl-03-json-bildablage.md](pl-03-json-bildablage.md) | Kurzangaben und Einzelnachweis vom 06.11.2026 |
+| PL-04 – Fotoimport (Joseph) | [pl-04-fotoimport.md](pl-04-fotoimport.md) | Vollständiger Nachweis aus dem inzwischen gemergten PR #30; unverändert aus main übernommen |
+| PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
+| PL-05 – AlbumService-Anbindung | [pl-05-albumservice.md](pl-05-albumservice.md) | Kurzangaben vom 07.11.; Einzelnachweise vom 07./09.11.; Promptfassung 2 und gekürzte Fassung 3 |
+| PL-05 – Galerie und Einzelansicht | [pl-05-galerie.md](pl-05-galerie.md) | Galerie-Kurzangabe und vollständige Einzelnachweise vom 10./11.11.; Integrationsprüfung gesondert dokumentiert |
+| PL-05 – D6-Bestandsprüfung | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) | Historischer Nachweis vom 09.11. mit vollständigen Nachträgen vom 10./12.11.; aktueller Reviewabgleich für PR #27 |
+| PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |
+| Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
+| PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |
+| D6 – Koordinatorvertrag und Fake | [d6-koordinator-vertrag.md](d6-koordinator-vertrag.md) | Kurzangaben vom 10.11.2026 |
+
+## Historischer Kontext und diese Umstellung
+
+- [Historische Nutzung ohne eindeutiges Arbeitspaket](historische-nutzung-ohne-arbeitspaket.md):
+  Quellen-/Requirements-Arbeit aus AGENTS; fehlende Personen-, Werkzeug- und
+  Prüfzuordnungen sind ausdrücklich offen.
+- [Umstellung der KI-Nachweise](ki-nachweise-umstellung.md):
+  Auftrag, Verfahren, eigene Prüfungen und Grenzen der vorliegenden Migration.
+
+## Ergänzungen nach der ursprünglichen Umstellung
+
+Der zusätzliche D6-Nachweis aus [PR #27](https://github.com/tgl234/photo-album-se/pull/27) liegt auf diesem PR-Stand vollständig in der oben verlinkten Arbeitspaketdatei. Die frühere Reservierung ist damit erfüllt. Historische Nachweise und spätere Prüfungen bleiben datiert; der PR bleibt bis zur Freigabe durch Tom und Niklas’ Merge offen.
+
+Die sieben ursprünglichen Einzelnachweise und die elf früheren Kurzangaben blieben unverändert; der Formularnachweis wurde genau einmal ergänzt. Der Koordinator-Nachweis war bereits vollständig migriert und wurde nicht erneut angelegt.
+
+Weitere zentrale Ergänzungen, die zwischenzeitlich main erreichen, werden
+vor dem Zusammenführen in die jeweils passende Arbeitspaketdatei übertragen.

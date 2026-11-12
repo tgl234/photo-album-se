@@ -1,0 +1,461 @@
+package de.dhbw.framevault.ui;
+
+import static de.dhbw.framevault.TestDaten.album;
+import static de.dhbw.framevault.TestDaten.foto;
+import static de.dhbw.framevault.TestDaten.hash;
+import static org.junit.jupiter.api.Assertions.*;
+
+import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.BestandSpeicher;
+import de.dhbw.framevault.application.BildAnzeigeService;
+import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.*;
+import de.dhbw.framevault.infrastructure.DateiBildAblage;
+import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import javax.imageio.ImageIO;
+import javafx.application.Platform;
+import javafx.scene.Parent;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Desktop-Test: explizit mit -Dframevault.javafxTests=true aktivieren; benötigt JavaFX-Fenstersystem. */
+@EnabledIfSystemProperty(named = "framevault.javafxTests", matches = "true")
+class GalerieJavaFxTest {
+
+    @TempDir Path ordner;
+
+    @BeforeAll
+    static void javafxStarten() throws Exception {
+        CountDownLatch bereit = new CountDownLatch(1);
+        Platform.startup(() -> {
+            Platform.setImplicitExit(false);
+            bereit.countDown();
+        });
+        assertTrue(bereit.await(10, TimeUnit.SECONDS));
+    }
+
+    @AfterAll
+    static void javafxBeenden() {
+        Platform.exit();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"JPEG", "PNG", "FEHLT", "DEFEKT"})
+    void galerieUndEinzelansichtZeigenBildOderPlatzhalterMitMetadaten(String fall) throws Exception {
+        try (Fenster fenster = new Fenster(true)) {
+            Photo erwartet = switch (fall) {
+                case "JPEG" -> fenster.jpeg;
+                case "PNG" -> fenster.png;
+                case "FEHLT" -> fenster.fehlend;
+                default -> fenster.defekt;
+            };
+            fenster.oeffneAlbum();
+            String hinweis = switch (fall) {
+                case "FEHLT" -> BildVorschauModell.FEHLT;
+                case "DEFEKT" -> BildVorschauModell.LADEFEHLER;
+                default -> "";
+            };
+            if (!hinweis.isEmpty()) {
+                warte(() -> fx(() -> {
+                    fenster.fotos().scrollTo(erwartet);
+                    return fenster.wurzel().lookupAll(".list-cell").stream()
+                            .filter(node -> node instanceof ListCell<?> cell && erwartet.equals(cell.getItem()))
+                            .map(node -> ((ListCell<?>) node).getGraphic())
+                            .filter(node -> node instanceof Parent)
+                            .anyMatch(node -> ((Parent) node).lookupAll(".label").stream()
+                                    .anyMatch(label -> label instanceof Label text && hinweis.equals(text.getText())));
+                }));
+            }
+            fx(() -> {
+                fenster.fotos().getSelectionModel().select(erwartet);
+                ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> {
+                var einzelbild = fenster.wurzel().lookup("#einzelbild");
+                if (!(einzelbild instanceof Parent bereich)) { return false; }
+                if (!hinweis.isEmpty()) {
+                    return bereich.lookupAll(".label").stream()
+                            .anyMatch(node -> node instanceof Label label && hinweis.equals(label.getText()));
+                }
+                return bereich.getChildrenUnmodifiable().stream()
+                        .anyMatch(node -> node instanceof ImageView bild && bild.isVisible()
+                                && bild.getImage() != null && !bild.getImage().isError()
+                                && bild.getImage().getProgress() == 1
+                                && bild.getImage().getWidth() == 32 && bild.getImage().getHeight() == 16
+                                && bild.getImage().getPixelReader() != null);
+            }));
+            fx(() -> {
+                assertEquals(erwartet.titel().orElseThrow().wert(),
+                        ((Label) fenster.wurzel().lookup("#foto-titel")).getText());
+                assertEquals(erwartet.beschreibung().orElseThrow().wert(),
+                        ((Label) fenster.wurzel().lookup("#foto-beschreibung")).getText());
+                return null;
+            });
+            assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertArrayEquals(fenster.bildVorher, Files.readAllBytes(ordner.resolve(fenster.jpeg.bildDatei().wert())));
+        }
+    }
+
+    @Test
+    void bisherigerKonstruktorBehaeltMetadatenansichtOhneVorgetaeuschtenBilddienst() throws Exception {
+        try (Fenster fenster = new Fenster(false)) {
+            fenster.oeffneAlbum();
+            fx(() -> {
+                assertEquals(4, fenster.fotos().getItems().size());
+                assertNull(fenster.wurzel().lookup("#foto-oeffnen"));
+                assertTrue(fenster.wurzel().lookupAll("*").stream().noneMatch(ImageView.class::isInstance));
+                return null;
+            });
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void formulareErhaltenAuswahlUndFotoanzeigeInBeidenKonstruktoren(boolean galerie) throws Exception {
+        try (Fenster fenster = new Fenster(galerie, true)) {
+            fenster.uebersichtBereit(1);
+            DialogPane neu = formularOeffnen(fenster, "Neues Album …", "Neues Album");
+            absenden(neu, "  Neues Album  ");
+            fenster.uebersichtBereit(2);
+            Album erstellt = fx(() -> fenster.alben().getSelectionModel().getSelectedItem());
+            assertNotNull(erstellt);
+            assertEquals("Neues Album", erstellt.name().wert());
+            assertNotEquals(fenster.album.id(), erstellt.id());
+            fx(() -> { button(fenster.wurzel(), "Album öffnen").fire(); return null; });
+            warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().getItems().isEmpty()
+                    && hatText(fenster.wurzel(), "Dieses Album enthält noch keine Fotos.")));
+            fx(() -> { button(fenster.wurzel(), "Zurück zur Übersicht").fire(); return null; });
+            fenster.uebersichtBereit(2);
+            assertEquals(erstellt.id(), fx(() -> fenster.alben().getSelectionModel().getSelectedItem().id()));
+
+            byte[] vorAbbruch = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            DialogPane leer = formularOeffnen(fenster, "Neues Album …", "Neues Album");
+            absenden(leer, "   ");
+            warte(() -> fx(() -> hatText(leer, "Bitte gib einen Albumnamen ein.")));
+            fx(() -> {
+                assertEquals("   ", ((TextField) leer.lookup(".text-field")).getText());
+                ((Button) leer.lookupButton(ButtonType.CANCEL)).fire();
+                return null;
+            });
+            fenster.uebersichtBereit(2);
+            assertArrayEquals(vorAbbruch, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertEquals(erstellt.id(), fx(() -> fenster.alben().getSelectionModel().getSelectedItem().id()));
+
+            DialogPane kollision = formularOeffnen(fenster, "Neues Album …", "Neues Album");
+            absenden(kollision, fenster.album.name().wert());
+            warte(() -> fx(() -> dialog("Name angepasst") != null));
+            fx(() -> {
+                DialogPane hinweis = dialog("Name angepasst");
+                assertTrue(hinweis.getContentText().contains("Isolierter Galerietest1"));
+                ((Button) hinweis.lookupButton(ButtonType.OK)).fire();
+                return null;
+            });
+            fenster.uebersichtBereit(3);
+            assertEquals("Isolierter Galerietest1",
+                    fx(() -> fenster.alben().getSelectionModel().getSelectedItem().name().wert()));
+            fx(() -> {
+                fenster.alben().getSelectionModel().select(fenster.alben().getItems().stream()
+                        .filter(album -> album.id().equals(fenster.album.id())).findFirst().orElseThrow());
+                return null;
+            });
+
+            byte[] vorFehler = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            DialogPane zuLang = formularOeffnen(fenster, "Umbenennen …", "Album umbenennen");
+            fx(() -> {
+                assertEquals(fenster.album.name().wert(), ((TextField) zuLang.lookup(".text-field")).getText());
+                return null;
+            });
+            absenden(zuLang, "x".repeat(51));
+            warte(() -> fx(() -> hatText(zuLang, "Der Albumname darf höchstens 50 Zeichen lang sein.")));
+            fx(() -> {
+                assertEquals("x".repeat(51), ((TextField) zuLang.lookup(".text-field")).getText());
+                ((Button) zuLang.lookupButton(ButtonType.CANCEL)).fire();
+                return null;
+            });
+            fenster.uebersichtBereit(3);
+            assertArrayEquals(vorFehler, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+
+            fenster.schreibFehler = true;
+            DialogPane ioFehler = formularOeffnen(fenster, "Umbenennen …", "Album umbenennen");
+            absenden(ioFehler, "Nicht übernommen");
+            String meldung = "Das Album konnte nicht gespeichert werden. Bitte versuche es erneut.";
+            warte(() -> fx(() -> hatText(ioFehler, meldung)));
+            fx(() -> {
+                assertEquals("Nicht übernommen", ((TextField) ioFehler.lookup(".text-field")).getText());
+                assertFalse(ioFehler.lookupAll(".label").stream()
+                        .anyMatch(node -> node instanceof Label label && label.getText().contains("INTERNE_DETAILS")));
+                assertTrue(meldung.split("\\s+").length <= 50);
+                ((Button) ioFehler.lookupButton(ButtonType.CANCEL)).fire();
+                return null;
+            });
+            fenster.schreibFehler = false;
+            fenster.uebersichtBereit(3);
+            assertArrayEquals(vorFehler, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertEquals(fenster.album.id(), fx(() -> fenster.alben().getSelectionModel().getSelectedItem().id()));
+
+            List<Photo> metadaten = fenster.json.laden().fotos();
+            DialogPane umbenennen = formularOeffnen(fenster, "Umbenennen …", "Album umbenennen");
+            absenden(umbenennen, "Sommerausflug");
+            fenster.uebersichtBereit(3);
+            Album gewaehlt = fx(() -> fenster.alben().getSelectionModel().getSelectedItem());
+            assertEquals(fenster.album.id(), gewaehlt.id());
+            assertEquals("Sommerausflug", gewaehlt.name().wert());
+            assertEquals(metadaten, fenster.json.laden().fotos());
+
+            byte[] nachSchreiben = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            int schreibaufrufe = fenster.speicheraufrufe;
+            fenster.oeffneAlbum(3);
+            if (galerie) {
+                for (Photo foto : List.of(fenster.fehlend, fenster.defekt, fenster.jpeg)) {
+                    fx(() -> {
+                        fenster.fotos().getSelectionModel().select(foto);
+                        ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
+                        return null;
+                    });
+                    String hinweis = foto.equals(fenster.fehlend) ? BildVorschauModell.FEHLT
+                            : foto.equals(fenster.defekt) ? BildVorschauModell.LADEFEHLER : "";
+                    warte(() -> fx(() -> {
+                        if (!(fenster.wurzel().lookup("#einzelbild") instanceof Parent bild)) { return false; }
+                        return hinweis.isEmpty() ? bild.lookupAll("*").stream().anyMatch(node ->
+                                node instanceof ImageView view && view.isVisible() && view.getImage() != null
+                                        && view.getImage().getProgress() == 1 && !view.getImage().isError()
+                                        && view.getImage().getPixelReader() != null)
+                                : hatText(bild, hinweis);
+                    }));
+                    fx(() -> {
+                        assertEquals(foto.titel().orElseThrow().wert(),
+                                ((Label) fenster.wurzel().lookup("#foto-titel")).getText());
+                        assertEquals(foto.beschreibung().orElseThrow().wert(),
+                                ((Label) fenster.wurzel().lookup("#foto-beschreibung")).getText());
+                        ((Button) fenster.wurzel().lookup("#galerie-zurueck")).fire();
+                        return null;
+                    });
+                    warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().getItems().size() == 4));
+                }
+            } else {
+                fx(() -> {
+                    assertNull(fenster.wurzel().lookup("#foto-oeffnen"));
+                    assertEquals(4, fenster.fotos().getItems().size());
+                    return null;
+                });
+            }
+            assertEquals(schreibaufrufe, fenster.speicheraufrufe, "Galerie/Einzelansicht dürfen nicht speichern");
+            assertArrayEquals(nachSchreiben, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertArrayEquals(fenster.bildVorher, Files.readAllBytes(ordner.resolve(fenster.jpeg.bildDatei().wert())));
+        }
+    }
+
+    private static Button button(Parent wurzel, String text) {
+        return wurzel.lookupAll(".button").stream().filter(node -> node instanceof Button button
+                && text.equals(button.getText())).map(Button.class::cast).findFirst().orElseThrow();
+    }
+
+    private static boolean hatText(Parent wurzel, String text) {
+        return wurzel.lookupAll(".label").stream().anyMatch(node ->
+                node instanceof Label label && text.equals(label.getText()));
+    }
+
+    private static DialogPane dialog(String titel) {
+        return Window.getWindows().stream().filter(window -> window.isShowing()
+                && window instanceof Stage stage && titel.equals(stage.getTitle()))
+                .map(window -> window.getScene().getRoot()).filter(DialogPane.class::isInstance)
+                .map(DialogPane.class::cast).findFirst().orElse(null);
+    }
+
+    private static DialogPane formularOeffnen(Fenster fenster, String knopf, String titel) {
+        Platform.runLater(() -> button(fenster.wurzel(), knopf).fire());
+        warte(() -> fx(() -> dialog(titel) != null));
+        return fx(() -> dialog(titel));
+    }
+
+    private static void absenden(DialogPane formular, String name) {
+        fx(() -> {
+            ((TextField) formular.lookup(".text-field")).setText(name);
+            ButtonType speichern = formular.getButtonTypes().stream()
+                    .filter(typ -> typ.getButtonData() == ButtonBar.ButtonData.OK_DONE).findFirst().orElseThrow();
+            ((Button) formular.lookupButton(speichern)).fire();
+            return null;
+        });
+    }
+
+    private final class Fenster implements AutoCloseable {
+        private final Album album = album("Isolierter Galerietest");
+        private final Photo jpeg = eintrag(1, Bildformat.JPEG, "JPEG-Titel");
+        private final Photo png = eintrag(2, Bildformat.PNG, "PNG-Titel");
+        private final Photo fehlend = eintrag(3, Bildformat.PNG, "Fehlende Kopie");
+        private final Photo defekt = eintrag(4, Bildformat.JPEG, "Defekte Kopie");
+        private final ExecutorService hintergrund = Executors.newSingleThreadExecutor();
+        private final FrameVaultApp app;
+        private final Stage stage;
+        private final JsonBestandSpeicher json;
+        private volatile boolean schreibFehler;
+        private volatile int speicheraufrufe;
+        private final byte[] jsonVorher;
+        private final byte[] bildVorher;
+
+        private Fenster(boolean galerie) throws Exception {
+            this(galerie, false);
+        }
+
+        private Fenster(boolean galerie, boolean schreibbar) throws Exception {
+            Files.createDirectories(ordner.resolve("images"));
+            BufferedImage bild = new BufferedImage(32, 16, BufferedImage.TYPE_INT_RGB);
+            assertTrue(ImageIO.write(bild, "jpg", ordner.resolve(jpeg.bildDatei().wert()).toFile()));
+            assertTrue(ImageIO.write(bild, "png", ordner.resolve(png.bildDatei().wert()).toFile()));
+            Files.writeString(ordner.resolve(defekt.bildDatei().wert()), "keine dekodierbare Bilddatei");
+            json = new JsonBestandSpeicher(ordner);
+            json.speichern(new Bestand(List.of(album), List.of(jpeg, png, fehlend, defekt), 5));
+            jsonVorher = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            bildVorher = Files.readAllBytes(ordner.resolve(jpeg.bildDatei().wert()));
+            BestandSpeicher nurLesen = new BestandSpeicher() {
+                @Override public Bestand laden() {
+                    assertFalse(Platform.isFxApplicationThread(), "Service-I/O muss im Hintergrund erfolgen");
+                    return json.laden();
+                }
+                @Override public void speichern(Bestand bestand) {
+                    assertFalse(Platform.isFxApplicationThread(), "Schreiben muss im Hintergrund erfolgen");
+                    assertTrue(schreibbar, "Galerie darf nicht speichern");
+                    speicheraufrufe++;
+                    if (schreibFehler) { throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "INTERNE_DETAILS"); }
+                    json.speichern(bestand);
+                }
+            };
+            app = fx(() -> galerie
+                    ? new FrameVaultApp(new AlbumService(nurLesen),
+                            new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)), hintergrund)
+                    : new FrameVaultApp(new AlbumService(nurLesen), hintergrund));
+            stage = fx(() -> {
+                Stage neu = new Stage();
+                app.anzeigen(neu);
+                return neu;
+            });
+        }
+
+        private Photo eintrag(int position, Bildformat format, String titel) {
+            Photo basis = foto(album.id(), position, hash(position));
+            return new Photo(basis.id(), album.id(), BildPfad.fuer(basis.id(), format), format, basis.sha256(),
+                    basis.groesseBytes(), "Testbild-" + position + "." + format.endung(),
+                    Optional.of(new FotoTitel(titel)), Optional.of(new FotoBeschreibung("Beschreibung " + position)),
+                    position, basis.importiertAm());
+        }
+
+        private Parent wurzel() { return stage.getScene().getRoot(); }
+
+        @SuppressWarnings("unchecked")
+        private ListView<Photo> fotos() { return (ListView<Photo>) wurzel().lookup("#galerie"); }
+
+        private void oeffneAlbum() { oeffneAlbum(1); }
+
+        @SuppressWarnings("unchecked")
+        private ListView<Album> alben() { return (ListView<Album>) wurzel().lookup("#alben"); }
+
+        private void uebersichtBereit(int anzahl) {
+            warte(() -> fx(() -> {
+                ListView<Album> alben = alben();
+                boolean dialogOffen = Window.getWindows().stream().anyMatch(window -> window.isShowing()
+                        && window instanceof Stage dialog && dialog.getOwner() == stage);
+                return !dialogOffen && alben != null && !alben.isDisabled() && alben.getItems().size() == anzahl;
+            }));
+        }
+
+        private void oeffneAlbum(int anzahlAlben) {
+            uebersichtBereit(anzahlAlben);
+            fx(() -> {
+                alben().getSelectionModel().select(alben().getItems().stream()
+                        .filter(eintrag -> eintrag.id().equals(album.id())).findFirst().orElseThrow());
+                ((Button) wurzel().lookup("#album-oeffnen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> fotos() != null && fotos().getItems().size() == 4));
+        }
+
+        @Override public void close() {
+            try {
+                fx(() -> {
+                    app.schliessen();
+                    for (Window window : List.copyOf(Window.getWindows())) {
+                        if (window instanceof Stage dialog && dialog.getOwner() == stage) { dialog.hide(); }
+                    }
+                    stage.close();
+                    return null;
+                });
+            } finally {
+                hintergrund.shutdownNow();
+                try {
+                    assertTrue(hintergrund.awaitTermination(5, TimeUnit.SECONDS));
+                } catch (InterruptedException fehler) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(fehler);
+                }
+                // JavaFX kann native Dateihandles erst kurz nach cancel() freigeben.
+                // Nur eigene @TempDir-Bilddateien bereinigen, keine Anwendungsdaten.
+                for (Photo foto : List.of(jpeg, png, defekt)) {
+                    Path datei = ordner.resolve(foto.bildDatei().wert()).toAbsolutePath().normalize();
+                    assertTrue(datei.startsWith(ordner.toAbsolutePath().normalize()));
+                    warte(() -> {
+                        try {
+                            Files.deleteIfExists(datei);
+                            return true;
+                        } catch (IOException nochBelegt) {
+                            return false;
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    private static <T> T fx(Callable<T> aufgabe) {
+        FutureTask<T> task = new FutureTask<>(aufgabe);
+        Platform.runLater(task);
+        try {
+            return task.get(10, TimeUnit.SECONDS);
+        } catch (Exception fehler) {
+            throw new AssertionError("JavaFX-Prüfung fehlgeschlagen", fehler);
+        }
+    }
+
+    private static void warte(BooleanSupplier fertig) {
+        long ende = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < ende) {
+            if (fertig.getAsBoolean()) { return; }
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException fehler) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(fehler);
+            }
+        }
+        fail("JavaFX-Ladezustand wurde nicht rechtzeitig erreicht");
+    }
+}
