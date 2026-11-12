@@ -262,18 +262,20 @@ public class ImportService {
 
     /**
      * Textänderungen laufen wie jede Bestandsänderung über den Koordinator
-     * ({@link Plan#nurBestand}), damit keine Sperre umgangen wird (D6, §5). Ein unveränderter
-     * Text wird nicht geschrieben und gilt als abgeschlossen.
+     * ({@link Plan#nurBestand}), damit keine Sperre umgangen wird (D6, §5). Auch ein
+     * unveränderter Text wird erst im Planer unter der Sperre erkannt; bei offenem Journal
+     * meldet der Koordinator deshalb auch dann {@code GESPERRT} (Review Lennart, PR #30).
+     * Der Plan enthält dann den unveränderten Bestand; ob er geschrieben wird, entscheidet
+     * der Koordinator.
      */
     private AenderungsErgebnis<Photo> aendere(PhotoId fotoId, UnaryOperator<Photo> aenderung) {
         Objects.requireNonNull(fotoId, "Das Foto darf nicht fehlen.");
-        Photo vorher = speicher.laden().foto(fotoId).orElseThrow(ImportService::fotoNichtGefunden);
-        if (aenderung.apply(vorher).equals(vorher)) {
-            return new AenderungsErgebnis.Abgeschlossen<>(vorher);
-        }
         return koordinator.ausfuehren(aktuell -> {
             Photo alt = aktuell.foto(fotoId).orElseThrow(ImportService::fotoNichtGefunden);
             Photo neu = aenderung.apply(alt);
+            if (neu.equals(alt)) {
+                return Plan.nurBestand(aktuell, alt);
+            }
             return Plan.nurBestand(aktuell.mitGeaendertemFoto(neu), neu);
         });
     }

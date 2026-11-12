@@ -39,6 +39,8 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * UC-05/UC-08/UC-09 gegen AK-02.x, AK-09.x, AK-10.x, AK-11.x und AK-IMP-01, ohne Dateisystem
@@ -488,11 +490,16 @@ class ImportServiceTest {
             assertEquals(foto.titel(), gespeichert().titel());
         }
 
+        // Review Lennart, PR #30: auch "Text bereits gleich" wird unter der Koordinatorsperre entschieden
         @Test
-        void unveraenderterTextSpeichertNicht() {
+        void unveraenderterTextLaeuftUeberKoordinatorUndAendertNichts() {
+            Bestand vorher = speicher.laden();
+
             assertEquals(foto, abgeschlossen(service.aendereTitel(foto.id(), " Alt ")));
-            assertEquals(0, speicher.anzahlSpeicherungen());
-            assertTrue(koordinator.ausgefuehrtePlaene().isEmpty());
+
+            assertEquals(1, koordinator.ausgefuehrtePlaene().size());
+            assertEquals(vorher, koordinator.ausgefuehrtePlaene().get(0).neu());
+            assertEquals(vorher, speicher.laden());
         }
 
         @Test
@@ -513,16 +520,22 @@ class ImportServiceTest {
             assertEquals(foto, gespeichert());
         }
 
-        // D6: Textänderungen umgehen die Sperre nicht
-        @Test
-        void gesperrterKoordinatorLaesstTextUnveraendert() {
-            koordinator.simuliere(Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
-            service.aendereBeschreibung(foto.id(), "Erster Versuch");
+        // D6 und Review Lennart, PR #30: Textänderungen umgehen die Sperre nicht, auch bei gleichem Text
+        @ParameterizedTest
+        @EnumSource(value = Ausgang.class, names = {"BEREINIGUNG_AUSSTEHEND", "WIEDERHERSTELLUNG_ERFORDERLICH"})
+        void gesperrterKoordinatorMeldetJedeTextaenderungAlsGesperrt(Ausgang sperrzustand) {
+            koordinator.simuliere(sperrzustand);
+            service.importiere(album.id(), List.of(analyse.gueltig("sperre.jpg", Bildformat.JPEG, 50)));
+            Bestand vorher = speicher.laden();
+            String bisherigeBeschreibung = foto.beschreibung().orElseThrow().wert();
+            AenderungsErgebnis<Photo> gesperrt =
+                    new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.GESPERRT);
 
-            AenderungsErgebnis<Photo> ergebnis = service.aendereTitel(foto.id(), "Neu");
-
-            assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.GESPERRT), ergebnis);
-            assertEquals(foto, gespeichert());
+            assertEquals(gesperrt, service.aendereTitel(foto.id(), " Alt "), "gleicher Titel");
+            assertEquals(gesperrt, service.aendereTitel(foto.id(), "Neu"), "neuer Titel");
+            assertEquals(gesperrt, service.aendereBeschreibung(foto.id(), bisherigeBeschreibung), "gleiche Beschreibung");
+            assertEquals(gesperrt, service.aendereBeschreibung(foto.id(), "Neu"), "neue Beschreibung");
+            assertEquals(vorher, speicher.laden());
         }
 
         private Photo gespeichert() {
