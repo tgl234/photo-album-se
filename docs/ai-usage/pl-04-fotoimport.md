@@ -1,0 +1,40 @@
+# KI-Nachweise: PL-04 – Fotoimport (Joseph)
+
+Neu angelegt im Format von `docs/ai-usage/` (Vorschlag Lennart, Umstellung Niklas in PR #28).
+Der Nachweis stand bisher nur auf meinem nicht gemergten Import-Branch in der zentralen
+Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
+
+[Übersicht und Zuordnung](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md)
+
+## Kurzangaben
+
+- **Zeitraum:** 06.–12.11.2026
+- **Person:** Joseph
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5)
+- **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport und Fototexten, Anbindung an den Änderungskoordinator (D6)
+- **Übernommen:** Antworten A–M nach Abstimmung im Team; Klassen und Tests nach Datenvertrag und Koordinatorvertrag
+- **Verworfen / geändert:** **Verworfen:** eigene Fassungen von `FotoTitel`/`FotoBeschreibung`/`Bildformat`, die Toms Klassen auf `main` gedoppelt hätten. **Nicht freigegeben:** direkter Übernahmeweg Kopie → Speichern → Verwerfen (Lennart, Tom); ersetzt durch Toms `Aenderungskoordinator` (PR #24). **Korrigiert:** gescheitertes Verwerfen wurde still übergangen (Lennart); `BildAnalyse` akzeptierte abgeschnittene und beschädigte Bilder (Review Niklas, PR #19); Ladefehler im Koordinator fehlte im Abbruchkonzept (Tom, Lennart).
+- **Eigene Prüfung:** `.\mvnw.cmd verify` unter Windows; siehe Einzelnachweis
+
+## 06.–12.11.2026 – PL-04, Fotoimport
+
+- **Aufgabe:** Datenvertrag aus Sicht des Imports prüfen und beantworten (Punkte A–M), danach PL-04 umsetzen: Grenzwerttests für Fototexte und Bildregeln, Prüfung der Originaldateien (`BildAnalyse`), Mehrfachimport und Änderung von Titel und Beschreibung (`ImportService`) über den gemeinsamen Änderungskoordinator.
+- **Werkzeug:** Claude Code (Anthropic, Modell Claude Opus 5.5) in der Claude-Desktop-App mit Lese-, Schreib- und Shell-Zugriff auf das lokale Repository. Commits und Pushes nur nach meiner ausdrücklichen Freigabe je Schritt; Pull Requests, Reviewer und Teamnachrichten habe ich selbst übernommen.
+- **Auftrag (gekürzte Nutzeraufträge):** „Tom und Robin haben mir eine Frage gestellt … Passen Abschnitt 3 und 4 für deinen Import? … Schritt für Schritt vorgehen.“ – „Die Grenzwerte für den Import in der Domäne: Bildformat und 20.971.520 Byte, mit Tests.“ – „Neuer Branch von main: Zusatztests auf Toms Klassen übertragen und BildAnalyse bauen.“ – „ImportService so weitermachen, wie du es für sinnvoll hältst.“ – „Lies dir den Chat durch und mach weiter.“ Grundlage jeweils `AGENTS.md`, `REQUIREMENTS.md`, `docs/DATENVERTRAG.md` und der exportierte Teamchat.
+- **Ergebnis:**
+  - Antworten A–M zum Datenvertrag, u. a. Format aus dem Inhalt statt aus der Endung (A), leere Texte als `null` (B), Kapazitäts- und Duplikatprüfung einmalig in `Bestand.pruefeHinzufuegen` (G/H), Ergebnis je Datei mit allen Gründen (L).
+  - 41 Grenzwerttests für `FotoTitel`, `FotoBeschreibung`, `Bildformat`, `Bildgrenzen`, `Sha256`.
+  - `ImportGrund`, Port `BildAnalyse`, Adapter `DateiBildAnalyse` mit 25 Integrationstests auf echten Dateien; Ergänzung `Hashing.sha256(byte[])` in Robins Klasse.
+  - `ImportService` über Toms `Aenderungskoordinator`: je Datei ein `ausfuehren`, Duplikat- und Kapazitätsprüfung im Planer unter der Sperre. Ergebnis `ImportBericht(ergebnisse, abbruch)` mit `ImportErgebnis` = `Erfolg | Abgelehnt | NichtBearbeitet | Ungeklaert` und `Abbruch` = `BEREINIGUNG_AUSSTEHEND | WIEDERHERSTELLUNG_ERFORDERLICH | GESPERRT | BESTAND_NICHT_LESBAR | ALBUM_NICHT_GEFUNDEN` (Abstimmung mit Lennart und Tom im Teamchat, 10.11.).
+  - `aendereTitel`/`aendereBeschreibung` laufen über `Plan.nurBestand` und liefern `AenderungsErgebnis<Photo>`, weil der Koordinatorvertrag nach dem Review von PR #24 der einzige Schreibweg für den Bestand ist.
+  - 32 Unit-Tests auf Fakes und `InMemoryAenderungskoordinator`, ein Integrationstest mit echter Analyse und JSON-Speicherung.
+- **Kritische Bewertung:**
+  - Die KI hat zunächst eigene Domänenklassen für Fototexte und Bildformat geschrieben, während Tom dieselben Klassen bereits mit PR #8 auf `main` gebracht hatte. Grund: Der lokale Stand war veraltet. Die eigenen Klassen wurden verworfen; übernommen wurden nur die zusätzlichen Grenzwerttests, angepasst auf Toms Klassen.
+  - Der erste `ImportService` übernahm jede Datei direkt über `BildAblage` und `BestandSpeicher` und hätte ein gescheitertes Verwerfen der Kopie still übergangen. Lennart hat im Review berechtigt eingewandt, dass Prozessabbrüche ohne Journal nicht abgesichert sind, ein gescheitertes Verwerfen den Batch stoppen muss und konkurrierende Schreibzugriffe ungeschützt sind. Der Übernahmeschritt war deshalb als Übergangslösung gekapselt und ist mit Toms Vertrag entfallen.
+  - Der KI-Vorschlag für den Ergebnistyp ließ einen Fall aus: `ausfuehren` wirft `SpeicherFehler`, wenn schon das Laden scheitert. Tom und Lennart haben das im Chat ergänzt; jetzt endet der Batch mit `BESTAND_NICHT_LESBAR`, statt denselben Fehler für jede Datei zu melden, und ein Batchtest prüft den Fall nach einer erfolgreichen Datei.
+  - Eigene Ergänzung ohne vorherige Abstimmung: `Abbruch.ALBUM_NICHT_GEFUNDEN`, falls das Album während des Imports entfernt wird. Im Review zu bestätigen.
+  - Kleinere Fehler im KI-Ergebnis vor dem Commit selbst gefunden: falsche Regelverweise in Javadoc (GR-09 statt GR-07), ein Grammatikfehler in einer Meldung, ein nicht geschlossener `Files.list`-Stream in einem Test. Testsummen wurden zweimal falsch gemeldet (170/200), weil alte Testberichte im `target`-Ordner lagen.
+  - Die erste `DateiBildAnalyse` verließ sich darauf, dass der Java-Decoder beschädigte Bilder ablehnt. Niklas hat im Review von PR #19 gezeigt, dass ein halbiertes JPEG, ein PNG ohne `IEND` und ein PNG mit falscher `IHDR`-Prüfsumme trotzdem als gültig durchgingen; die KI-Tests hatten nur ein auf 40 Byte gekürztes PNG und eine reine JPEG-Signatur geprüft. Ergänzt wurde eine Prüfung des Dateiaufbaus (PNG-Prüfsummen und Endblock, JPEG-Endmarke) mit Regressionstests für alle drei Fälle.
+  - Bekannte Einschränkungen: JPEGs im CMYK-Farbraum lehnt der Java-Standarddecoder als `KEIN_BILD` ab. Der Integrationstest prüft keine Bildkopien, weil `InMemoryAenderungskoordinator` keine anlegt; das kommt mit Robins dateibasiertem Koordinator.
+- **Entscheidung:** Analyse, Mehrfachgründe, Reihenfolge, Textregeln und die abgestimmte Ergebniszuordnung übernommen. Ob Niklas' Oberfläche mit `ImportBericht` und `AenderungsErgebnis<Photo>` auskommt, bestätigt er noch.
+- **Eigene Prüfung:** `.\mvnw.cmd verify` unter Windows 11 mit OpenJDK 25 und Compilerziel Java 21 nach jedem Schritt; zuletzt am 12.11.2026 auf main `ed25450` mit dem Import-Branch 247 Tests ohne Fehler, ohne übersprungene Tests. CI für PR #19 vor dem Fix auf drei Systemen grün; erneutes Review von Niklas nach dem Fix steht aus. Keine manuelle Prüfung in der Oberfläche, da der Import dort noch nicht angebunden ist.
