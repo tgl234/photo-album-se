@@ -8,6 +8,11 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 12.11.2026 – KI-Nachweise nach main-Integration
+
+- PR #25 (Albumformulare), #29 (Zwischenrelease v0.1.0) und #19 (BildAnalyse) sind laut GitHub gemergt. Doku-Branch #28 übernimmt main `1ee5452`; der tatsächliche Konflikt in AI_USAGE wird durch Erhalt des Einstiegs und vollständige Zuordnung aller zwölf Kurzangaben gelöst.
+- Toms Formularnachweis liegt unter [PL-02 Albumformulare](docs/ai-usage/pl-02-albumformulare.md); der bereits vorhandene Koordinator-Nachweis bleibt genau einmal erhalten. Josephs weiterer Fotoimport-Nachweis ist in der Übersicht als angekündigt ohne Link auf eine fehlende Datei markiert. #26/#27 bleiben offen; keine Nachweise aus diesen offenen Branches integriert. Nur Dokumentation gegenüber main geändert; lokale Maven-/UI-/Recovery-Tests für diese Doku-Änderung nicht erneut ausgeführt.
+
 ## Aktueller Arbeitsstand am 11.11.2026 – Ablage der KI-Nachweise
 
 - Gemergtes `AI_USAGE.md` von main `2845304` in Dateien pro Arbeitspaket unter [docs/ai-usage/](docs/ai-usage/) überführt; alle elf Kurzangaben und sieben ausführlichen Einzelnachweise bleiben erhalten. Frühere Quellen-/Requirements-Unterstützung ohne eindeutige Zuordnung ist ausdrücklich historisch markiert.

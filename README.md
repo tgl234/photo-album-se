@@ -23,8 +23,8 @@ Albumübersicht → Album mit Fotoeinträgen oder Leerhinweis → zurück zur Ü
 Die Übersicht liest über den vorhandenen `AlbumService` aus dem JSON-Speicher von PL-03.
 Auswahl und Öffnen verwenden stabile Album-IDs; Ladevorgänge laufen im Hintergrund,
 Fehler werden gesondert mit Wiederholungsmöglichkeit angezeigt. Es gibt keine eingebauten
-Beispielalben mehr. Toms Albumformulare sind noch nicht vorhanden; Anlegen und Umbenennen
-sind deshalb bisher nur als Service-Operationen verfügbar. Startbefehle und Prüfschritte stehen in
+Beispielalben mehr. Über „Neues Album …“ und „Umbenennen …“ lassen sich Alben anlegen und
+umbenennen; die Namensregeln prüft ausschließlich der `AlbumService`. Startbefehle und Prüfschritte stehen in
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
 

@@ -57,3 +57,13 @@ Keine Maven-, JavaFX-, manuellen UI-, Crash- oder Wiederanlauftests für diese
 reine Dokumentationsänderung ausgeführt. Frühere Nachweise in den migrierten
 Dateien stammen aus ihren angegebenen historischen Ständen. GitHub-CI und
 Lennarts unabhängiges Review werden separat im PR sichtbar.
+
+
+## Nachtrag vom 12.11.2026 – Gemergte Albumformulare und Reviewkorrektur
+
+- **Auftrag / Promptfassung:** Niklas beauftragt den Abgleich von PR #19/#25/#26/#27/#28/#29, zuerst Integration des aktuellen main nach bestätigtem Merge von #29 in den bestehenden Doku-PR, vollständige Übernahme des Formularnachweises, Prüfung auf bereits migrierte Koordinator-/weitere Nachweise und Aufnahme von Josephs angekündigtem PL-04-Nachweis in die Übersicht. Änderungen committen/pushen und Lennart für den neuen Stand erneut anfragen; Merge bleibt bei Niklas.
+- **Werkzeug:** Codex (GPT-6), lokale Datei-/Git-Werkzeuge und authentifizierte GitHub-REST-/GraphQL-Abfragen; keine Subagenten.
+- **Ergebnis / Entscheidung:** main `1ee5452` enthält die bestätigten Merges von #25, #29 und #19. AI_USAGE war die einzige konfliktbehaftete Datei; README wurde automatisch unter Erhalt der Formularbeschreibung und des Ordnerverweises zusammengeführt. Alle bisherigen Nachweise bleiben erhalten; die sieben Felder der ehemaligen Nr. 12 stehen vollständig und genau einmal in pl-02-albumformulare.md. Die bereits vollständigen älteren Tom-/Koordinator-Nachweise nicht verdoppelt. Historische Prüfgrenzen bleiben erkennbar, einschließlich der damaligen offenen I-02-Angabe mit Verweis auf Toms späteres Testprotokoll.
+- **Abgrenzung:** In main und den abgerufenen Remote-Branches ist keine Datei docs/ai-usage/pl-04-fotoimport.md vorhanden. Die angekündigte Arbeit erscheint ohne Dateilink; keine fremde offene Import-Implementierung oder erfundener Nachweis übernommen. #26/#27 sind noch offen und bleiben gesondert zu übertragen.
+- **Prüfung / Grenzen:** Vollständigkeits- und Duplikatabgleich aller zwölf Kurzangaben (84 Felder), aller sieben ausführlichen Originalblöcke und beider mehrzeiliger Prompts; relative Links und Diff-/Indexprüfung. Konkrete Ergebnisse im PR. Nur Dokumentationsänderungen gegenüber main; für diese Doku-Korrektur keine lokalen Maven-/JavaFX-/Crash-/Wiederanlauftests ausgeführt. Unabhängiges Review und GitHub-CI werden am veröffentlichten Commit geprüft.
+- **Ergebnis des Abgleichs:** Alle zwölf Kurzangaben jeweils genau einmal erhalten (darunter sechs von Tom), sieben vollständige Originalblöcke und beide mehrzeiligen Prompts erhalten; 90 relative Markdown-Links in 20 betroffenen Dateien ohne fehlendes Ziel. Diff-/Indexprüfung ohne Befund; Anwendung, Build und Workflow sind gegenüber dem übernommenen main unverändert.
