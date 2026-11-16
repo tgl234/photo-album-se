@@ -28,6 +28,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
 | PL-05 – AlbumService-Anbindung | [pl-05-albumservice.md](pl-05-albumservice.md) | Kurzangaben vom 07.11.; Einzelnachweise vom 07./09.11.; Promptfassung 2 und gekürzte Fassung 3 |
 | PL-05 – Galerie und Einzelansicht | [pl-05-galerie.md](pl-05-galerie.md) | Galerie-Kurzangabe und vollständige Einzelnachweise vom 10./11.11.; Integrationsprüfung gesondert dokumentiert |
+| PL-01 – Anzeigeperformance | [pl-01-anzeigeperformance.md](pl-01-anzeigeperformance.md) | Gemeinsamer künstlicher Bestand, Messwerkzeug und vorbereiteter Mac-Ablauf; NFA-05-Abnahme offen |
 | PL-01 – Main-Anbindung | [pl-01-main-anbindung.md](pl-01-main-anbindung.md) | Umsetzung, Main-Regression und Mac-Sicht-/Neustartprüfung vom 12.11.2026 |
 | PL-05 – D6-Bestandsprüfung | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) | Historischer Nachweis vom 09.11. mit vollständigen Nachträgen vom 10./12.11.; Konfliktabgleich vom 16.11. für PR #27 |
 | PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |

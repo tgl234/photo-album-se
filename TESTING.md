@@ -1,5 +1,33 @@
 # FrameVault – Testprotokoll
 
+## 16.11.2026 – PL-01: NFA-05-Vorbereitung, keine Performance-Abnahme
+
+Basis `667f571`, Branch `feature/pl-01-anzeigeperformance`. Laut vom Nutzer weitergegebener Abstimmung übernimmt Niklas Kachelgalerie/Windows-Abgleich, Lennart gemeinsamen Bildbestand/Messwerkzeug/Mac-Messung. Erste 30 Bilder vollständig und ohne Scrollen; 1280×800 logische Scene-Pixel sind noch Referenzvorschlag, dessen Layout-Machbarkeit Niklas prüft. **Kein produktiver UI-/Dienst-/Infrastrukturcode geändert.**
+
+Umgebung: macOS **26.6.2** (25G83), arm64, **Apple M4, 16 GiB RAM**, JetBrains JDK **21.0.8+9-b1038.72**, Maven **3.9.11**, JavaFX **21.0.6+3**. JAVA_HOME nur prozesslokal. Beobachteter Bildschirm 1710×1107 logische Pixel, Output-Skalierung 2×; Scene im Diagnose-Lauf 1280×800. Energiebedingungen sind für eine spätere echte Abnahme zusätzlich zu erfassen.
+
+| Tatsächlich ausgeführt | Ergebnis |
+| --- | --- |
+| Früher Sandbox-Test `Nfa05DatensatzTest` | Native Test-JVM mit Exit 134 beendet, kein Testnachweis. Mit Desktop-/Native-Zugriff weitergeprüft. |
+| Früher vollständiger Opt-in-Verify | 295 erfolgreich, ein explizites Generator-/Serienwerkzeug übersprungen. |
+| Weiterer Verify vor Testausführung | `TestDaten 2.class` und weitere doppelte generierte Klassendateien verhinderten Surefire-Erkennung. Buildausgaben unter `target/nfa05-pruefung/build-sicherung/` erhalten und frisch kompiliert; Quellen/Prüfbestand erhalten. Ursache der duplizierten Builddateien nicht abschließend geklärt. |
+| Prototyp v1: echte Bildschirmkalibrierung | Fehlgeschlagen: exakter RGB-Vergleich nicht bestätigt, beobachtete maximale Kanalabweichung ca. 0,361. Erfassungs-/Darstellungsursache nicht abschließend bestimmt. Kein Erfolgsnachweis. |
+| v2: `Nfa05SichtpruefungJavaFxTest`, JavaFX + `framevault.nfa05.bildschirmtest=true` | **7 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**, 3,041 s, Ende **10:39:49 Europe/Berlin**; einschließlich echter Bildschirmaufnahme an künstlicher 30er-Testansicht. Vier ordinale Messmarken je Bild ersetzen den unzuverlässigen exakten RGB-Vergleich. |
+| Gemeinsamen Bestand v2 erzeugen, prüfen und archivieren | **1.000 Bilder**, 500 JPEG/500 PNG, jeweils 1920×1080 oder 1080×1920, separate künstliche Originale und verwaltete Kopien; Manifest-/JSON-Abgleich erfolgreich. Werkzeuglauf 45,852 s, Ende 10:41:37. ZIP 114.492.185 Byte (109,19 MiB), SHA-256 in docs/NFA-05.md. Kein Import-/NFA-Nachweis. |
+| v2-Diagnose ohne ausreichenden Fokus | `STARTBEDINGUNG_FEHLT`, keine Albumzeit und kein sichtbarer Erfolg. |
+| Weiterer Verify mit zusätzlichem Bildschirmtest | **Ein Fehlschlag wegen fehlendem Fokus des Testfensters**; restliche Prüfungen bestanden, Generator-/Serienwerkzeug übersprungen. Die echte Bildschirmkalibrierung bleibt deshalb ein separat opt-in auszuführender Desktoptest unter passenden Fokusbedingungen. |
+| v2-Diagnose mit vom Nutzer angebotenem Fensterfokus | Echter `Main.Start`-Lebenszyklus mit gemeinsamem Bestand, eine frische Mess-JVM. **Maximal 5 vollständig sichtbare Bilder, Status `30_BILDER_NICHT_SICHTBAR`, `nfa05Erfuellt: false`**, Exit 0. Vollständiger Bestand nach Hash-/JSON-Prüfung unverändert. Kein 30-Bilder-Zeitwert und keine Abnahme. Ende **10:46:26 Europe/Berlin**. |
+| Abschließend `./mvnw -B verify -Dframevault.javafxTests=true -DreuseForks=false` | **BUILD SUCCESS, 297 Definitionen: 295 erfolgreich, 0 Fehler/Fehlschläge, 2 explizit übersprungen** (Generator-/Serienwerkzeug und gesonderte Bildschirmkalibrierung). **21,868 s**, Ende **10:47:48 Europe/Berlin**. Surefire-XML-Summe zusätzlich bestätigt. Bestehende acht Fensterprüfungen und sechs automatische Sichtwerkzeugfälle enthalten. Die separat bestandene Bildschirmkalibrierung oben wird nicht als in diesem Lauf ausgeführt ausgegeben. |
+
+Neue reguläre Werkzeugtests prüfen reproduzierbare Bytes im selben JDK, verweigertes Überschreiben, Zusatz-/Fremdpfade und erkennbare Datenänderungen. Die JavaFX-Werkzeugtests prüfen 30 richtige Bildpfade, Bildinhalt, fehlende/versteckte/geclippte/außerhalb liegende Bilder und falsche/doppelte Bilder. Ihre künstliche Testansicht ist keine produktive Kachelgalerie und kein NFA-05-Nachweis.
+
+Rohlogs lokal unter `target/nfa05-pruefung/`: `sandbox-fehllauf.log`, `verify.log`, `verify-final.log` (doppelte Klassen), `verify-frisch.log`, `kalibrierung-diagnose.log`, `kalibrierung-farben.log`, `kalibrierung-v2.log`, `bestand-v2-erzeugen.log`, `diagnose-liste-v2.log`, `verify-v2-final.log` (Fokusfehler), `diagnose-liste-v2-fokus.log`, `verify-v2-standard.log`. Maßgebliche v2-Diagnose: `target/nfa05-ergebnisse/serie-2026-11-16T09-46-21.943506Z-bee7aa2d/serie.json`. `clean` entfernt lokale target-Artefakte; gemeinsames ZIP vorher sichern. Nach dem letzten Verify nur Dokumentation gepflegt.
+
+**Windows-AK-IMG-01:** Niklas meldet laut Nutzerweitergabe die sichtbare Neustartprüfung mit Platzhalter, erhaltenen Fotodaten und weiter sichtbarem Kontrollbild. Das ist seine Rückmeldung, kein eigener Windows-Lauf dieses Chats. Exakter Commit, OS/JDK und sein Protokoll fehlen hier noch; die Kontrastkorrektur bei Auswahl übernimmt Niklas. Keine Issue-Checkbox daraus eigenmächtig geändert.
+
+**Offen:** Kachelgalerie, endgültige Referenzfestlegung, gemeinsame unveränderte ZIP-Übertragung, vollständige Mac-/Windows-Zehnerserien unter dokumentierten Rechner-/Fokusbedingungen, Bildnachweissichtung, unabhängiges Review und CI des veröffentlichten Pakets. NFA-05 und Issue #14 bleiben offen. [Anleitung und Messgrenzen](docs/NFA-05.md), [KI-Nachweis](docs/ai-usage/pl-01-anzeigeperformance.md).
+
+
 ## 16.11.2026 – main-Konfliktlösung für PR #27
 
 - Den sauberen bestehenden Branch `docs/d6-pruefprotokoll` bei `8b966dd` mit `origin/main` bei `3e399b602c26520be6bcc57aecd6abcd8a655433` zusammengeführt. Dieser main enthält den Merge von #31. Beide Konflikte betreffen nur `TESTING.md` und die KI-Übersicht; die neuen Main-/Mac-Prüfprotokolle sowie alle historischen D6-Notizen und Nachträge bleiben erhalten.

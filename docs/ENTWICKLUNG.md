@@ -99,3 +99,9 @@ Die automatisierten Formular-/Galerietests verwenden die vorhandenen Dienste und
 | `de.dhbw.framevault.ui` | JavaFX-Oberfläche und Navigationszustand | application, domain |
 
 `Main.Start` im Wurzelpaket ist der gemeinsame Verdrahtungsort und kennt die konkreten Komponenten dieser Schichten.
+
+## NFA-05: Messvorbereitung
+
+Gemeinsamen künstlichen 1.000-Bilder-Bestand, plattformgleiche Befehle, Messdefinition und Übergabepunkte beschreibt [NFA-05](NFA-05.md). Generator und Messserie sind explizite Testwerkzeuge unter `src/test/java/de/dhbw/framevault/performance/`; sie laufen nicht im normalen Verify oder in der CI. Der Produktionsstart erzeugt keine Prüfdaten.
+
+Die Kalibrierung prüft zusätzlich zum Bildladen die tatsächliche Bildschirmaufnahme an einer künstlichen Testansicht. Niklas übernimmt Kachelgalerie und Windows-Abgleich. Die vorgeschlagenen 1280×800 logischen Pixel und die reale Darstellung der ersten 30 Bilder sind vor der Abnahmeserie gemeinsam zu bestätigen. Ein Diagnose-Lauf der bisherigen Liste und ein erfolgreicher Werkzeugtest sind kein erfüllter NFA-05-Nachweis.
