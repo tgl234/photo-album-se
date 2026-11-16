@@ -359,7 +359,8 @@ class GalerieJavaFxTest {
             fenster.schreibFehler = true;
             DialogPane ioFehler = formularOeffnen(fenster, "Umbenennen …", "Album umbenennen");
             absenden(ioFehler, "Nicht übernommen");
-            String meldung = "Das Album konnte nicht gespeichert werden. Bitte versuche es erneut.";
+            String meldung = "Das Album wurde nicht gespeichert. Grund: Die Albumdaten konnten nicht gespeichert werden. "
+                    + "Es wurde nichts geändert. Bitte versuche es erneut.";
             warte(() -> fx(() -> hatText(ioFehler, meldung)));
             fx(() -> {
                 assertEquals("Nicht übernommen", ((TextField) ioFehler.lookup(".text-field")).getText());

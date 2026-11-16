@@ -57,6 +57,10 @@ class AenderungsMeldungenTest {
         String text = AenderungsMeldungen.fehler(new AenderungsErgebnis.NichtUebernommen<>(
                 AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN), "Das Album konnte nicht gelöscht werden.");
         assertTrue(text.startsWith("Das Album konnte nicht gelöscht werden."));
+        assertTrue(text.contains("Grund: Die Albumdaten konnten nicht gespeichert werden."));
         assertTrue(text.contains("nichts geändert"));
+        String kopie = AenderungsMeldungen.fehler(new AenderungsErgebnis.NichtUebernommen<>(
+                AenderungsErgebnis.Grund.KOPIE_FEHLGESCHLAGEN), "Das Album wurde nicht gelöscht.");
+        assertTrue(kopie.contains("Grund: Die Bildkopien konnten nicht bearbeitet werden."));
     }
 }

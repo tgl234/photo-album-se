@@ -42,7 +42,7 @@ final class AenderungsMeldungen {
      * Fehlermeldung, wenn eine Änderung nicht übernommen wurde; leer bei {@code Abgeschlossen}
      * und {@code BereinigungAusstehend} (beide gelten als übernommen).
      *
-     * @param vorgang z. B. „Das Album konnte nicht gespeichert werden.“
+     * @param vorgang z. B. „Das Album wurde nicht gespeichert.“; danach folgen Grund und Zustand
      */
     static String fehler(AenderungsErgebnis<?> ergebnis, String vorgang) {
         if (ergebnis.uebernommen()) {
@@ -52,9 +52,14 @@ final class AenderungsMeldungen {
             return WIEDERHERSTELLUNG;
         }
         AenderungsErgebnis.NichtUebernommen<?> nein = (AenderungsErgebnis.NichtUebernommen<?>) ergebnis;
-        if (nein.grund() == AenderungsErgebnis.Grund.GESPERRT) {
+        String grund = switch (nein.grund()) {
+            case GESPERRT -> null;
+            case KOPIE_FEHLGESCHLAGEN -> "Grund: Die Bildkopien konnten nicht bearbeitet werden.";
+            case SPEICHERN_FEHLGESCHLAGEN -> "Grund: Die Albumdaten konnten nicht gespeichert werden.";
+        };
+        if (grund == null) {
             return GESPERRT;
         }
-        return vorgang + " Es wurde nichts geändert. Bitte versuche es erneut.";
+        return vorgang + " " + grund + " Es wurde nichts geändert. Bitte versuche es erneut.";
     }
 }

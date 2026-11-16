@@ -1,6 +1,5 @@
 package de.dhbw.framevault.ui;
 
-import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.NamensErgebnis;
@@ -42,6 +41,7 @@ final class AlbumNavigation extends BorderPane {
     /** Gesperrt, solange der Koordinator Bereinigung/Wiederherstellung meldet (D6). */
     private final BooleanProperty gesperrt = new SimpleBooleanProperty(false);
     private final Label sperrHinweis = new Label();
+    private final AlbumLoeschAblauf loeschAblauf;
     private final Button aktualisieren = new Button("Aktualisieren");
     private final VBox uebersicht;
     private final AlbumNavigationModell modell;
@@ -65,6 +65,23 @@ final class AlbumNavigation extends BorderPane {
     private AlbumNavigation(AlbumService service, Optional<BildAnzeigeService> bilder, Executor hintergrund) {
         this.service = service;
         this.hintergrund = hintergrund;
+        this.loeschAblauf = new AlbumLoeschAblauf(service, hintergrund, Platform::runLater,
+                new AlbumLoeschAblauf.Oberflaeche() {
+                    @Override
+                    public void bestaetigen(AlbumService.LoeschInfo info, Runnable loeschen, Runnable abbrechen) {
+                        loeschenBestaetigen(info, loeschen, abbrechen);
+                    }
+
+                    @Override
+                    public void melden(String text, boolean fehler) {
+                        hinweisZeigen(text, fehler);
+                    }
+
+                    @Override
+                    public void neuLaden() {
+                        modell.nachAenderungLaden(null);
+                    }
+                });
         galerieAktiv = bilder.isPresent();
         modell = bilder.isPresent()
                 ? new AlbumNavigationModell(service, bilder.orElseThrow(), hintergrund, Platform::runLater, this::anzeigen)
@@ -134,6 +151,7 @@ final class AlbumNavigation extends BorderPane {
     }
 
     void schliessen() {
+        loeschAblauf.schliessen();
         modell.schliessen();
         vorschauenSchliessen();
     }
@@ -164,24 +182,18 @@ final class AlbumNavigation extends BorderPane {
         });
     }
 
-    /** UC-04: Bestätigung mit Name und Fotoanzahl, dann Löschen über den Koordinator im Hintergrund. */
+    /** UC-04: Ablauf mit Lebenszyklusschutz in {@link AlbumLoeschAblauf}. */
     private void auswahlLoeschen() {
         Album album = albumListe.getSelectionModel().getSelectedItem();
         if (album == null || gesperrt.get()) {
             return;
         }
+        loeschAblauf.starten(album.id());
         gesperrt.set(true);
-        hintergrund.execute(() -> {
-            try {
-                AlbumService.LoeschInfo info = service.loeschInfo(album.id());
-                Platform.runLater(() -> loeschenBestaetigen(info));
-            } catch (RuntimeException fehler) {
-                Platform.runLater(() -> nachLoeschen(Optional.empty(), fehler));
-            }
-        });
     }
 
-    private void loeschenBestaetigen(AlbumService.LoeschInfo info) {
+    /** Bestätigung mit Name, Fotoanzahl und Originalschutz (GR-08); „Abbrechen“ ist Standard. */
+    private void loeschenBestaetigen(AlbumService.LoeschInfo info, Runnable loeschen, Runnable abbrechen) {
         ButtonType loeschenTyp = new ButtonType("Löschen", ButtonType.OK.getButtonData());
         Alert frage = new Alert(Alert.AlertType.CONFIRMATION,
                 AenderungsMeldungen.loeschFrage(info.album().name().wert(), info.anzahlFotos()),
@@ -191,41 +203,23 @@ final class AlbumNavigation extends BorderPane {
         if (fenster() != null) {
             frage.initOwner(fenster());
         }
-        // Abbrechen ist Standard, damit Enter nicht versehentlich löscht.
         ((Button) frage.getDialogPane().lookupButton(loeschenTyp)).setDefaultButton(false);
         ((Button) frage.getDialogPane().lookupButton(ButtonType.CANCEL)).setDefaultButton(true);
-        if (frage.showAndWait().filter(loeschenTyp::equals).isEmpty()) {
-            modell.nachAenderungLaden(null);
-            return;
+        if (frage.showAndWait().filter(loeschenTyp::equals).isPresent()) {
+            loeschen.run();
+        } else {
+            abbrechen.run();
         }
-        hintergrund.execute(() -> {
-            try {
-                AenderungsErgebnis<Album> ergebnis = service.loeschen(info.album().id());
-                Platform.runLater(() -> nachLoeschen(Optional.of(ergebnis), null));
-            } catch (RuntimeException fehler) {
-                Platform.runLater(() -> nachLoeschen(Optional.empty(), fehler));
-            }
-        });
     }
 
-    private void nachLoeschen(Optional<AenderungsErgebnis<Album>> ergebnis, RuntimeException fehler) {
-        modell.nachAenderungLaden(null);
-        String meldung = fehler != null
-                ? AlbumFormularModell.meldung(fehler)
-                : AenderungsMeldungen.fehler(ergebnis.orElseThrow(), "Das Album konnte nicht gelöscht werden.");
-        if (ergebnis.isPresent() && ergebnis.get() instanceof AenderungsErgebnis.BereinigungAusstehend<Album>) {
-            meldung = AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND;
+    private void hinweisZeigen(String text, boolean fehler) {
+        Alert hinweis = new Alert(fehler ? Alert.AlertType.ERROR : Alert.AlertType.INFORMATION, text, ButtonType.OK);
+        hinweis.setTitle("Album löschen");
+        hinweis.setHeaderText(null);
+        if (fenster() != null) {
+            hinweis.initOwner(fenster());
         }
-        if (!meldung.isEmpty()) {
-            Alert hinweis = new Alert(fehler != null || !ergebnis.get().uebernommen()
-                    ? Alert.AlertType.ERROR : Alert.AlertType.INFORMATION, meldung, ButtonType.OK);
-            hinweis.setTitle("Album löschen");
-            hinweis.setHeaderText(null);
-            if (fenster() != null) {
-                hinweis.initOwner(fenster());
-            }
-            hinweis.showAndWait();
-        }
+        hinweis.showAndWait();
     }
 
     private Window fenster() {
@@ -248,7 +242,7 @@ final class AlbumNavigation extends BorderPane {
         boolean bereit = !zustand.laedt() && zustand.fehler().isEmpty();
         String sperre = AenderungsMeldungen.sperrHinweis(service.bearbeitungsZustand());
         sperrHinweis.setText(sperre);
-        gesperrt.set(!sperre.isEmpty());
+        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft());
         zeigeStatus(status, zustand, "Alben werden geladen …");
         aktualisieren.setDisable(zustand.laedt());
         albumListe.setDisable(!bereit);

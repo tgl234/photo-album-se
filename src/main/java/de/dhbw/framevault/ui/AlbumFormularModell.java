@@ -27,9 +27,20 @@ final class AlbumFormularModell {
      * @param fehler    Meldung zur letzten Eingabe; leer, wenn keine
      * @param ergebnis  gesetzt nach erfolgreichem Speichern, sonst {@code null}
      */
-    record Zustand(boolean speichert, String fehler, NamensErgebnis ergebnis) {
+    /**
+     * @param speichert {@code true}, solange der Dienst arbeitet; dann keine zweite Eingabe
+     * @param fehler    Meldung zur letzten Eingabe; leer, wenn keine
+     * @param ergebnis  gesetzt nach erfolgreichem Speichern, sonst {@code null}
+     * @param gesperrt  {@code true}, wenn der Koordinator weitere Änderungen sperrt (D6);
+     *                  dann ist nur noch Schließen/Abbrechen möglich
+     */
+    record Zustand(boolean speichert, String fehler, NamensErgebnis ergebnis, boolean gesperrt) {
         Zustand {
             Objects.requireNonNull(fehler);
+        }
+
+        Zustand(boolean speichert, String fehler, NamensErgebnis ergebnis) {
+            this(speichert, fehler, ergebnis, false);
         }
 
         boolean fertig() {
@@ -77,7 +88,11 @@ final class AlbumFormularModell {
 
     /** Übergibt die Eingabe unverändert an den Dienst. Während des Speicherns oder danach ohne Wirkung. */
     void absenden(String eingabe) {
-        if (geschlossen || zustand.speichert() || zustand.fertig()) {
+        if (geschlossen || zustand.speichert() || zustand.fertig() || zustand.gesperrt()) {
+            return;
+        }
+        if (!service.bearbeitungsZustand().aenderungenErlaubt()) {
+            anzeigen(new Zustand(false, AenderungsMeldungen.GESPERRT, null, true));
             return;
         }
         String text = eingabe == null ? "" : eingabe;
@@ -93,7 +108,8 @@ final class AlbumFormularModell {
                         case AenderungsErgebnis.BereinigungAusstehend<NamensErgebnis> ok ->
                                 new Zustand(false, "", ok.wert());
                         default -> new Zustand(false,
-                                AenderungsMeldungen.fehler(ergebnis, "Das Album konnte nicht gespeichert werden."), null);
+                                AenderungsMeldungen.fehler(ergebnis, "Das Album wurde nicht gespeichert."), null,
+                                ergebnis.sperrtWeitereAenderungen());
                     };
                     oberflaeche.execute(() -> uebernehmen(neu));
                 } catch (RuntimeException fehler) {
