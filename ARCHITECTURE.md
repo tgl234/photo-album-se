@@ -1,8 +1,8 @@
 # FrameVault – Architektur
 
-Stand: 09.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern)
+Stand: 12.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern)
 
-Dieses Dokument beschreibt den **implementierten** Stand auf `main`. Geplante, noch nicht umgesetzte Teile sind ausdrücklich als „geplant“ markiert.
+Dieses Dokument beschreibt den **implementierten** Stand einschließlich der Main-Anbindung (Teil von #14). Geplante, noch nicht umgesetzte Teile sind ausdrücklich als „geplant“ markiert.
 
 ## 1 Schichten
 
@@ -15,6 +15,7 @@ flowchart TB
     end
     subgraph application["application"]
         AS[AlbumService]
+        BILD[BildAnzeigeService]
         BS{{"«Port» BestandSpeicher"}}
         BA{{"«Port» BildAblage"}}
     end
@@ -26,8 +27,9 @@ flowchart TB
         DBA[DateiBildAblage]
         MEM[InMemoryBestandSpeicher]
     end
-    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & JSON
-    Modell --> AS
+    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & BILD & JSON & DBA
+    Modell --> AS & BILD
+    BILD --> BS & BA
     AS --> BS
     AS --> Bestand
     JSON -. implementiert .-> BS
@@ -38,9 +40,9 @@ flowchart TB
 | Paket | Verantwortung | Wichtige Klassen |
 | --- | --- | --- |
 | `domain` | Regeln und Wertobjekte, unveränderlich | `AlbumName` (1–50 Codepoints, Vergleich ohne Groß-/Kleinschreibung, „1“-Anhang), `Album`, `Photo`, `Bestand` (Integrität, Kapazität 1.000, Duplikate per SHA-256), `TextRegeln`, `FotoTitel`, `FotoBeschreibung`, `BildPfad`, `Sha256`, `RegelVerletzung` |
-| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`), `NamensErgebnis`, `BestandSpeicher`, `BildAblage`, `SpeicherFehler` |
+| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`), `BildAnzeigeService`, `BildAnzeige`, `BildStatus`, `NamensErgebnis`, `BestandSpeicher`, `BildAblage`, `SpeicherFehler` |
 | `infrastructure` | Adapter für Dateien und JSON | `JsonBestandSpeicher`, `DateiBildAblage`, `Datenordner`, `Hashing`, `InMemoryBestandSpeicher` (Tests) |
-| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell` |
+| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell`, `BildVorschau`, `BildVorschauModell` |
 
 ## 2 Klassendiagramm (Domäne und Anwendung)
 
@@ -192,21 +194,21 @@ Bei **„übernommen – Bereinigung ausstehend“** bleiben Journal und Bearbei
 
 ## 6 Oberfläche (PL-05)
 
-Stand: 10.11.2026. Dieser Abschnitt dokumentiert die Navigation und den Galerie-Übergabepunkt für UC-02/06, FA-01/06. Technische Grundlage: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md), gemeinsame Verträge: [DATENVERTRAG](docs/DATENVERTRAG.md).
+Stand: 12.11.2026. Dieser Abschnitt dokumentiert die Navigation und den Galerie-Übergabepunkt für UC-02/06, FA-01/06. Technische Grundlage: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md), gemeinsame Verträge: [DATENVERTRAG](docs/DATENVERTRAG.md).
 
-- `Main.Start` übernimmt als JavaFX-`Application` die zentrale Verdrahtung außerhalb der UI-Schicht: `Datenordner.standard()` → `JsonBestandSpeicher` → `AlbumService`. Dienst und ein einzelner Hintergrund-Executor werden an `FrameVaultApp` übergeben. Beim Schließen werden ausstehende UI-Antworten entwertet und der Executor beendet.
-- `FrameVaultApp` baut das Fenster; der zusätzliche Konstruktor `(AlbumService, BildAnzeigeService, Executor)` reicht beide Dienste an `AlbumNavigation` weiter. Ohne Main-Anbindung bleibt der bisherige Zweier-Konstruktor für die Metadatenansicht erhalten. Die UI kennt keine Infrastruktur und verwendet die gemeinsamen `Album`-, `AlbumId`-, `Photo`-, `BildAnzeige`- und `BildStatus`-Typen; keine Beispiele im Anwendungsstart.
+- `Main.Start` übernimmt als JavaFX-`Application` die zentrale Verdrahtung außerhalb der UI-Schicht: `Datenordner.standard()` wird einmal ausgewertet; dieselbe `JsonBestandSpeicher`-Instanz versorgt `AlbumService` und `BildAnzeigeService`. `DateiBildAblage` verwendet denselben Datenordner. Beide Dienste und der einzelne Hintergrund-Executor werden über den Dreier-Konstruktor an `FrameVaultApp` übergeben. Beim Schließen werden ausstehende UI-Antworten entwertet und der Executor beendet.
+- `FrameVaultApp` baut das Fenster; der zusätzliche Konstruktor `(AlbumService, BildAnzeigeService, Executor)` reicht beide Dienste an `AlbumNavigation` weiter. Der bisherige Zweier-Konstruktor bleibt für die Metadatenansicht erhalten; Main verwendet den Dreier-Konstruktor. Die UI kennt keine Infrastruktur und verwendet die gemeinsamen `Album`-, `AlbumId`-, `Photo`-, `BildAnzeige`- und `BildStatus`-Typen; keine Beispiele im Anwendungsstart.
 - `AlbumNavigationModell` hält ausschließlich UI-Zustand, Auswahl, Lade- und Fehlerstatus. Es ruft die Anwendungsdienste im Hintergrund auf; Ergebnisse werden über `Platform.runLater` auf dem JavaFX-Thread angezeigt. Anfragenummern für Album und Einzelfoto verwerfen verspätete Antworten. `BildVorschau` übernimmt asynchrones JavaFX-Laden und Platzhalter; ihr eigenes UI-Lademodell entwertet alte Bildantworten und beim Verlassen werden Listener/Ladeaufträge entfernt. Die Zustandsmodelle sind mit kontrollierten Testdoubles ohne JavaFX prüfbar.
 - `AlbumService.alle()` liefert `List<Album>` nach Erstellzeit und ID. Die Übersicht zeigt Namen, da `Album` keine Fotoanzahl enthält. Ein zusätzlicher vollständiger Bestandsabruf pro Album wird vermieden.
-- Mit Bilddienst lädt die Galerie `BildAnzeigeService.bilderVon(AlbumId)`, die Einzelansicht `bildFuer(PhotoId)`. Bildstatus und Pfad stammen ausschließlich vom Dienst. Titel/Beschreibung bleiben bei fehlenden Kopien und Ladefehlern sichtbar; bei fehlgeschlagenem Einzelabruf bleiben die zuletzt gelieferten Metadaten erhalten. Der bisherige Start ohne Bilddienst verwendet weiter `AlbumService.fotosVon(AlbumId)` für die Metadatenansicht. Die Navigation übernimmt keine Fachregeln und speichert nie.
+- Mit Bilddienst lädt die Galerie `BildAnzeigeService.bilderVon(AlbumId)`, die Einzelansicht `bildFuer(PhotoId)`. Bildstatus und Pfad stammen ausschließlich vom Dienst. Titel/Beschreibung bleiben bei fehlenden Kopien und Ladefehlern sichtbar; bei fehlgeschlagenem Einzelabruf bleiben die zuletzt gelieferten Metadaten erhalten. Der weiterhin verfügbare Zweier-Konstruktor verwendet `AlbumService.fotosVon(AlbumId)` für die Metadatenansicht. Die Navigation übernimmt keine Fachregeln und speichert nie.
 - Beim Zurückkehren oder Aktualisieren wird die Übersicht neu geladen. Die Auswahl wird anhand von `AlbumId` wiederhergestellt, auch wenn Name oder Listenposition geändert wurden; bei fehlender ID wird sie aufgehoben.
 
 PL-03 ist vorhanden und für das Lesen eingebunden. `JsonBestandSpeicher` verwendet `framevault-data.json` im bestehenden plattformspezifischen Datenordner (Windows: `%LOCALAPPDATA%\FrameVault`, macOS: `~/Library/Application Support/FrameVault`). `framevault.home` kann den Ort für Tests überschreiben. Ein fehlender Erstbestand ist leer; unlesbare, beschädigte, unbekannte oder unklare Bestände werden als Fehler gemeldet. Auch JSON `null` und eine Datei im Datenordnerpfad gelten nicht als leer. Die UI übersetzt Fehlerarten in verständliche Meldungen und bietet Wiederholen an, ohne technische Ausnahmeinhalte anzuzeigen. Die Navigation liest ausschließlich.
 
 Die Schichtengrenzen bleiben: UI → Anwendung → Domäne; Infrastruktur implementiert Anwendungsports. Nur der Startpunkt setzt die konkreten Komponenten zusammen. Der einzelne Executor serialisiert die Leseaufträge dieser Oberfläche; er ist kein Ersatz für den noch offenen Änderungskoordinator oder eine Instanzsperre.
 
-Noch abzustimmen beziehungsweise zu integrieren:
+Integrationsstand und offene Nachweise:
 
-- **Tom:** `erstellen(String)` und `umbenennen(AlbumId, String)` mit `NamensErgebnis` sind vorhanden, die Albumformulare fehlen. Nach deren Integration muss die Übersicht nach erfolgreicher Speicherung neu geladen und das betreffende Album über seine ID ausgewählt werden. Der manuelle Ablauf Anlegen → Neustart → Wiederanzeigen ist bis dahin blockiert.
-- **Lennart/Niklas (10.11.):** Bildanzeige-Dienst und UI-Übergabepunkt sind vorhanden und mit isolierten Daten geprüft. Lennart muss in Main denselben JsonBestandSpeicher für beide Dienste und DateiBildAblage mit demselben Datenordner verdrahten und den Dreier-Konstruktor aufrufen. Danach folgt die gemeinsame sichtbare AK-IMG-01-Abnahme mit App-Neustart. Import- und Fotometadatendienste sind noch nicht eingebunden. [Genaue Übergabe und Prüffolge](docs/BILDANZEIGE.md).
+- **Albumformulare:** integriert; gemeinsame Formular-/Galerietests prüfen Neuladen und ID-Auswahl. Der bestehende Windows-Neustartnachweis und die automatisierten Prüfungen sind in TESTING.md getrennt dokumentiert.
+- **Main/Bildanzeige (12.11.):** Verdrahtung implementiert; `MainJavaFxTest` prüft Main.Start, dekodiertes Einzelbild, Metadaten und Executor-Ende. Lennart bestätigt die Mac-Sichtprüfung von Galerie/Einzelansicht, fehlender Kopie nach echtem Neustart und Dekodierfehler. Fremdes Review/CI des Main-Pakets, weitere Plattformen und NFA-05 bleiben offen. Import- und Fotometadatendienste sind nicht an den Start/UI angebunden. [Vertrag und Nachweise](docs/BILDANZEIGE.md).
 - **Robin/Tom/Lennart:** D6 mit koordinierten Änderungen, Löschung und Wiederanlauf bleibt offen. Dieser Schritt implementiert keine Löschfunktion. Tags, Mehrfachzuordnung und NFA-05-Abnahme gehören nicht zu dieser Änderung.

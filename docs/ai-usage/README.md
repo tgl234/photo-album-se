@@ -13,7 +13,7 @@ Die früheren Tabellennummern werden nicht als neue Kennungen fortgeführt.
 
 Datierte Ergebnisse, offene Prüfungen und alte Versions-/Commitangaben sind
 historische Nachweise. Sie bestätigen keine heutige Funktion oder Freigabe.
-Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches. Inzwischen sind die Galerie-Nachweise aus #26 und der Fotoimport-Nachweis aus #30 auf main vorhanden. Auf dem zugehörigen PR-Branch ergänzt #27 seinen vollständigen historischen D6-Nachweis einschließlich der Nachträge vom 10./12.11. und des aktuellen Reviewabgleichs; eine Mergefreigabe wird daraus nicht abgeleitet.
+Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches. Inzwischen sind die Galerie-Nachweise aus #26, der Fotoimport-Nachweis aus #30 und die Main-Anbindung aus #31 auf main vorhanden. Auf dem zugehörigen PR-Branch ergänzt #27 seinen vollständigen historischen D6-Nachweis einschließlich der Nachträge vom 10./12.11. und des datierten Konfliktabgleichs vom 16.11.; eine Mergefreigabe wird daraus nicht abgeleitet.
 
 ## Arbeitspakete und Themen
 
@@ -28,7 +28,8 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
 | PL-05 – AlbumService-Anbindung | [pl-05-albumservice.md](pl-05-albumservice.md) | Kurzangaben vom 07.11.; Einzelnachweise vom 07./09.11.; Promptfassung 2 und gekürzte Fassung 3 |
 | PL-05 – Galerie und Einzelansicht | [pl-05-galerie.md](pl-05-galerie.md) | Galerie-Kurzangabe und vollständige Einzelnachweise vom 10./11.11.; Integrationsprüfung gesondert dokumentiert |
-| PL-05 – D6-Bestandsprüfung | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) | Historischer Nachweis vom 09.11. mit vollständigen Nachträgen vom 10./12.11.; aktueller Reviewabgleich für PR #27 |
+| PL-01 – Main-Anbindung | [pl-01-main-anbindung.md](pl-01-main-anbindung.md) | Umsetzung, Main-Regression und Mac-Sicht-/Neustartprüfung vom 12.11.2026 |
+| PL-05 – D6-Bestandsprüfung | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) | Historischer Nachweis vom 09.11. mit vollständigen Nachträgen vom 10./12.11.; Konfliktabgleich vom 16.11. für PR #27 |
 | PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |
 | Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |

@@ -23,11 +23,11 @@ Dies ändert keine dauerhafte Windows-Einstellung. Der Wrapper nutzt `JAVA_HOME`
 
 ## Datenquelle und Umfang
 
-Stand 07.11.2026: Die Oberfläche liest echte Alben und Foto-Metadaten über `AlbumService` und `JsonBestandSpeicher`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben mehr erzeugt. Die Navigation schreibt keine Daten.
+Stand 12.11.2026: Die Oberfläche liest echte Alben über `AlbumService` und Galerie-/Einzelbilder über `BildAnzeigeService`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben mehr erzeugt. Die Navigation schreibt keine Daten.
 
-`Main.Start` verdrahtet die Komponenten; `FrameVaultApp` und `AlbumNavigation` erhalten den Dienst und einen Hintergrund-Executor. `AlbumNavigationModell` verwaltet Ladezustand und ID-Auswahl. Details und offene Schnittstellen stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
+`Main.Start` bestimmt den Datenordner einmal, erzeugt einen gemeinsamen `JsonBestandSpeicher` für beide Dienste und eine `DateiBildAblage` im selben Ordner. `FrameVaultApp(alben, bilder, hintergrund)` und `AlbumNavigation` erhalten beide Dienste und den bisherigen Hintergrund-Executor; beim Schließen werden Navigation und Executor beendet. `AlbumNavigationModell` verwaltet Ladezustand und ID-Auswahl. Details und offene Schnittstellen stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Dateiname, optionalen Titel und Beschreibung, noch keine Bildvorschau. Albumformulare (Neues Album, Umbenennen) sind angebunden; Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare (Neues Album, Umbenennen) sind angebunden; Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
 
 ## PL-02: Albumformulare und Neustart prüfen (I-02)
 
@@ -42,7 +42,7 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 
 ## PL-05: Navigation im Fenster prüfen
 
-Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Das ist keine produktive Main-Verdrahtung und keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
+Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die beiden JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
 
 Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tests. Ergebnisse und noch offene Prüfungen werden in [TESTING.md](../TESTING.md) festgehalten.
 
@@ -53,7 +53,7 @@ Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tes
 5. Während eines sichtbaren Ladevorgangs das Fenster verschieben/verkleinern; beim Laden der Fotoeinträge auch „Zurück zur Übersicht“ betätigen. Erwartet: Fenster und Zurück-Aktion bleiben bedienbar; eine spätere Fotoantwort öffnet das verlassene Album nicht wieder. Bei zu schnellem lokalen Laden ist dieser manuelle Teil nicht beobachtet; die verzögerte Abfrage wird gezielt im Modelltest geprüft. Dies ist keine NFA-05-Messung.
 6. App schließen und mit demselben Datenordner erneut starten. Erwartet: bereits gespeicherte Alben werden wieder angezeigt. Die Auswahl über einen App-Neustart hinweg ist nicht Bestandteil dieses Schritts.
 
-Leere Alben lassen sich über „Neues Album …“ anlegen. Für Foto-/Bildprüfungen ist weiterhin ein isolierter, mit dem Team vorbereiteter Bestand nötig, da der Fotoimport hier noch nicht angebunden ist. Testdaten aus automatisierten Tests werden nicht in den Benutzerbestand übernommen. Der normale Main-Aufruf nutzt bis zu Lennarts Bilddienst-Verdrahtung weiterhin die Metadatenansicht.
+Leere Alben lassen sich über „Neues Album …“ anlegen. Für Foto-/Bildprüfungen ist weiterhin ein isolierter, mit dem Team vorbereiteter Bestand nötig, da der Fotoimport hier noch nicht angebunden ist. Testdaten aus automatisierten Tests werden nicht in den Benutzerbestand übernommen. Der normale Main-Aufruf zeigt jetzt die Galerie; [Mac-Sichtprüfung mit Neustart](pruefprotokolle/PL-01_main-anbindung_macOS_2026-11-12.md).
 
 ### Leeren Bestand und Ladefehler getrennt prüfen
 
@@ -87,7 +87,7 @@ PL-03 speichert echt; Toms Formular aus #25 nutzt `AlbumService.erstellen(String
 2. Album öffnen und zur Übersicht zurückkehren. Erwartet: Leerhinweis im Album und anschließend erhaltene Auswahl.
 3. App vollständig schließen und mit demselben Datenordner erneut starten. Erwartet: das gespeicherte Album mit demselben Namen ist wieder sichtbar und lässt sich öffnen.
 
-Die automatisierten Formular-/Galerietests verwenden die vorhandenen Dienste und isolierten Speicher. Sie ersetzen die gemeinsame manuelle AK-IMG-01-Abnahme mit Lennart nach der Main-Anbindung nicht.
+Die automatisierten Formular-/Galerietests verwenden die vorhandenen Dienste und isolierten Speicher. Die Nutzerbestätigung der Mac-Sicht-/Neustartprüfung für AK-IMG-01 ist separat im oben verlinkten Protokoll dokumentiert; weitere Plattformen und NFA-05 bleiben offen.
 
 ## Paketstruktur
 

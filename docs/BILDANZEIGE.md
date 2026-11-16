@@ -1,6 +1,6 @@
 # Bildanzeige – Vertrag und Übergabe
 
-Stand: 10.11.2026 · Lennart/Niklas · Bezug #14/#18, UC-02/06, FA-01/06, GR-13, AK-IMG-01.
+Stand: 12.11.2026 · Lennart/Niklas · Bezug #14/#18, UC-02/06, FA-01/06, GR-13, AK-IMG-01.
 
 ## Implementiert
 
@@ -36,13 +36,13 @@ Dienstaufrufe laufen über den Hintergrund-Executor, Ergebnisse über `Platform.
 
 Hintergrundladen sowie Fortschritt-/Fehlerüberwachung folgen der [JavaFX-21-Image-API](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/image/Image.html).
 
-**Kompilierbarer Zwischenstand:** Der bisherige Konstruktor `FrameVaultApp(AlbumService, Executor)` bleibt für den aktuellen Main-Aufruf erhalten und zeigt weiterhin ausschließlich die bisherige Metadatenansicht über `AlbumService.fotosVon`. Er erzeugt keinen Ersatz-Bilddienst. **Der normale Anwendungsstart zeigt die Galerie erst nach Lennarts Main-Anbindung.**
+Der bisherige Konstruktor `FrameVaultApp(AlbumService, Executor)` bleibt für die Metadatenansicht und deren bestehende Tests erhalten; er erzeugt keinen Ersatz-Bilddienst. **Main verwendet jetzt den Dreier-Konstruktor und zeigt die Galerie.**
 
-## Main-Anbindung durch Lennart – noch offen
+## Main-Anbindung durch Lennart – implementiert
 
 **Kompatibilität mit Albumformularen (Integration vom 12.11.):** Nach dem Merge von #28 ist main `6b61eb8` mit den Formularen aus #25 in die Galerie übernommen. Beide Navigationskonstruktoren speichern AlbumService und Hintergrund-Executor für dieselben Dialogaufrufe; der Dreier-Konstruktor reicht zusätzlich den Bilddienst weiter. `AlbumNavigationModell.nachAenderungLaden(AlbumId)` bewahrt den achtteiligen Galeriezustand: Alben/ID-Auswahl bleiben erhalten bzw. werden neu geladen, alte Foto-/Bildlisten und Einzelfotozustand werden zurückgesetzt. Übersichtsladen entwertet dabei alte Album-/Fotoanfragen; die Ansicht bereinigt ihre Bildladungen. Gemeinsame JavaFX-Tests prüfen die Formularabläufe über beide App-Konstruktoren und danach Galerie/Einzelansicht. Auf dem tatsächlichen Integrationsstand sind 251 Tests mit JDK 21 und JavaFX-Opt-in erfolgreich, darunter sieben JavaFX-Ausführungen; die historischen Vorbereitungen bleiben eigene Nachweise in TESTING.md.
 
-In `Main.java` die Imports `java.nio.file.Path`, `de.dhbw.framevault.application.BildAnzeigeService` und `de.dhbw.framevault.infrastructure.DateiBildAblage` sowie in `Main.Start` das Feld `private BildAnzeigeService bilder;` ergänzen. In `init()` die bisherige AlbumService-Erzeugung durch diesen Block ersetzen; der bestehende Executor wird weiterhin verwendet:
+`Main.Start.init()` bestimmt den Datenordner einmal und verwendet dieselbe Speicherinstanz für beide Dienste. Der bestehende Hintergrund-Executor bleibt erhalten:
 
 ```java
 Path datenordner = Datenordner.standard();
@@ -51,24 +51,28 @@ alben = new AlbumService(speicher);
 bilder = new BildAnzeigeService(speicher, new DateiBildAblage(datenordner));
 ```
 
-In `start(Stage stage)` lautet der App-Aufruf anschließend:
+In `start(Stage stage)` erfolgt die Übergabe:
 
 ```java
 fenster = new FrameVaultApp(alben, bilder, hintergrund);
 ```
 
-Die Infrastruktur bleibt am Startpunkt; beide Dienste verwenden denselben Speicher und Datenordner. Die UI kennt keine Infrastrukturklassen. Main wird durch Niklas' Galerieänderung nicht geändert.
+Die Infrastruktur bleibt am Startpunkt; beide Dienste verwenden denselben Speicher und Datenordner. Die UI kennt keine Infrastrukturklassen. `stop()` schließt die Navigation und beendet weiterhin den Executor mit `shutdownNow()`.
 
-## Gemeinsame Abnahme nach Main-Anbindung – noch nicht ausgeführt
+## Abnahme nach Main-Anbindung
+
+**12.11.2026, macOS/JDK 21:** Drei echte Main-Prozesse mit isoliertem künstlichem Bestand gestartet. Lennart bestätigt Galerie/Einzelansicht für beide Bilder, fehlende Kopie nach Neustart und anschließenden Dekodierfehler; Texte und Kontrollbild bleiben sichtbar. JSON, Kontrollkopie und externe Originale sind zusätzlich per SHA-256 und Änderungszeit unverändert. Die Fensterautomation konnte das Java-Fenster nicht erfassen; dies ist eine Nutzerbestätigung, keine selbst beobachtete Agenten-Sichtprüfung. [Prüfprotokoll und Grenzen](pruefprotokolle/PL-01_main-anbindung_macOS_2026-11-12.md).
+
+Prüffolge für weitere Plattformen; schnelle Wechsel während laufender Bildladungen wurden hier nicht manuell abgenommen:
 
 1. Einen mit Lennart vorbereiteten, isolierten Testbestand mit mindestens zwei Fotos, eigenen Titeln/Beschreibungen, verwalteten Kopien und externen Originalen verwenden; Testordner über `framevault.home` gemäß [Entwicklungsanleitung](ENTWICKLUNG.md#leeren-bestand-und-ladefehler-getrennt-prüfen) auswählen.
 2. Galerie und Einzelansicht prüfen. App schließen, eine verwaltete Kopie aus dem Testbestand entfernen, erneut starten und beide Ansichten öffnen: fehlendes Bild mit obigem Hinweis; Foto-ID, Albumzuordnung, Titel und Beschreibung erhalten, zweites Bild sichtbar, externe Originale unverändert.
 3. Im isolierten Bestand eine reguläre Kopie durch nicht dekodierbare Daten ersetzen: Ladefehler-Platzhalter und Metadaten in beiden Ansichten prüfen. Während Bildladungen schnell zwischen Alben bzw. Fotos wechseln und schließen; ältere Bilder/Fehler dürfen die aktuelle Ansicht nicht überschreiben.
 
-Automatisierte Modell- und JavaFX-Fenstertests sind in TESTING.md dokumentiert. Sie ersetzen diese gemeinsame Sicht-/Neustartabnahme von AK-IMG-01 und die NFA-05-Messung nicht.
+Automatisierte Modell- und JavaFX-Fenstertests sind in TESTING.md dokumentiert. Sie ersetzen die gesondert dokumentierte Nutzer-Sichtprüfung und die noch offene NFA-05-Messung nicht.
 
 Joseph muss die hier ergänzte Fehlerart FOTO_NICHT_GEFUNDEN in seinem späteren Import-/Text-PR wiederverwenden. Keine zweite Definition anlegen. Der gemeinsame Schreibkoordinator bleibt bei Tom/Robin; der Anzeigeweg implementiert keine Transaktionen.
 
 ## Prüfung und Review
 
-Die Diensttests prüfen Record-Invarianten, Anwendung mit Fakes und echten JSON-/Dateizugriff mit künstlichen PNGs unter `@TempDir`. Die Galerie ergänzt kontrollierte UI-Modelltests und explizit aktivierbare JavaFX-Fenstertests mit temporärem JSON-/Bildbestand. Ergebnis, Befehle und Grenzen stehen in [TESTING.md](../TESTING.md). Lennarts Review der UI-Anbindung und die gemeinsame Main-/Neustartabnahme stehen aus. Issue #14 bleibt bis zu diesen und den weiteren dortigen Nachweisen offen.
+Die Diensttests prüfen Record-Invarianten, Anwendung mit Fakes und echten JSON-/Dateizugriff mit künstlichen PNGs unter `@TempDir`. Die Galerie ergänzt kontrollierte UI-Modelltests und explizit aktivierbare JavaFX-Fenstertests mit temporärem JSON-/Bildbestand. Ergebnis, Befehle und Grenzen stehen in [TESTING.md](../TESTING.md). Die Mac-Sicht-/Neustartprüfung ist oben getrennt belegt; fremdes Review und CI dieses Main-Pakets sowie weitere Plattform-/Qualitätsnachweise stehen aus. Issue #14 bleibt offen.

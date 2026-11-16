@@ -8,6 +8,12 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 16.11.2026 – PR #27 mit Main-Anbindung integriert
+
+- Bestehenden sauberen PR-Branch `docs/d6-pruefprotokoll` bei `8b966dd` mit main `3e399b6` einschließlich gemergtem #31 zusammengeführt. Konflikte nur in TESTING und KI-Übersicht; neue Main-/Mac-Protokolle und historische D6-Notizen samt Nachträgen vollständig erhalten. Den überholten Main-/Galerie-Stand datiert ergänzt, keine historischen Befunde umgeschrieben.
+- Gegen den Code bestätigt: Galerie im Main-Start vorhanden; produktiver Dateikoordinator, gemeinsamer Album-Schreibweg sowie Start-/Vorgangs-/Sperranbindung bleiben offen. Vollständigkeit, Doku-Diff, Links/Anker und `git diff --check` geprüft; nur Dokumentation gegenüber main geändert, keine lokalen Maven-/UI-/Recovery-Tests für diese Konfliktlösung ausgeführt. KI-Nachweis unter [pl-05-d6-bestandspruefung.md](docs/ai-usage/pl-05-d6-bestandspruefung.md) ergänzt.
+- Commit/Push in denselben PR #27 und erneute Anfrage an Tom sind ausdrücklich beauftragt; Konfliktfreiheit und CI werden nach Veröffentlichung am exakten Commit geprüft. Den PR-Merge übernimmt Niklas.
+
 ## Aktueller Arbeitsstand am 12.11.2026 – PR #27 nach #28 vollständig nachgeführt
 
 - Auf Niklas’ Auftrag aktuellen main `331e838` einschließlich #28/#30/#26 in `docs/d6-pruefprotokoll` bei `fe80f6b` übernommen. AI_USAGE-/TESTING-Konflikte unter Erhalt der neueren Nachweise gelöst. Historische D6-Rückfragen vom 09.11. mit heutigem Code abgeglichen: #12 dokumentiert die vier Ergebnisse, #24 liefert Ergebnis-/Start-/Freigabevertrag, #25-Formulare schreiben weiterhin direkt über AlbumService. Dateikoordinator und anschließende Start-/Vorgangs-/Sperranbindung einschließlich offener Formulare bleiben offen.
