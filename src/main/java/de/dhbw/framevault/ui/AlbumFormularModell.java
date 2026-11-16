@@ -1,5 +1,6 @@
 package de.dhbw.framevault.ui;
 
+import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.application.SpeicherFehler;
@@ -84,10 +85,17 @@ final class AlbumFormularModell {
         try {
             hintergrund.execute(() -> {
                 try {
-                    NamensErgebnis ergebnis = vorgang == Vorgang.ERSTELLEN
+                    AenderungsErgebnis<NamensErgebnis> ergebnis = vorgang == Vorgang.ERSTELLEN
                             ? service.erstellen(text)
                             : service.umbenennen(album, text);
-                    oberflaeche.execute(() -> uebernehmen(new Zustand(false, "", ergebnis)));
+                    Zustand neu = switch (ergebnis) {
+                        case AenderungsErgebnis.Abgeschlossen<NamensErgebnis> ok -> new Zustand(false, "", ok.wert());
+                        case AenderungsErgebnis.BereinigungAusstehend<NamensErgebnis> ok ->
+                                new Zustand(false, "", ok.wert());
+                        default -> new Zustand(false,
+                                AenderungsMeldungen.fehler(ergebnis, "Das Album konnte nicht gespeichert werden."), null);
+                    };
+                    oberflaeche.execute(() -> uebernehmen(neu));
                 } catch (RuntimeException fehler) {
                     oberflaeche.execute(() -> uebernehmen(new Zustand(false, meldung(fehler), null)));
                 }

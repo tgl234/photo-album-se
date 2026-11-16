@@ -1,5 +1,8 @@
 package de.dhbw.framevault.ui;
 
+import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator;
+import de.dhbw.framevault.TestDaten;
 import static de.dhbw.framevault.TestDaten.album;
 import static de.dhbw.framevault.TestDaten.foto;
 import static de.dhbw.framevault.TestDaten.hash;
@@ -31,7 +34,7 @@ class GalerieNavigationModellTest {
     private int pruefungen;
     private final Warteschlange hintergrund = new Warteschlange();
     private final Warteschlange oberflaeche = new Warteschlange();
-    private final AlbumNavigationModell modell = new AlbumNavigationModell(new AlbumService(speicher) {
+    private final AlbumNavigationModell modell = new AlbumNavigationModell(new AlbumService(speicher, new InMemoryAenderungskoordinator(speicher)) {
         @Override
         public List<Photo> fotosVon(AlbumId id) {
             throw new AssertionError("Galerie muss bilderVon verwenden");

@@ -5,6 +5,7 @@ import static de.dhbw.framevault.TestDaten.foto;
 import static de.dhbw.framevault.TestDaten.hash;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.BildAnzeigeService;
@@ -351,9 +352,9 @@ class GalerieJavaFxTest {
                 }
             };
             app = fx(() -> galerie
-                    ? new FrameVaultApp(new AlbumService(nurLesen),
+                    ? new FrameVaultApp(TestDaten.albumService(nurLesen),
                             new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)), hintergrund)
-                    : new FrameVaultApp(new AlbumService(nurLesen), hintergrund));
+                    : new FrameVaultApp(TestDaten.albumService(nurLesen), hintergrund));
             stage = fx(() -> {
                 Stage neu = new Stage();
                 app.anzeigen(neu);

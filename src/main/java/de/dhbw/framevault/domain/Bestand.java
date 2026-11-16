@@ -112,6 +112,17 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     }
 
     /**
+     * Entfernt ein Album mit allen seinen Fotos (UC-04, v1.0: jedes Foto gehört genau einem Album).
+     * Die Bildkopien entfernt der Änderungskoordinator; der Bestand kennt nur die Einträge.
+     */
+    public Bestand ohneAlbum(AlbumId id) {
+        verlangeAlbum(id);
+        List<Album> neueAlben = alben.stream().filter(a -> !a.id().equals(id)).toList();
+        List<Photo> neueFotos = fotos.stream().filter(f -> !f.albumId().equals(id)).toList();
+        return new Bestand(neueAlben, neueFotos, naechsteImportPosition);
+    }
+
+    /**
      * Fügt ein Foto hinzu. Prüft Kapazität und Duplikat mit derselben Regel wie
      * {@link #pruefeHinzufuegen(AlbumId, Sha256)}. Die Importposition muss mindestens
      * {@link #naechsteImportPosition()} sein; danach wird sie fortgeschrieben.

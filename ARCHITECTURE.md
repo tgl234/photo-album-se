@@ -52,8 +52,12 @@ classDiagram
     class AlbumService {
         +alle() List~Album~
         +fotosVon(AlbumId) List~Photo~
-        +erstellen(String) NamensErgebnis
-        +umbenennen(AlbumId, String) NamensErgebnis
+        +erstellen(String) AenderungsErgebnis~NamensErgebnis~
+        +umbenennen(AlbumId, String) AenderungsErgebnis~NamensErgebnis~
+        +loeschInfo(AlbumId) LoeschInfo
+        +loeschen(AlbumId) AenderungsErgebnis~Album~
+        +beimStartPruefen() StartZustand
+        +bearbeitungsZustand() StartZustand
     }
     class BestandSpeicher {
         <<interface>>
@@ -108,7 +112,8 @@ classDiagram
         +importPosition long
         +importiertAm Instant
     }
-    AlbumService --> BestandSpeicher
+    AlbumService --> BestandSpeicher : liest
+    AlbumService --> Aenderungskoordinator : schreibt
     AlbumService ..> NamensErgebnis
     BestandSpeicher ..> Bestand
     Bestand "1" *-- "0..*" Album
@@ -155,14 +160,14 @@ sequenceDiagram
     end
 ```
 
-## 4 Sequenz: Album löschen mit Commitpunkt (UC-04, D6) – geplant
+## 4 Sequenz: Album löschen mit Commitpunkt (UC-04, D6)
 
-Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3; **noch nicht implementiert**. Ein Änderungskoordinator führt JSON- und Dateiänderungen gemeinsam aus und liefert eines von vier Ergebnissen.
+Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3. Umgesetzt: Koordinator `DateiAenderungskoordinator` (PL-03, #34), `AlbumService.loeschen` mit Bestätigung in der Übersicht (PL-02). Alle Schreibvorgänge des `AlbumService` (Erstellen, Umbenennen, Löschen) laufen über den Koordinator; `Main` ruft vor jeder Änderung `beimStartPruefen()` auf. Meldet der Koordinator „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“, sperrt die Übersicht „Neues Album“, „Umbenennen“ und „Löschen“ und zeigt einen Hinweis.
 
 ```mermaid
 sequenceDiagram
     participant S as AlbumService
-    participant K as Änderungskoordinator (geplant)
+    participant K as DateiAenderungskoordinator
     participant J as Journal
     participant B as Bildkopien
     participant P as JSON-Datei
