@@ -23,8 +23,12 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -169,8 +173,12 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
         }
         String altJson = jsonSnapshot();
         String neuJson = Base64.getEncoder().encodeToString(speicher.serialisieren(plan.neu()));
-        return new Journal(UUID.randomUUID().toString(), "VORBEREITET", altJson,
+        Journal journal = new Journal(UUID.randomUUID().toString(), "VORBEREITET", altJson,
                 neuJson, List.copyOf(neue), List.copyOf(entfernte));
+        if (!manifestGueltig(journal)) {
+            throw new IOException("Der Änderungsplan stimmt nicht mit den Bildreferenzen überein.");
+        }
+        return journal;
     }
 
     private String jsonSnapshot() throws IOException {
@@ -228,6 +236,11 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
     }
 
     private boolean zurueckrollen(Journal journal) {
+        // Ein beschädigtes oder widersprüchliches Manifest darf keine Bilddatei verändern.
+        // Insbesondere darf ein angeblich neues Bild nicht bereits im alten Bestand stehen.
+        if (!manifestGueltig(journal)) {
+            return false;
+        }
         try {
             // Vorher alle Verschiebungen zurücknehmen, anschließend neue Kopien entfernen.
             for (BildEintrag eintrag : journal.entfernt()) {
@@ -294,6 +307,9 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
     }
 
     private boolean bereinigen(Journal journal) {
+        if (!manifestGueltig(journal)) {
+            return false;
+        }
         try {
             vorBereinigung();
             for (BildEintrag eintrag : journal.entfernt()) {
@@ -315,6 +331,90 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
         } catch (IOException | RuntimeException fehler) {
             return false;
         }
+    }
+
+    /**
+     * Prüft das Journal vollständig gegen die gespeicherten alten/neuen Bestände, bevor
+     * Rollback oder Bereinigung auch nur eine Datei verändern. Ohne diesen Abgleich
+     * könnte ein widersprüchlicher neu-Eintrag eine existierende Kontrollkopie löschen.
+     *
+     * <p>Nur neue, im alten Bestand nicht referenzierte Bildpfade dürfen als neu
+     * journalisiert werden. Entfernte Kopien dürfen ausschließlich zu Bildern des
+     * alten Bestands gehören, die der neue Bestand nicht mehr referenziert. Fehlende
+     * Kopien sind beim Löschplan möglich; die entfernt-Liste ist deshalb eine Teilmenge.
+     */
+    private boolean manifestGueltig(Journal journal) {
+        try {
+            if (journal == null || journal.id() == null || journal.phase() == null
+                    || journal.neuJson() == null || journal.neu() == null || journal.entfernt() == null) {
+                return false;
+            }
+            if (!UUID.fromString(journal.id()).toString().equalsIgnoreCase(journal.id())
+                    || !(journal.phase().equals("VORBEREITET") || journal.phase().equals("UEBERNOMMEN"))) {
+                return false;
+            }
+
+            Bestand alt = journal.altJson() == null ? Bestand.leer()
+                    : speicher.lese(Base64.getDecoder().decode(journal.altJson()));
+            Bestand neu = speicher.lese(Base64.getDecoder().decode(journal.neuJson()));
+            Map<BildPfad, Photo> alteBilder = fotosNachPfad(alt);
+            Map<BildPfad, Photo> neueBilder = fotosNachPfad(neu);
+
+            // Eine unverändert referenzierte Kopie muss denselben Inhalt behalten.
+            for (var eintrag : alteBilder.entrySet()) {
+                Photo danach = neueBilder.get(eintrag.getKey());
+                if (danach != null && !danach.sha256().equals(eintrag.getValue().sha256())) {
+                    return false;
+                }
+            }
+
+            Set<BildPfad> erwartetNeu = new HashSet<>(neueBilder.keySet());
+            erwartetNeu.removeAll(alteBilder.keySet());
+            Set<BildPfad> erwartetEntfernt = new HashSet<>(alteBilder.keySet());
+            erwartetEntfernt.removeAll(neueBilder.keySet());
+
+            Set<BildPfad> journalNeu = new HashSet<>();
+            for (BildEintrag eintrag : journal.neu()) {
+                if (eintrag == null || eintrag.pfad() == null || eintrag.sha256() == null) {
+                    return false;
+                }
+                BildPfad pfad = new BildPfad(eintrag.pfad());
+                if (!journalNeu.add(pfad) || !erwartetNeu.contains(pfad)
+                        || !neueBilder.get(pfad).sha256().hex().equals(eintrag.sha256())) {
+                    return false;
+                }
+            }
+            if (!journalNeu.equals(erwartetNeu)) {
+                return false;
+            }
+
+            Set<BildPfad> journalEntfernt = new HashSet<>();
+            for (BildEintrag eintrag : journal.entfernt()) {
+                if (eintrag == null || eintrag.pfad() == null || eintrag.sha256() == null) {
+                    return false;
+                }
+                BildPfad pfad = new BildPfad(eintrag.pfad());
+                if (!journalEntfernt.add(pfad) || !erwartetEntfernt.contains(pfad)
+                        || !alteBilder.get(pfad).sha256().hex().equals(eintrag.sha256())) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (RuntimeException fehler) {
+            // Beschädigte Snapshots, ungültige Pfade und widersprüchliche Einträge:
+            // nichts löschen oder verschieben; Journal für manuelle Recovery erhalten.
+            return false;
+        }
+    }
+
+    private static Map<BildPfad, Photo> fotosNachPfad(Bestand bestand) {
+        Map<BildPfad, Photo> fotos = new HashMap<>();
+        for (Photo foto : bestand.fotos()) {
+            if (fotos.putIfAbsent(foto.bildDatei(), foto) != null) {
+                throw new IllegalArgumentException("Doppelt referenzierte Bilddatei im Journal-Snapshot.");
+            }
+        }
+        return fotos;
     }
 
     private Stand stand(Journal journal) {
@@ -350,8 +450,7 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
                 return zustand = StartZustand.BEREIT;
             }
             Journal journal = mapper.readValue(journalDatei.toFile(), Journal.class);
-            if (journal.id() == null || !journal.id().matches("[0-9a-fA-F-]{36}")
-                    || journal.neu() == null || journal.entfernt() == null || journal.neuJson() == null) {
+            if (!manifestGueltig(journal)) {
                 return zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
             }
             Stand stand = stand(journal);

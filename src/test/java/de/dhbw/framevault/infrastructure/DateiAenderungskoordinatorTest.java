@@ -1,6 +1,8 @@
 package de.dhbw.framevault.infrastructure;
 
 import static de.dhbw.framevault.TestDaten.album;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.dhbw.framevault.application.AenderungsErgebnis;
@@ -14,7 +16,10 @@ import de.dhbw.framevault.domain.Photo;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -409,6 +414,121 @@ class DateiAenderungskoordinatorTest {
         assertFalse(Files.exists(ziel));
         assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json")));
         assertArrayEquals(originaleBytes, Files.readAllBytes(original));
+    }
+
+
+    @Test
+    void widerspruechlichesNeuManifestSchuetztBestehendeKontrollkopie() throws IOException {
+        Album a = album("Kontrolle");
+        Path original = ordner.resolve("kontrolle-original.jpg");
+        byte[] bildBytes = {8, 2, 4, 6};
+        Files.write(original, bildBytes);
+        Photo kontrolle = de.dhbw.framevault.TestDaten.foto(a.id(), 1, Hashing.sha256(original));
+        Bestand alt = Bestand.leer().mitAlbum(a).mitFoto(kontrolle);
+        Bestand neu = alt.mitAlbum(album("Weiteres Album"));
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        speicher.speichern(alt);
+        DateiBildAblage ablage = new DateiBildAblage(ordner);
+        ablage.uebernehmen(original, kontrolle.id(), Bildformat.JPEG, kontrolle.sha256());
+        Path kontrollPfad = ablage.aufloesen(kontrolle.bildDatei());
+
+        // Widerspruch: das Manifest behauptet, die Kontrolle sei eine NEUE Kopie,
+        // obwohl sie bereits im ALT-Bestand steht. Früher löschte der Rollback sie.
+        Path journal = journalSchreiben(alt, neu,
+                List.of(bildEintrag(kontrolle)), List.of());
+        DateiAenderungskoordinator koordinieren = new DateiAenderungskoordinator(ordner);
+
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH,
+                koordinieren.beimStartPruefen());
+        assertArrayEquals(bildBytes, Files.readAllBytes(kontrollPfad));
+        assertArrayEquals(bildBytes, Files.readAllBytes(original));
+        assertEquals(alt, speicher.laden());
+        assertTrue(Files.exists(journal), "Widersprüchliches Journal muss erhalten bleiben");
+        assertEquals(AenderungsErgebnis.Grund.GESPERRT,
+                assertInstanceOf(AenderungsErgebnis.NichtUebernommen.class,
+                        koordinieren.ausfuehren(b -> Plan.nurBestand(b, "unzulässig"))).grund());
+    }
+
+    @Test
+    void widerspruechlichesEntferntManifestSchuetztRecoveryKopieNachCommit() throws IOException {
+        Album a = album("Kontrolle");
+        Path original = ordner.resolve("kontrolle-original.jpg");
+        byte[] bildBytes = {3, 5, 7, 9};
+        Files.write(original, bildBytes);
+        Photo kontrolle = de.dhbw.framevault.TestDaten.foto(a.id(), 1, Hashing.sha256(original));
+        Bestand alt = Bestand.leer().mitAlbum(a).mitFoto(kontrolle);
+        Bestand neu = alt.mitAlbum(album("Weiteres Album"));
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        speicher.speichern(neu); // Commit ist bereits erfolgt.
+        DateiBildAblage ablage = new DateiBildAblage(ordner);
+        ablage.uebernehmen(original, kontrolle.id(), Bildformat.JPEG, kontrolle.sha256());
+
+        // Das zu entfernende Bild steht weiterhin in NEU. Eine solche Bereinigung
+        // dürfte die Recovery-Kontrollkopie niemals löschen.
+        String id = UUID.randomUUID().toString();
+        Path journal = journalSchreiben(id, alt, neu,
+                List.of(), List.of(bildEintrag(kontrolle)));
+        Path recovery = ordner.resolve("recovery").resolve(id)
+                .resolve(kontrolle.bildDatei().dateiname());
+        Files.createDirectories(recovery.getParent());
+        Files.write(recovery, bildBytes);
+        DateiAenderungskoordinator koordinieren = new DateiAenderungskoordinator(ordner);
+
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH,
+                koordinieren.beimStartPruefen());
+        assertArrayEquals(bildBytes, Files.readAllBytes(recovery));
+        assertArrayEquals(bildBytes, Files.readAllBytes(ablage.aufloesen(kontrolle.bildDatei())));
+        assertEquals(neu, speicher.laden());
+        assertTrue(Files.exists(journal));
+    }
+
+    @Test
+    void journalMitFalscherBildPruefsummeBleibtGesperrt() throws IOException {
+        Album a = album("Kontrolle");
+        Path original = ordner.resolve("kontrolle-original.jpg");
+        byte[] bildBytes = {2, 4, 6};
+        Files.write(original, bildBytes);
+        Photo kontrolle = de.dhbw.framevault.TestDaten.foto(a.id(), 1, Hashing.sha256(original));
+        Bestand alt = Bestand.leer().mitAlbum(a).mitFoto(kontrolle);
+        Bestand neu = new Bestand(List.of(a), List.of(), alt.naechsteImportPosition());
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        speicher.speichern(alt);
+        DateiBildAblage ablage = new DateiBildAblage(ordner);
+        ablage.uebernehmen(original, kontrolle.id(), Bildformat.JPEG, kontrolle.sha256());
+
+        Path journal = journalSchreiben(alt, neu, List.of(),
+                List.of(Map.of("pfad", kontrolle.bildDatei().wert(),
+                        "sha256", de.dhbw.framevault.TestDaten.hash(42).hex())));
+        DateiAenderungskoordinator koordinieren = new DateiAenderungskoordinator(ordner);
+
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH,
+                koordinieren.beimStartPruefen());
+        assertArrayEquals(bildBytes, Files.readAllBytes(ablage.aufloesen(kontrolle.bildDatei())));
+        assertTrue(Files.exists(journal));
+        assertEquals(alt, speicher.laden());
+    }
+
+    private static Map<String, String> bildEintrag(Photo foto) {
+        return Map.of("pfad", foto.bildDatei().wert(), "sha256", foto.sha256().hex());
+    }
+
+    private Path journalSchreiben(Bestand alt, Bestand neu,
+            List<Map<String, String>> neuEintraege, List<Map<String, String>> entferntEintraege)
+            throws IOException {
+        return journalSchreiben(UUID.randomUUID().toString(), alt, neu, neuEintraege, entferntEintraege);
+    }
+
+    private Path journalSchreiben(String id, Bestand alt, Bestand neu,
+            List<Map<String, String>> neuEintraege, List<Map<String, String>> entferntEintraege)
+            throws IOException {
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        String altJson = Base64.getEncoder().encodeToString(speicher.serialisieren(alt));
+        String neuJson = Base64.getEncoder().encodeToString(speicher.serialisieren(neu));
+        Path datei = ordner.resolve("framevault-aenderung.json");
+        Files.write(datei, new ObjectMapper().writeValueAsBytes(Map.of(
+                "id", id, "phase", "VORBEREITET", "altJson", altJson, "neuJson", neuJson,
+                "neu", neuEintraege, "entfernt", entferntEintraege)));
+        return datei;
     }
 
 }

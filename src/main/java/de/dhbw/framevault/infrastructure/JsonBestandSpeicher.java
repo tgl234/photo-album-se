@@ -162,7 +162,8 @@ public class JsonBestandSpeicher implements BestandSpeicher {
         }
     }
 
-    private Bestand lese(byte[] inhalt) {
+    /** Liest einen Snapshot mit denselben Format- und Integritätsprüfungen wie beim regulären Laden (D6). */
+    Bestand lese(byte[] inhalt) {
         BestandDto dto;
         try {
             dto = mapper.readValue(inhalt, BestandDto.class);

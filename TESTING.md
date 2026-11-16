@@ -1,5 +1,19 @@
 # FrameVault – Testprotokoll
 
+## 16.11.2026 – PL-03/D6: Nachreview #34, widersprüchliches Journalmanifest (Robin)
+
+**Anlass:** Lennarts Nachreview zu PR #34 bestätigte die beiden vorherigen Korrekturen (temporäres Journal und unvollständige Importkopie), fand aber einen weiteren Datenverlustfall: Ein widersprüchlicher `neu`-Journaleintrag konnte beim Rollback eine bereits im alten Bestand vorhandene Kontrollkopie löschen. Außerdem waren Test- und Recovery-Nachweise nicht aktualisiert.
+
+**Korrektur im vorliegenden Änderungsstand:** `DateiAenderungskoordinator` validiert das Journal **vor allen dateiverändernden Rollback- und Bereinigungsschritten** gegen beide eingebetteten JSON-Bestände: gültige Journal-ID und Phase, lesbare Version-1-Snapshots, eindeutige Bildpfade, unveränderter Hash für weiterhin referenzierte Bilder, vollständige `neu`-Einträge ausschließlich für tatsächlich neu referenzierte Bilder und `entfernt`-Einträge ausschließlich für nachweislich entfallene Bilder mit passendem SHA-256. Fehlende Kopien dürfen beim Löschplan weiterhin fehlen, daher darf `entfernt` eine Teilmenge der entfallenen Bilder sein. Der reguläre `JsonBestandSpeicher`-Parser wird zur Snapshotprüfung wiederverwendet. Ein widersprüchliches Journal bleibt **vollständig erhalten**, keine Datei wird durch das Recovery verschoben oder gelöscht, weitere Änderungen bleiben gesperrt (`WIEDERHERSTELLUNG_ERFORDERLICH`). Auch neu erzeugte Journale werden vor ihrer ersten Verwendung geprüft.
+
+**Drei neue Regressionstests** in `DateiAenderungskoordinatorTest`:
+
+1. Alter JSON-Bestand mit vorhandener Kontrollkopie; fehlerhaftes `neu`-Manifest behauptet, diese Kopie sei neu. Erwartet: `WIEDERHERSTELLUNG_ERFORDERLICH`, Kontrollkopie und Original unverändert, Journal erhalten, weitere Änderungen `GESPERRT`.
+2. Neuer JSON-Bestand bereits aktiv; fehlerhaftes `entfernt`-Manifest enthält eine weiterhin referenzierte Kontrollkopie. Erwartet: auch die separate Recovery-Kopie und das Journal bleiben erhalten; keine Bereinigung.
+3. Zu entfernendes Bild mit von seinem alten Snapshot abweichender SHA-256-Prüfsumme im Journal. Erwartet: sperren, keine Löschung, unveränderter Bestand.
+
+**Laufstatus / Grenzen:** Diese drei neuen Tests wurden in der KI-Bearbeitungsumgebung nicht mit Maven ausgeführt (dort fehlt eine lokale Maven-Installation bzw. der Projektspezifische Wrapper-Cache). Die letzte **vom Entwickler tatsächlich ausgeführte** vollständige Windows-Prüfung vor diesem Nachtrag war `.\mvnw.cmd clean verify`: **297 Testdefinitionen, 0 Failures, 0 Errors, 4 Skipped, BUILD SUCCESS**. Dieser frühere Erfolg belegt **nicht** die neue Korrektur. Vor erneuter Review-Anfrage: lokal unter JDK 21 `.\mvnw.cmd clean verify`, anschließend die drei GitHub-CI-Checks; Resultate mit Datum hier nachtragen. Ein echter Prozess-/Stromausfall und ein unabhängiges macOS-Recovery-Review bleiben separat nachzuweisen. Die Produktiv-Anbindung des `AlbumService` an den Koordinator bleibt offen.
+
 ## 16.11.2026 – main-Konfliktlösung für PR #27
 
 - Den sauberen bestehenden Branch `docs/d6-pruefprotokoll` bei `8b966dd` mit `origin/main` bei `3e399b602c26520be6bcc57aecd6abcd8a655433` zusammengeführt. Dieser main enthält den Merge von #31. Beide Konflikte betreffen nur `TESTING.md` und die KI-Übersicht; die neuen Main-/Mac-Prüfprotokolle sowie alle historischen D6-Notizen und Nachträge bleiben erhalten.
