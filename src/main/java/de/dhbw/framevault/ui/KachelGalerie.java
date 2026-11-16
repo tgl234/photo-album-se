@@ -22,6 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Tooltip;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
@@ -40,6 +41,8 @@ final class KachelGalerie extends BorderPane {
     private final ListView<List<Photo>> zeilen = new ListView<>();
     private final ReadOnlyObjectWrapper<Photo> auswahl = new ReadOnlyObjectWrapper<>();
     private final Set<KachelZeile> zellen = new HashSet<>();
+    private PhotoId scrollZiel;
+    private boolean scrollAusstehend;
     private int spalten;
     private boolean geschlossen;
 
@@ -57,11 +60,15 @@ final class KachelGalerie extends BorderPane {
             return zelle;
         });
         zeilen.widthProperty().addListener((q, alt, neu) -> aufteilen());
+        zeilen.heightProperty().addListener((q, alt, neu) -> scrollenNachLayout());
         // Innenrahmen und Rundungsspielraum abziehen: fünf vollständige Reihen im Referenzfenster.
         zeilen.fixedCellSizeProperty().bind(Bindings.createDoubleBinding(() -> {
-            int reihen = (int) Math.ceil((double) ERSTE_VORSCHAUEN / Math.max(1, spalten));
+            int reihen = (int) Math.ceil((double) ERSTE_VORSCHAUEN / spaltenAnzahl());
             return Math.max(76, Math.floor((zeilen.getHeight() - 8) / reihen));
         }, zeilen.heightProperty(), zeilen.widthProperty()));
+        sceneProperty().addListener((q, alt, neu) -> {
+            if (neu != null) { scrollenNachLayout(); }
+        });
         addEventFilter(KeyEvent.KEY_PRESSED, this::tastatur);
         setCenter(zeilen);
         aufteilen();
@@ -74,16 +81,23 @@ final class KachelGalerie extends BorderPane {
     void auswaehlen(PhotoId id) {
         if (!geschlossen) {
             auswahl.set(fotos.stream().filter(f -> f.id().equals(id)).findFirst().orElse(null));
+            scrollZiel = auswahl() == null ? null : auswahl().id();
+            scrollenNachLayout();
         }
     }
 
     void scrollTo(Photo foto) {
         int index = fotos.indexOf(foto);
-        if (!geschlossen && index >= 0) { zeilen.scrollTo(index / Math.max(1, spalten)); }
+        if (!geschlossen && index >= 0) {
+            scrollZiel = foto.id();
+            scrollenNachLayout();
+        }
     }
 
     void schliessen() {
         geschlossen = true;
+        scrollAusstehend = false;
+        scrollZiel = null;
         zellen.forEach(zelle -> zelle.kacheln.forEach(kachel -> {
             kachel.bereinigen();
             kachel.vorschau.schliessen();
@@ -92,8 +106,7 @@ final class KachelGalerie extends BorderPane {
     }
 
     private void aufteilen() {
-        int anzahl = Math.max(1, Math.min(MAX_SPALTEN,
-                (int) ((zeilen.getWidth() - 24) / MIN_KACHELBREITE)));
+        int anzahl = spaltenAnzahl();
         if (geschlossen || anzahl == spalten) { return; }
         spalten = anzahl;
         List<List<Photo>> reihen = new ArrayList<>();
@@ -101,7 +114,45 @@ final class KachelGalerie extends BorderPane {
             reihen.add(fotos.subList(i, Math.min(i + spalten, fotos.size())));
         }
         zeilen.getItems().setAll(reihen);
-        if (auswahl() != null) { scrollTo(auswahl()); }
+        // Ein späterer Spaltenumbau darf die letzte explizite Anforderung nicht
+        // durch die weiterhin bestehende Fotoauswahl ersetzen.
+        scrollenNachLayout();
+    }
+
+    private int spaltenAnzahl() {
+        return Math.max(1, Math.min(MAX_SPALTEN,
+                (int) ((zeilen.getWidth() - 24) / MIN_KACHELBREITE)));
+    }
+
+    private void scrollenNachLayout() {
+        if (geschlossen || scrollZiel == null || scrollAusstehend || getScene() == null) { return; }
+        scrollAusstehend = true;
+        Platform.runLater(() -> {
+            try {
+                if (geschlossen || getScene() == null || scrollZiel == null) { return; }
+                getScene().getRoot().applyCss();
+                getScene().getRoot().layout();
+                zeilen.layout();
+                for (int i = 0; i < fotos.size(); i++) {
+                    if (fotos.get(i).id().equals(scrollZiel)) {
+                        int reihe = i / Math.max(1, spalten);
+                        if (zeilen.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+                            // Die Randposition explizit setzen: scrollTo kann bei
+                            // einer neu aufgeteilten Liste eine Zeile davor enden.
+                            if (reihe == zeilen.getItems().size() - 1) { flow.setPosition(1); }
+                            else if (reihe == 0) { flow.setPosition(0); }
+                            else { flow.scrollTo(reihe); }
+                        } else {
+                            zeilen.scrollTo(reihe);
+                        }
+                        zeilen.layout();
+                        return;
+                    }
+                }
+            } finally {
+                scrollAusstehend = false;
+            }
+        });
     }
 
     private void tastatur(KeyEvent event) {
