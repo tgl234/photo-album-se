@@ -1,5 +1,11 @@
 # FrameVault – Testprotokoll
 
+## 16.11.2026 – PL-02 Album löschen über den Änderungskoordinator (Tom, PR #35, Bezug #15)
+
+- Branch `feature/pl02-album-loeschen-koordinator`, Windows 11, Maven 3.9.11 über den Wrapper, Compilerziel 21. `.\mvnw.cmd verify`: **BUILD SUCCESS, 316 Tests, 0 Failures, 0 Errors, 4 Skipped** (JavaFX-Fenstertests ohne Opt-in übersprungen; beendet 16.11.2026, 19:01:39 Uhr Europe/Berlin). Darin `AlbumLoeschenIntegrationTest` mit echtem `DateiAenderungskoordinator` (Kopie und Eintrag entfernt, Original und anderes Album unverändert, kein Journal übrig, Zustand nach Neustart).
+- Manuelle Prüfung mit `.\mvnw.cmd javafx:run` nach [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md#pl-02-album-löschen-prüfen-uc-04), durchgeführt von Tom: Die Bestätigung nennt Albumname und Fotoanzahl („Album „sdfa“ mit 0 Fotos löschen? … deine Originaldateien bleiben erhalten …“); „Abbrechen“ ist vorausgewählt; während der offenen Bestätigung sind „Neues Album“, „Umbenennen“ und „Löschen“ deaktiviert. Abbrechen, Löschen und Neustart laut Tom **bestanden**.
+- Nicht geprüft: Löschen eines Albums mit importierten Fotos im Fenster (Import-Oberfläche noch nicht vorhanden; durch den Integrationstest abgedeckt), Sperrhinweis bei echtem offenem Journal im Fenster (nur im Dienst- und Koordinatortest), macOS manuell.
+
 ## 16.11.2026 – PL-03/D6: Nachreview #34, widersprüchliches Journalmanifest (Robin)
 
 **Anlass:** Lennarts Nachreview zu PR #34 bestätigte die beiden vorherigen Korrekturen (temporäres Journal und unvollständige Importkopie), fand aber einen weiteren Datenverlustfall: Ein widersprüchlicher `neu`-Journaleintrag konnte beim Rollback eine bereits im alten Bestand vorhandene Kontrollkopie löschen. Außerdem waren Test- und Recovery-Nachweise nicht aktualisiert.
