@@ -67,6 +67,20 @@ public class JsonBestandSpeicher implements BestandSpeicher {
                 .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
     }
 
+    /** Identische JSON-Bytes wie beim Schreiben; für das D6-Journal. */
+    byte[] serialisieren(Bestand bestand) {
+        try {
+            return mapper.writeValueAsBytes(BestandDto.aus(Objects.requireNonNull(bestand)));
+        } catch (JsonProcessingException e) {
+            throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER,
+                    "Der Bestand konnte nicht für das Journal serialisiert werden.", e);
+        }
+    }
+
+    Path dateiPfad() {
+        return datei;
+    }
+
     @Override
     public Bestand laden() {
         try {
@@ -125,7 +139,7 @@ public class JsonBestandSpeicher implements BestandSpeicher {
     public void speichern(Bestand neu) {
         Objects.requireNonNull(neu);
         try {
-            byte[] inhalt = mapper.writeValueAsBytes(BestandDto.aus(neu));
+            byte[] inhalt = serialisieren(neu);
             Files.createDirectories(datei.getParent());
             Files.write(temp, inhalt);
             if (!lese(Files.readAllBytes(temp)).equals(neu)) {
