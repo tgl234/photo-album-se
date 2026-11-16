@@ -20,6 +20,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -143,8 +144,11 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
         List<BildEintrag> neue = new ArrayList<>();
         for (NeueKopie kopie : plan.neueKopien()) {
             Path ziel = bilder.aufloesen(kopie.ziel());
-            if (Files.exists(ziel)) {
-                throw new IOException("Ein Bildziel ist bereits belegt.");
+            // Der Bildadapter schreibt zuerst in <ziel>.tmp. Auch dieser Pfad muss
+            // vor Beginn frei sein, damit Rollback nur transaktionseigene Reste löscht.
+            if (Files.exists(ziel, LinkOption.NOFOLLOW_LINKS)
+                    || Files.exists(tempKopie(ziel), LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Ein Bildziel oder seine temporäre Kopie ist bereits belegt.");
             }
             neue.add(new BildEintrag(kopie.ziel().wert(), kopie.erwartet().hex()));
         }
@@ -195,6 +199,7 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
 
     private void dateienVorbereiten(Journal journal, Plan<?> plan) throws IOException {
         for (NeueKopie kopie : plan.neueKopien()) {
+            vorBilduebernahme(kopie);
             bilder.uebernehmen(kopie.original(), kopie.id(), kopie.format(), kopie.erwartet());
             nachBildoperation();
         }
@@ -205,6 +210,11 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
             Files.move(quelle, ziel, StandardCopyOption.ATOMIC_MOVE);
             nachBildoperation();
         }
+    }
+
+    /** Test-Hook vor einer Bildkopie, auch um einen Absturz während des Kopierens zu prüfen. */
+    void vorBilduebernahme(NeueKopie kopie) throws IOException {
+        // Im Normalbetrieb keine Aktion.
     }
 
     /** Test-Hook: ermoeglicht einen reproduzierbaren Fehler nach einer Dateioperation. */
@@ -234,19 +244,41 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
             }
             for (BildEintrag eintrag : journal.neu()) {
                 Path neu = bilder.aufloesen(new BildPfad(eintrag.pfad()));
-                if (Files.exists(neu)) {
-                    if (!hashPasst(neu, eintrag.sha256())) {
-                        return false;
-                    }
-                    Files.delete(neu);
+                // Vorher war laut geprüftem Plan weder das Ziel noch dessen .tmp
+                // vorhanden. Beide gehören deshalb zur fehlgeschlagenen Transaktion.
+                // Auch unvollständige Kopien haben naturgemäß einen falschen Hash.
+                if (!transaktionsKopieEntfernen(tempKopie(neu))
+                        || !transaktionsKopieEntfernen(neu)) {
+                    return false;
                 }
             }
             Files.deleteIfExists(ordner.resolve("recovery").resolve(journal.id()));
+            // Bei einer unterbrochenen Journal-Aktualisierung kann eine .tmp-Datei
+            // übrig sein. Nur bei eindeutig geklärtem alten Zustand entfernen.
+            if (!tempEntfernen()) {
+                return false;
+            }
             Files.delete(journalDatei);
             return true;
         } catch (IOException | RuntimeException fehler) {
             return false;
         }
+    }
+
+    private static Path tempKopie(Path ziel) {
+        return ziel.resolveSibling(ziel.getFileName().toString() + ".tmp");
+    }
+
+    private boolean transaktionsKopieEntfernen(Path datei) throws IOException {
+        if (!Files.exists(datei, LinkOption.NOFOLLOW_LINKS)) {
+            return true;
+        }
+        // Niemals Verzeichnisse oder Links als vermeintliche Bildreste löschen.
+        if (!Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        Files.delete(datei);
+        return true;
     }
 
     private boolean hashPasst(Path datei, String erwartet) {
@@ -257,13 +289,13 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
         }
     }
 
-	void vorBereinigung() throws IOException {
-    // Test-Hook: Im Normalbetrieb keine Aktion.
-}
+    void vorBereinigung() throws IOException {
+        // Test-Hook: Im Normalbetrieb keine Aktion.
+    }
 
     private boolean bereinigen(Journal journal) {
-        try {         
-	vorBereinigung();
+        try {
+            vorBereinigung();
             for (BildEintrag eintrag : journal.entfernt()) {
                 Path kopie = recoveryPfad(journal, eintrag);
                 if (Files.exists(kopie)) {
@@ -274,6 +306,10 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
                 }
             }
             Files.deleteIfExists(ordner.resolve("recovery").resolve(journal.id()));
+            // Die eigentliche Journaldatei erst nach dem .tmp-Rest entfernen.
+            if (!tempEntfernen()) {
+                return false;
+            }
             Files.delete(journalDatei);
             return true;
         } catch (IOException | RuntimeException fehler) {
@@ -304,7 +340,10 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
     @Override
     public synchronized StartZustand beimStartPruefen() {
         try (Sperre sperre = sperren()) {
-            if (sperre == null || Files.exists(journalTemp)) {
+            if (sperre == null) {
+                return zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+            }
+            if (Files.exists(journalTemp) && !Files.exists(journalDatei)) {
                 return zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
             }
             if (!Files.exists(journalDatei)) {

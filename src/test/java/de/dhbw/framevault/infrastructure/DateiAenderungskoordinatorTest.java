@@ -332,4 +332,83 @@ class DateiAenderungskoordinatorTest {
         assertFalse(Files.exists(
                 ordner.resolve("framevault-aenderung.json")));
     }
+
+    @Test
+    void journalTempNachCommitWirdBeimNeustartSicherEntfernt() throws IOException {
+        Album album = album("NachCommit");
+        Bestand vorher = Bestand.leer();
+        DateiAenderungskoordinator mitBereinigungsfehler = new DateiAenderungskoordinator(ordner) {
+            @Override
+            void vorBereinigung() throws IOException {
+                throw new IOException("Bereinigung unmittelbar nach Commit unterbrochen");
+            }
+        };
+        var ergebnis = mitBereinigungsfehler.ausfuehren(alt ->
+                Plan.nurBestand(alt.mitAlbum(album), album.id()));
+        assertInstanceOf(AenderungsErgebnis.BereinigungAusstehend.class, ergebnis);
+        assertTrue(Files.exists(ordner.resolve("framevault-aenderung.json")));
+
+        // Die unterbrochene Aktualisierung des Journals hinterlässt eine .tmp.
+        Files.writeString(ordner.resolve("framevault-aenderung.json.tmp"), "unvollstaendiges Update");
+        DateiAenderungskoordinator neustart = new DateiAenderungskoordinator(ordner);
+        assertEquals(StartZustand.BEREIT, neustart.beimStartPruefen());
+        assertEquals(1, new JsonBestandSpeicher(ordner).laden().alben().size());
+        assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json")));
+        assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json.tmp")));
+    }
+
+    @Test
+    void ohneGueltigesJournalBleibtTempGesperrt() throws IOException {
+        Files.writeString(ordner.resolve("framevault-aenderung.json.tmp"), "teilweise geschrieben");
+        DateiAenderungskoordinator neustart = new DateiAenderungskoordinator(ordner);
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, neustart.beimStartPruefen());
+        assertTrue(Files.exists(ordner.resolve("framevault-aenderung.json.tmp")));
+    }
+
+    @Test
+    void absturzMitUnvollstaendigerImportTempWirdZurueckgerollt() throws IOException {
+        pruefeAbgebrochenenImport(false);
+    }
+
+    @Test
+    void absturzMitUnvollstaendigemImportzielWirdZurueckgerollt() throws IOException {
+        pruefeAbgebrochenenImport(true);
+    }
+
+    private void pruefeAbgebrochenenImport(boolean zielBereitsAngelegt) throws IOException {
+        Album album = album("ImportAbbruch");
+        Bestand vorher = Bestand.leer().mitAlbum(album);
+        JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
+        speicher.speichern(vorher);
+        Path original = ordner.resolve("quelle.jpg");
+        byte[] originaleBytes = {1, 2, 3, 4, 5, 6};
+        Files.write(original, originaleBytes);
+        Photo foto = de.dhbw.framevault.TestDaten.foto(album.id(), 1, Hashing.sha256(original));
+        NeueKopie kopie = new NeueKopie(original, foto.id(), Bildformat.JPEG, foto.sha256());
+        Path ziel = new DateiBildAblage(ordner).aufloesen(foto.bildDatei());
+        Path rest = zielBereitsAngelegt ? ziel
+                : ziel.resolveSibling(ziel.getFileName().toString() + ".tmp");
+
+        DateiAenderungskoordinator koordinieren = new DateiAenderungskoordinator(ordner) {
+            @Override
+            void vorBilduebernahme(NeueKopie ignoriert) throws IOException {
+                Files.createDirectories(ziel.getParent());
+                Files.write(rest, new byte[] {9, 9}); // absichtlich falscher SHA-256
+                throw new AssertionError("Simulierter Abbruch mitten im Kopieren");
+            }
+        };
+        assertThrows(AssertionError.class, () -> koordinieren.ausfuehren(alt ->
+                Plan.mitNeuerKopie(alt.mitFoto(foto), kopie, foto.id())));
+        assertTrue(Files.exists(rest));
+        assertTrue(Files.exists(ordner.resolve("framevault-aenderung.json")));
+
+        DateiAenderungskoordinator neustart = new DateiAenderungskoordinator(ordner);
+        assertEquals(StartZustand.BEREIT, neustart.beimStartPruefen());
+        assertEquals(vorher, speicher.laden());
+        assertFalse(Files.exists(rest));
+        assertFalse(Files.exists(ziel));
+        assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json")));
+        assertArrayEquals(originaleBytes, Files.readAllBytes(original));
+    }
+
 }
