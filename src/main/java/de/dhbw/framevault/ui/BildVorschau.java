@@ -22,6 +22,8 @@ final class BildVorschau extends StackPane {
         ansicht.setPreserveRatio(true);
         ansicht.setAccessibleText("Foto");
         Label hinweis = new Label();
+        // Auch innerhalb einer markierten Kachel auf dem hellen Platzhalter lesbar halten.
+        hinweis.setStyle("-fx-text-fill: #202020;");
         hinweis.setWrapText(true);
         hinweis.maxWidthProperty().bind(Bindings.max(1, widthProperty().subtract(16)));
         getChildren().addAll(ansicht, hinweis);

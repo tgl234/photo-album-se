@@ -178,6 +178,9 @@ Zusätzlich: Änderungen innerhalb der App nacheinander ausführen; eine zweite 
 
 **Vor Freigabe der Implementierung:** Fehler- und Neustarttests, insbesondere für **unterbrochene Sammellöschungen** (Albumlöschung mit mehreren Bildern). Lennart übernimmt das unabhängige Speicher-/Recovery-Review und den macOS-Nachweis.
 
+**Implementierungsnachtrag für Journal-Recovery (16.11.2026, PR #34, Review-Fix in Prüfung):** Vor jedem Rollback und jeder Bereinigung muss das Journal als Ganzes zu den darin enthaltenen alten und neuen JSON-Beständen passen. Einträge für neue Bildkopien dürfen ausschließlich Bilder bezeichnen, die **nur im neuen** Bestand vorkommen, mit übereinstimmendem SHA-256; Einträge für entfernte Kopien ausschließlich Bilder, die **nur im alten** Bestand referenziert sind. Unverändert referenzierte Bilder behalten ihren Bild-Hash. Eindeutige Pfade/Einträge, Version, Journal-ID und zulässige Phase werden geprüft. Bei fehlenden/inkonsistenten Belegen wird weder eine mutmaßlich neue Kopie gelöscht noch eine Recovery-Kopie verschoben/entfernt: Journal erhalten, `WIEDERHERSTELLUNG_ERFORDERLICH`, Schreibsperre. Ein gültiger alter/ neuer Snapshot wird weiterhin anhand der **aktiven** JSON-Datei unterschieden. Die Prüfung selbst darf keine Dateien verändern. Passende synthetische Regressionen und ihr Laufstatus stehen in `TESTING.md`; ein erfolgreicher Build ist **kein** vollständiger Crash-/Recovery-Nachweis.
+
+
 ### Java-Vertrag des Änderungskoordinators (Vorschlag 10.11.2026, Review Lennart)
 
 Gilt für **jede** Änderung des Bestands: Änderungen mit Bildkopien (Einzel- und Mehrfachimport, Album löschen, Foto entfernen) **und** reine Bestandsänderungen (Album anlegen/umbenennen, Fototexte über `Plan.nurBestand`). Kein direkter Speicherweg darf die Bearbeitungssperre umgehen; es gibt keine zweite Transaktionslogik. Der bestehende `AlbumService` wird mit der Dateiimplementierung auf den Koordinator umgestellt.

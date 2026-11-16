@@ -16,6 +16,9 @@ import javafx.stage.Stage;
 public final class FrameVaultApp {
 
     static final String TITEL = "FrameVault";
+    /** Messreferenz, von Niklas am 16.11.2026 bestätigt: logische Szenenpixel ohne Fensterrahmen. */
+    static final double REFERENZ_BREITE = 1280;
+    static final double REFERENZ_HOEHE = 800;
     private final AlbumNavigation navigation;
 
     /** Bisherige Metadatenansicht bis zur Bilddienst-Verdrahtung in Main. */
@@ -35,7 +38,7 @@ public final class FrameVaultApp {
         stage.setTitle(TITEL);
         stage.setMinWidth(520);
         stage.setMinHeight(360);
-        stage.setScene(new Scene(wurzel, 960, 640));
+        stage.setScene(new Scene(wurzel, REFERENZ_BREITE, REFERENZ_HOEHE));
         stage.show();
     }
 
