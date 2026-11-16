@@ -13,7 +13,7 @@ Die früheren Tabellennummern werden nicht als neue Kennungen fortgeführt.
 
 Datierte Ergebnisse, offene Prüfungen und alte Versions-/Commitangaben sind
 historische Nachweise. Sie bestätigen keine heutige Funktion oder Freigabe.
-Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches. Auf diesem Galerie-Integrationsstand kommen ausschließlich die eigenen zusätzlichen Galerie-Nachweise aus #26 hinzu; sie sind unten gesondert zugeordnet.
+Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches. Inzwischen sind die Galerie-Nachweise aus #26, der Fotoimport-Nachweis aus #30 und die Main-Anbindung aus #31 auf main vorhanden. Auf dem zugehörigen PR-Branch ergänzt #27 seinen vollständigen historischen D6-Nachweis einschließlich der Nachträge vom 10./12.11. und des datierten Konfliktabgleichs vom 16.11.; eine Mergefreigabe wird daraus nicht abgeleitet.
 
 ## Arbeitspakete und Themen
 
@@ -24,11 +24,12 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | PL-02 – Domäne und AlbumService | [pl-02-domain-albumservice.md](pl-02-domain-albumservice.md) | Kurzangaben vom 06.11.2026 |
 | PL-02 – Albumformulare | [pl-02-albumformulare.md](pl-02-albumformulare.md) | Toms vollständige Kurzangabe vom 10.11.2026 aus dem gemergten PR #25 |
 | PL-03 – JSON-Persistenz und Bildablage | [pl-03-json-bildablage.md](pl-03-json-bildablage.md) | Kurzangaben und Einzelnachweis vom 06.11.2026 |
-| PL-04 – Fotoimport (Joseph) | Angekündigt: `docs/ai-usage/pl-04-fotoimport.md` | Noch nicht im gemeinsamen Stand vorhanden; deshalb kein Dateilink und kein übernommener Import-Nachweis. |
+| PL-04 – Fotoimport (Joseph) | [pl-04-fotoimport.md](pl-04-fotoimport.md) | Vollständiger Nachweis aus dem inzwischen gemergten PR #30; unverändert aus main übernommen |
 | PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
 | PL-05 – AlbumService-Anbindung | [pl-05-albumservice.md](pl-05-albumservice.md) | Kurzangaben vom 07.11.; Einzelnachweise vom 07./09.11.; Promptfassung 2 und gekürzte Fassung 3 |
 | PL-05 – Galerie und Einzelansicht | [pl-05-galerie.md](pl-05-galerie.md) | Galerie-Kurzangabe und vollständige Einzelnachweise vom 10./11.11.; Integrationsprüfung gesondert dokumentiert |
 | PL-01 – Main-Anbindung | [pl-01-main-anbindung.md](pl-01-main-anbindung.md) | Umsetzung, Main-Regression und Mac-Sicht-/Neustartprüfung vom 12.11.2026 |
+| PL-05 – D6-Bestandsprüfung | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) | Historischer Nachweis vom 09.11. mit vollständigen Nachträgen vom 10./12.11.; Konfliktabgleich vom 16.11. für PR #27 |
 | PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |
 | Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |
@@ -42,16 +43,9 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 - [Umstellung der KI-Nachweise](ki-nachweise-umstellung.md):
   Auftrag, Verfahren, eigene Prüfungen und Grenzen der vorliegenden Migration.
 
-## Zusätzliche Nachweise in noch offenen PRs
+## Ergänzungen nach der ursprünglichen Umstellung
 
-Stand der Abgrenzung: 12.11.2026. Die folgenden Dateien reservieren die Ablage;
-die zusätzlichen Inhalte aus diesen offenen PRs wurden nicht übernommen.
-Beim Zusammenführen sind nur die jeweiligen zusätzlichen Nachweise zu
-übertragen, nicht die alte zentrale Tabelle wieder einzuführen.
-
-| Offener PR / geprüfter Head | Quelle | Ziel beim Zusammenführen |
-| --- | --- | --- |
-| [#27 – D6-Prüfprotokoll](https://github.com/tgl234/photo-album-se/pull/27), `f15c477` | `AI_USAGE.md`: „09.11.2026 – D6-Bestandsprüfung und UI-Abhängigkeiten (Niklas, historischer Prüfstand)“ einschließlich „Dokumentationspflege am 10.11.2026“ | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) |
+Der zusätzliche D6-Nachweis aus [PR #27](https://github.com/tgl234/photo-album-se/pull/27) liegt auf diesem PR-Stand vollständig in der oben verlinkten Arbeitspaketdatei. Die frühere Reservierung ist damit erfüllt. Historische Nachweise und spätere Prüfungen bleiben datiert; der PR bleibt bis zur Freigabe durch Tom und Niklas’ Merge offen.
 
 Die sieben ursprünglichen Einzelnachweise und die elf früheren Kurzangaben blieben unverändert; der Formularnachweis wurde genau einmal ergänzt. Der Koordinator-Nachweis war bereits vollständig migriert und wurde nicht erneut angelegt.
 
