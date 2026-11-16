@@ -1,19 +1,16 @@
 package de.dhbw.framevault.ui;
 
 import de.dhbw.framevault.application.AlbumService;
-import de.dhbw.framevault.application.BildAnzeige;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.domain.Album;
+import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.FotoTitel;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.concurrent.Executor;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -47,6 +44,9 @@ final class AlbumNavigation extends BorderPane {
     private final boolean galerieAktiv;
     private final List<BildVorschau> vorschauen = new ArrayList<>();
     private boolean auswahlWirdAngezeigt;
+    private KachelGalerie kacheln;
+    private AlbumId fotoAuswahlAlbum;
+    private PhotoId fotoAuswahl;
 
     AlbumNavigation(AlbumService service, Executor hintergrund) {
         this(service, Optional.empty(), hintergrund);
@@ -210,77 +210,66 @@ final class AlbumNavigation extends BorderPane {
             return;
         }
 
+        if (galerieAktiv) {
+            zeigeKacheln(zustand, albumAnsicht);
+            zurueck.requestFocus();
+            return;
+        }
+
         ListView<Photo> fotos = new ListView<>();
         fotos.setId("galerie");
         fotos.getItems().setAll(zustand.fotos());
         fotos.setAccessibleText("Fotoeinträge in " + album.name().wert());
         fotos.setPlaceholder(new Label("Dieses Album enthält noch keine Fotos."));
-        Map<PhotoId, BildAnzeige> bilder = zustand.bilder().stream()
-                .collect(Collectors.toMap(bild -> bild.foto().id(), Function.identity()));
         fotos.setCellFactory(liste -> new ListCell<>() {
-            private final BildVorschau vorschau = galerieAktiv ? neueVorschau(160, 110, false) : null;
-
-            {
-                setOnMouseClicked(event -> {
-                    if (galerieAktiv && event.getButton() == MouseButton.PRIMARY
-                            && event.getClickCount() == 2 && !isEmpty()) {
-                        modell.fotoOeffnen(getItem().id());
-                    }
-                });
-            }
-
             @Override
             protected void updateItem(Photo foto, boolean leer) {
                 super.updateItem(foto, leer);
                 setText(null);
                 setGraphic(null);
-                if (vorschau != null) {
-                    vorschau.hinweis("");
-                }
                 if (!leer && foto != null) {
                     VBox eintrag = metadaten(foto);
                     eintrag.setPadding(new Insets(8));
-                    if (vorschau == null) {
-                        setGraphic(eintrag);
-                    } else {
-                        vorschau.anzeigen(bilder.get(foto.id()));
-                        HBox zeile = new HBox(12, vorschau, eintrag);
-                        HBox.setHgrow(eintrag, Priority.ALWAYS);
-                        setGraphic(zeile);
-                    }
+                    setGraphic(eintrag);
                 }
             }
         });
 
         albumAnsicht.getChildren().addAll(new Label(fotoAnzahl(zustand.fotos().size())), fotos);
-        if (galerieAktiv) {
-            Button fotoOeffnen = new Button("Foto öffnen");
-            fotoOeffnen.setId("foto-oeffnen");
-            fotoOeffnen.disableProperty().bind(fotos.getSelectionModel().selectedItemProperty().isNull());
-            Runnable auswahlOeffnen = () -> {
-                Photo foto = fotos.getSelectionModel().getSelectedItem();
-                if (foto != null) {
-                    modell.fotoOeffnen(foto.id());
-                }
-            };
-            fotoOeffnen.setOnAction(event -> auswahlOeffnen.run());
-            fotos.setOnKeyPressed(event -> {
-                if (event.getCode() == KeyCode.ENTER) {
-                    auswahlOeffnen.run();
-                    event.consume();
-                }
-            });
-            Button neuLaden = new Button("Album neu laden");
-            neuLaden.setOnAction(event -> modell.erneutLaden());
-            albumAnsicht.getChildren().add(new HBox(8, fotoOeffnen, neuLaden));
-        }
         VBox.setVgrow(fotos, Priority.ALWAYS);
         setCenter(albumAnsicht);
         zurueck.requestFocus();
     }
 
+    private void zeigeKacheln(AlbumNavigationModell.Zustand zustand, VBox albumAnsicht) {
+        if (!zustand.album().id().equals(fotoAuswahlAlbum)) {
+            fotoAuswahlAlbum = zustand.album().id();
+            fotoAuswahl = null;
+        }
+        kacheln = new KachelGalerie(zustand.fotos(), zustand.bilder(), modell::fotoOeffnen);
+        KachelGalerie galerie = kacheln;
+        galerie.auswaehlen(fotoAuswahl);
+        fotoAuswahl = galerie.auswahl() == null ? null : galerie.auswahl().id();
+        galerie.auswahlProperty().addListener((q, alt, neu) -> fotoAuswahl = neu == null ? null : neu.id());
+        Button fotoOeffnen = new Button("Foto öffnen");
+        fotoOeffnen.setId("foto-oeffnen");
+        fotoOeffnen.disableProperty().bind(galerie.auswahlProperty().isNull());
+        fotoOeffnen.setOnAction(event -> {
+            if (galerie.auswahl() != null) { modell.fotoOeffnen(galerie.auswahl().id()); }
+        });
+        Button neuLaden = new Button("Album neu laden");
+        neuLaden.setId("album-neu-laden");
+        neuLaden.setOnAction(event -> modell.erneutLaden());
+        albumAnsicht.getChildren().addAll(new Label(fotoAnzahl(zustand.fotos().size())), galerie,
+                new HBox(8, fotoOeffnen, neuLaden));
+        VBox.setVgrow(galerie, Priority.ALWAYS);
+        setCenter(albumAnsicht);
+    }
+
     private void zeigeFoto(AlbumNavigationModell.Zustand zustand) {
         AlbumNavigationModell.FotoZustand foto = zustand.foto();
+        fotoAuswahlAlbum = zustand.album().id();
+        fotoAuswahl = foto.foto().id();
         Button zurueck = new Button("Zurück zum Album");
         zurueck.setId("galerie-zurueck");
         zurueck.setOnAction(event -> modell.zurGalerie());
@@ -344,6 +333,10 @@ final class AlbumNavigation extends BorderPane {
     }
 
     private void vorschauenSchliessen() {
+        if (kacheln != null) {
+            kacheln.schliessen();
+            kacheln = null;
+        }
         vorschauen.forEach(BildVorschau::schliessen);
         vorschauen.clear();
     }

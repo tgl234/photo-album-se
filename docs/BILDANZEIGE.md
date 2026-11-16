@@ -1,6 +1,16 @@
 # Bildanzeige – Vertrag und Übergabe
 
-Stand: 12.11.2026 · Lennart/Niklas · Bezug #14/#18, UC-02/06, FA-01/06, GR-13, AK-IMG-01.
+Stand: 16.11.2026 · Lennart/Niklas · Bezug #14/#18, UC-02/06, FA-01/06, GR-13, AK-IMG-01.
+
+## Kompakte Kachelgalerie – 16.11.2026
+
+Die Galerie zeigt bis zu sechs Kacheln pro Reihe in gespeicherter Importreihenfolge. Als **vorgeschlagene Arbeitsreferenz** verwendet die Anwendung eine JavaFX-Szene von **1280 × 800 logischen Pixeln**, ohne Fensterrahmen. Hier sind die ersten 30 Vorschauen in fünf Reihen vollständig gleichzeitig sichtbar. Niklas hat klargestellt, dass noch keine Fenstergröße mit Lennart vereinbart wurde; diese Wahl ist keine vorweggenommene Teamentscheidung oder NFA-05-Abnahme. Kleinere Fenster ordnen die Kacheln mit weniger Spalten an und bleiben scrollbar.
+
+Ein Klick wählt ein Foto aus, Doppelklick, Enter oder „Foto öffnen“ öffnen es. Links/rechts wechseln ein Foto, auf/ab eine Reihe; Pos1/Ende gehen zum ersten/letzten Foto. Die Foto-ID bleibt nach Neuladen, Größenwechsel und Rückkehr aus der Einzelansicht ausgewählt. Kacheln zeigen den Titel, ersatzweise den Dateinamen; vollständiger Titel, Dateiname und Beschreibung stehen im Tooltip/zugänglichen Text und in der Einzelansicht. Platzhalter haben auch bei Auswahl dunklen Text auf hellem Hintergrund.
+
+Die wiederverwendeten Reihen laden verkleinerte Bilder im Hintergrund. Erst nach dem Layout starten sichtbare Zellen samt VirtualFlow-Puffer ihre Ladungen; unsichtbare Mess-/Accessibility-Zellen laden keine Bilder. Recycling bricht die alte Ladung ab und entwertet ihre Rückmeldung; geschlossene Galerien ignorieren auch vorgemerkte Ladeaufgaben. Einzelansicht, Bilddienst und Anfragenummern bleiben erhalten. JavaFX erlaubt der Virtualisierung zusätzliche Zellen für Messung und Accessibility; die Gesamtzahl der erzeugten Nodes allein ist deshalb keine geeignete Prüfung der aktiven Bildladungen ([VirtualFlow-Quelle](https://github.com/openjdk/jfx/blob/jfx21/modules/javafx.controls/src/main/java/javafx/scene/control/skin/VirtualFlow.java)).
+
+[Prüfstand und Wiederholung](pruefprotokolle/Kachelgalerie_Windows_2026-11-16.md). Die formale NFA-05-Messung mit Lennarts festem Bildbestand, Messwerkzeug, Referenzrechner und Cold-Cache-Aufbau folgt separat.
 
 ## Implementiert
 
