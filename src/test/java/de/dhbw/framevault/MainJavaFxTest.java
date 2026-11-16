@@ -1,0 +1,141 @@
+package de.dhbw.framevault;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import de.dhbw.framevault.domain.*;
+import de.dhbw.framevault.infrastructure.DateiBildAblage;
+import de.dhbw.framevault.infrastructure.Datenordner;
+import de.dhbw.framevault.infrastructure.Hashing;
+import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
+import javafx.application.Platform;
+import javafx.scene.Parent;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.image.ImageView;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Prüft Main.Start selbst; die Galerieprüfungen übergeben die Dienste dagegen direkt. */
+@EnabledIfSystemProperty(named = "framevault.javafxTests", matches = "true")
+class MainJavaFxTest {
+    @TempDir Path temp;
+
+    @BeforeAll
+    static void javafxStarten() throws Exception {
+        CountDownLatch bereit = new CountDownLatch(1);
+        Platform.startup(() -> {
+            Platform.setImplicitExit(false);
+            bereit.countDown();
+        });
+        assertTrue(bereit.await(10, TimeUnit.SECONDS));
+    }
+
+    @AfterAll
+    static void javafxBeenden() {
+        Platform.exit();
+    }
+
+    @Test
+    void mainZeigtVerwalteteKopieUndBeendetSeinenExecutor() throws Exception {
+        Path daten = temp.resolve("daten");
+        Path original = temp.resolve("kuenstliches-original.png");
+        BufferedImage bild = new BufferedImage(32, 16, BufferedImage.TYPE_INT_RGB);
+        assertTrue(ImageIO.write(bild, "png", original.toFile()));
+        byte[] originalVorher = Files.readAllBytes(original);
+        Album album = TestDaten.album("Main-Verdrahtung");
+        PhotoId id = PhotoId.neu();
+        var hash = Hashing.sha256(original);
+        DateiBildAblage ablage = new DateiBildAblage(daten);
+        BildPfad pfad = ablage.uebernehmen(original, id, Bildformat.PNG, hash);
+        Photo foto = new Photo(id, album.id(), pfad, Bildformat.PNG, hash, Files.size(original),
+                original.getFileName().toString(), FotoTitel.aus("Main-Testfoto"),
+                FotoBeschreibung.aus("Main-Testbeschreibung"), 1, TestDaten.ZEIT);
+        var speicher = new JsonBestandSpeicher(daten);
+        speicher.speichern(Bestand.leer().mitAlbum(album).mitFoto(foto));
+        byte[] jsonVorher = Files.readAllBytes(daten.resolve("framevault-data.json"));
+        String vorher = System.getProperty(Datenordner.EIGENSCHAFT);
+        Main.Start main = new Main.Start();
+        Stage stage = null;
+        try {
+            System.setProperty(Datenordner.EIGENSCHAFT, daten.toString());
+            main.init();
+            stage = fx(() -> {
+                Stage neu = new Stage();
+                main.start(neu);
+                return neu;
+            });
+            Stage gestartet = stage;
+            Parent wurzel = fx(() -> gestartet.getScene().getRoot());
+            warte(() -> fx(() -> liste(wurzel, "#alben").getItems().size() == 1));
+            fx(() -> {
+                liste(wurzel, "#alben").getSelectionModel().selectFirst();
+                ((Button) wurzel.lookup("#album-oeffnen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> wurzel.lookup("#foto-oeffnen") != null
+                    && liste(wurzel, "#galerie").getItems().size() == 1));
+            fx(() -> {
+                assertEquals(foto, liste(wurzel, "#galerie").getItems().getFirst());
+                liste(wurzel, "#galerie").getSelectionModel().selectFirst();
+                ((Button) wurzel.lookup("#foto-oeffnen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> wurzel.lookup("#einzelbild") instanceof Parent einzel
+                    && einzel.lookupAll("*").stream().anyMatch(node -> node instanceof ImageView view
+                        && view.isVisible() && view.getImage() != null && !view.getImage().isError()
+                        && view.getImage().getProgress() == 1 && view.getImage().getWidth() == 32
+                        && view.getImage().getHeight() == 16 && view.getImage().getPixelReader() != null)));
+            fx(() -> {
+                assertEquals("Main-Testfoto", ((Label) wurzel.lookup("#foto-titel")).getText());
+                assertEquals("Main-Testbeschreibung", ((Label) wurzel.lookup("#foto-beschreibung")).getText());
+                return null;
+            });
+        } finally {
+            Stage offen = stage;
+            fx(() -> {
+                main.stop();
+                if (offen != null) { offen.close(); }
+                return null;
+            });
+            if (vorher == null) { System.clearProperty(Datenordner.EIGENSCHAFT); }
+            else { System.setProperty(Datenordner.EIGENSCHAFT, vorher); }
+        }
+        warte(() -> Thread.getAllStackTraces().keySet().stream()
+                .noneMatch(thread -> thread.isAlive() && thread.getName().equals("framevault-laden")));
+        assertArrayEquals(jsonVorher, Files.readAllBytes(daten.resolve("framevault-data.json")));
+        assertArrayEquals(originalVorher, Files.readAllBytes(original));
+        assertArrayEquals(originalVorher, Files.readAllBytes(ablage.aufloesen(pfad)));
+    }
+
+    private static ListView<?> liste(Parent wurzel, String id) {
+        return (ListView<?>) wurzel.lookup(id);
+    }
+
+    private static <T> T fx(Callable<T> aufgabe) throws Exception {
+        FutureTask<T> task = new FutureTask<>(aufgabe);
+        Platform.runLater(task);
+        return task.get(10, TimeUnit.SECONDS);
+    }
+
+    private static void warte(Callable<Boolean> fertig) throws Exception {
+        long ende = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < ende) {
+            if (fertig.call()) { return; }
+            Thread.sleep(20);
+        }
+        fail("Main-Fensterzustand nicht rechtzeitig erreicht");
+    }
+}
