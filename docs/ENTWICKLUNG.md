@@ -65,6 +65,8 @@ Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tes
 
 Leere Alben lassen sich über „Neues Album …“ anlegen. Für Foto-/Bildprüfungen ist weiterhin ein isolierter, mit dem Team vorbereiteter Bestand nötig, da der Fotoimport hier noch nicht angebunden ist. Testdaten aus automatisierten Tests werden nicht in den Benutzerbestand übernommen. Der normale Main-Aufruf zeigt jetzt die Galerie; [Mac-Sichtprüfung mit Neustart](pruefprotokolle/PL-01_main-anbindung_macOS_2026-11-12.md).
 
+Die kompakte Galerie verwendet die von Niklas am 16.11.2026 bestätigte gemeinsame Messreferenz: **1280 × 800 logische JavaFX-Szenenpixel**, ohne OS-Fensterrahmen, mit Bedienelementen und Innenabständen. Sechs Spalten und fünf vollständige Reihen ergeben 30 sichtbare Vorschauen. Die geometrische Definition entspricht #32; dort steht noch der frühere Vorschlagsstatus. In kleineren Fenstern bleiben Auswahl/Einzelansicht und Scrollen verfügbar. [Bedienung](BILDANZEIGE.md#kompakte-kachelgalerie--16112026) und [historische Sichtprüfung mit 36 künstlichen Bildern und Neustart](pruefprotokolle/Kachelgalerie_Windows_2026-11-16.md) bleiben von der späteren formalen NFA-05-Zeitmessung getrennt. Diese benötigt nach Integration einen gemeinsam festgelegten Funktionscommit und dasselbe v2-Archiv.
+
 ### Leeren Bestand und Ladefehler getrennt prüfen
 
 Die Fehlerprüfung verwendet einen neuen, eigenen Ordner unter `target`; den regulären Benutzerbestand nicht verändern. Im Repository nach dem Build diesen PowerShell-Block ausführen. Nach dem ersten Start das Fenster schließen, damit der zweite Start beginnt:
