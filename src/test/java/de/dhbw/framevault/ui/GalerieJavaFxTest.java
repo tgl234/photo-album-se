@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BestandSpeicher;
+import de.dhbw.framevault.application.BildAnzeige;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.domain.*;
@@ -16,6 +17,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
@@ -27,16 +29,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -86,17 +94,21 @@ class GalerieJavaFxTest {
             };
             if (!hinweis.isEmpty()) {
                 warte(() -> fx(() -> {
-                    fenster.fotos().scrollTo(erwartet);
-                    return fenster.wurzel().lookupAll(".list-cell").stream()
-                            .filter(node -> node instanceof ListCell<?> cell && erwartet.equals(cell.getItem()))
-                            .map(node -> ((ListCell<?>) node).getGraphic())
-                            .filter(node -> node instanceof Parent)
-                            .anyMatch(node -> ((Parent) node).lookupAll(".label").stream()
-                                    .anyMatch(label -> label instanceof Label text && hinweis.equals(text.getText())));
+                    fenster.scrollTo(erwartet);
+                    var kachel = fenster.wurzel().lookup("#kachel-" + erwartet.id());
+                    return kachel instanceof Parent bereich && hatText(bereich, hinweis);
                 }));
             }
             fx(() -> {
-                fenster.fotos().getSelectionModel().select(erwartet);
+                fenster.fotoWaehlen(erwartet);
+                if (!hinweis.isEmpty()) {
+                    Parent kachel = (Parent) fenster.wurzel().lookup("#kachel-" + erwartet.id());
+                    Label meldung = kachel.lookupAll(".label").stream()
+                            .filter(node -> node instanceof Label label && hinweis.equals(label.getText()))
+                            .map(Label.class::cast).findFirst().orElseThrow();
+                    kachel.applyCss();
+                    assertEquals(Color.web("#202020"), meldung.getTextFill());
+                }
                 ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
                 return null;
             });
@@ -126,12 +138,150 @@ class GalerieJavaFxTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {30, 1000})
+    void dreissigGeladeneKachelnSindImReferenzviewportVollstaendigSichtbar(int anzahl) throws Exception {
+        try (Fenster fenster = new Fenster(true)) {
+            List<Photo> fotos = fenster.fotosErzeugen(anzahl);
+            byte[] vorher = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            fenster.oeffneAlbum(1, anzahl);
+            warte(() -> fx(() -> ersteDreissigSichtbar(fenster)));
+            fx(() -> {
+                assertEquals(1280, fenster.stage.getScene().getWidth(), 0.5);
+                assertEquals(800, fenster.stage.getScene().getHeight(), 0.5);
+                long geladeneBilder = fenster.wurzel().lookup("#galerie") instanceof Parent galerie
+                        ? galerie.lookupAll("*").stream().filter(node -> node instanceof ImageView bild
+                                && bild.getImage() != null).count() : 0;
+                assertTrue(geladeneBilder < 100,
+                        "Unsichtbare Accessibility-Zellen dürfen nicht alle 1.000 Bilder laden: " + geladeneBilder);
+                fenster.fotoWaehlen(fotos.get(29));
+                return null;
+            });
+            // Die Auswahl einer bereits sichtbaren Kachel darf den Ausschnitt nicht verschieben.
+            warte(() -> fx(() -> ersteDreissigSichtbar(fenster)));
+            fx(() -> {
+                ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
+                return null;
+            });
+            // Die asynchrone Fotoantwort kann die Einzelansicht zwischen zwei FX-Aufrufen ersetzen.
+            warte(() -> fx(() -> {
+                if (!(fenster.wurzel().lookup("#galerie-zurueck") instanceof Button zurueck)) {
+                    return false;
+                }
+                zurueck.fire();
+                return true;
+            }));
+            warte(() -> fx(() -> fenster.wurzel().lookup("#galerie") instanceof KachelGalerie galerie
+                    && fotos.get(29).equals(galerie.auswahl())));
+            fx(() -> { ((Button) fenster.wurzel().lookup("#album-neu-laden")).fire(); return null; });
+            warte(() -> fx(() -> fenster.wurzel().lookup("#galerie") instanceof KachelGalerie galerie
+                    && fotos.get(29).equals(galerie.auswahl())));
+            fx(() -> { fenster.scrollTo(fotos.getLast()); return null; });
+            warte(() -> fx(() -> fotoGeladenUndSichtbar(
+                    (KachelGalerie) fenster.wurzel().lookup("#galerie"), fotos.getLast())));
+            fx(() -> { fenster.scrollTo(fotos.getFirst()); return null; });
+            warte(() -> fx(() -> ersteDreissigSichtbar(fenster)));
+            fx(() -> { fenster.stage.setWidth(900); return null; });
+            warte(() -> fx(() -> ((KachelGalerie) fenster.wurzel().lookup("#galerie"))
+                    .auswahl().equals(fotos.get(29))));
+            assertArrayEquals(vorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+        }
+    }
+
+    private static boolean ersteDreissigSichtbar(Fenster fenster) {
+        Parent galerie = (Parent) fenster.wurzel().lookup("#galerie");
+        if (galerie == null) { return false; }
+        Node viewport = galerie.lookup(".clipped-container");
+        if (viewport == null) { return false; }
+        Bounds sichtbar = viewport.localToScene(viewport.getBoundsInLocal());
+        long anzahl = galerie.lookupAll(".foto-kachel").stream().filter(node ->
+                node.getUserData() instanceof Photo foto && foto.importPosition() <= 30
+                && node instanceof Parent kachel && kachel.lookupAll("*").stream().anyMatch(bild ->
+                    bild instanceof ImageView view && view.isVisible() && view.getImage() != null
+                    && !view.getImage().isError() && view.getImage().getProgress() == 1
+                    && view.getImage().getPixelReader() != null)
+                && vollstaendigInnerhalb(sichtbar, node.localToScene(node.getBoundsInLocal()))).count();
+        return anzahl == 30;
+    }
+
+    private static boolean vollstaendigInnerhalb(Bounds aussen, Bounds innen) {
+        return innen.getMinX() >= aussen.getMinX() - 0.5 && innen.getMinY() >= aussen.getMinY() - 0.5
+                && innen.getMaxX() <= aussen.getMaxX() + 0.5 && innen.getMaxY() <= aussen.getMaxY() + 0.5;
+    }
+
+    @Test
+    void letzteScrollanforderungVorLayoutBleibtBeiSpaltenwechselErhalten() throws Exception {
+        try (Fenster fenster = new Fenster(true)) {
+            List<Photo> fotos = fenster.fotosErzeugen(1000);
+            List<BildAnzeige> bilder = new BildAnzeigeService(fenster.json, new DateiBildAblage(ordner))
+                    .bilderVon(fenster.album.id());
+            KachelGalerie galerie = fx(() -> new KachelGalerie(fotos, bilder, id -> { }));
+            Stage kachelFenster = fx(() -> {
+                galerie.auswaehlen(fotos.get(29).id());
+                // Mehrere Anforderungen noch ohne Scene/Layout: die letzte muss nach dem
+                // späteren Umbau von einer auf sechs Spalten weiterhin gelten.
+                galerie.scrollTo(fotos.getLast());
+                galerie.scrollTo(fotos.getFirst());
+                galerie.scrollTo(fotos.getLast());
+                Stage neu = new Stage();
+                neu.setScene(new Scene(new StackPane(galerie), 1280, 800));
+                neu.show();
+                return neu;
+            });
+            try {
+                warte(() -> fx(() -> fotoGeladenUndSichtbar(galerie, fotos.getLast())));
+                fx(() -> {
+                    assertEquals(fotos.get(29), galerie.auswahl());
+                    kachelFenster.setWidth(900);
+                    galerie.scrollTo(fotos.getFirst());
+                    galerie.scrollTo(fotos.getLast());
+                    return null;
+                });
+                warte(() -> fx(() -> fotoGeladenUndSichtbar(galerie, fotos.getLast())));
+                fx(() -> { assertEquals(fotos.get(29), galerie.auswahl()); return null; });
+            } finally {
+                fx(() -> { galerie.schliessen(); kachelFenster.close(); return null; });
+            }
+        }
+    }
+
+    private static boolean fotoGeladenUndSichtbar(KachelGalerie galerie, Photo foto) {
+        Node viewport = galerie.lookup(".clipped-container");
+        if (viewport == null) { return false; }
+        Bounds sichtbar = viewport.localToScene(viewport.getBoundsInLocal());
+        return galerie.lookupAll(".foto-kachel").stream().anyMatch(node ->
+                foto.equals(node.getUserData()) && node.isVisible()
+                && vollstaendigInnerhalb(sichtbar, node.localToScene(node.getBoundsInLocal()))
+                && node instanceof Parent kachel && kachel.lookupAll("*").stream().anyMatch(bild ->
+                    bild instanceof ImageView view && view.isVisible() && view.getImage() != null
+                    && !view.getImage().isError() && view.getImage().getProgress() == 1
+                    && view.getImage().getPixelReader() != null));
+    }
+
+    @Test
+    void pfeiltastenUndEnterErhaltenDieFotoauswahl() throws Exception {
+        try (Fenster fenster = new Fenster(true)) {
+            fenster.oeffneAlbum();
+            fx(() -> {
+                KachelGalerie galerie = (KachelGalerie) fenster.wurzel().lookup("#galerie");
+                galerie.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
+                assertEquals(fenster.jpeg, galerie.auswahl());
+                galerie.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
+                assertEquals(fenster.png, galerie.auswahl());
+                galerie.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
+                return null;
+            });
+            warte(() -> fx(() -> fenster.wurzel().lookup("#foto-titel") instanceof Label titel
+                    && fenster.png.titel().orElseThrow().wert().equals(titel.getText())));
+        }
+    }
+
     @Test
     void bisherigerKonstruktorBehaeltMetadatenansichtOhneVorgetaeuschtenBilddienst() throws Exception {
         try (Fenster fenster = new Fenster(false)) {
             fenster.oeffneAlbum();
             fx(() -> {
-                assertEquals(4, fenster.fotos().getItems().size());
+                assertEquals(4, fenster.fotos().size());
                 assertNull(fenster.wurzel().lookup("#foto-oeffnen"));
                 assertTrue(fenster.wurzel().lookupAll("*").stream().noneMatch(ImageView.class::isInstance));
                 return null;
@@ -152,7 +302,7 @@ class GalerieJavaFxTest {
             assertEquals("Neues Album", erstellt.name().wert());
             assertNotEquals(fenster.album.id(), erstellt.id());
             fx(() -> { button(fenster.wurzel(), "Album öffnen").fire(); return null; });
-            warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().getItems().isEmpty()
+            warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().isEmpty()
                     && hatText(fenster.wurzel(), "Dieses Album enthält noch keine Fotos.")));
             fx(() -> { button(fenster.wurzel(), "Zurück zur Übersicht").fire(); return null; });
             fenster.uebersichtBereit(2);
@@ -238,7 +388,7 @@ class GalerieJavaFxTest {
             if (galerie) {
                 for (Photo foto : List.of(fenster.fehlend, fenster.defekt, fenster.jpeg)) {
                     fx(() -> {
-                        fenster.fotos().getSelectionModel().select(foto);
+                        fenster.fotoWaehlen(foto);
                         ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
                         return null;
                     });
@@ -260,12 +410,12 @@ class GalerieJavaFxTest {
                         ((Button) fenster.wurzel().lookup("#galerie-zurueck")).fire();
                         return null;
                     });
-                    warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().getItems().size() == 4));
+                    warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().size() == 4));
                 }
             } else {
                 fx(() -> {
                     assertNull(fenster.wurzel().lookup("#foto-oeffnen"));
-                    assertEquals(4, fenster.fotos().getItems().size());
+                    assertEquals(4, fenster.fotos().size());
                     return null;
                 });
             }
@@ -322,6 +472,7 @@ class GalerieJavaFxTest {
         private volatile int speicheraufrufe;
         private final byte[] jsonVorher;
         private final byte[] bildVorher;
+        private final List<Path> zusaetzlicheBilddateien = new ArrayList<>();
 
         private Fenster(boolean galerie) throws Exception {
             this(galerie, false);
@@ -369,10 +520,39 @@ class GalerieJavaFxTest {
                     position, basis.importiertAm());
         }
 
+        private List<Photo> fotosErzeugen(int anzahl) throws IOException {
+            List<Photo> fotos = new ArrayList<>();
+            for (int i = 1; i <= anzahl; i++) {
+                Photo foto = eintrag(i, Bildformat.PNG, "Foto " + i);
+                fotos.add(foto);
+                Path datei = ordner.resolve(foto.bildDatei().wert());
+                zusaetzlicheBilddateien.add(datei);
+                BufferedImage bild = new BufferedImage(32, 16, BufferedImage.TYPE_INT_RGB);
+                for (int y = 0; y < 16; y++) {
+                    for (int x = 0; x < 32; x++) { bild.setRGB(x, y, (i * 1234567) & 0xffffff); }
+                }
+                assertTrue(ImageIO.write(bild, "png", datei.toFile()));
+            }
+            json.speichern(new Bestand(List.of(album), fotos, anzahl + 1));
+            return fotos;
+        }
+
         private Parent wurzel() { return stage.getScene().getRoot(); }
 
         @SuppressWarnings("unchecked")
-        private ListView<Photo> fotos() { return (ListView<Photo>) wurzel().lookup("#galerie"); }
+        private List<Photo> fotos() {
+            var anzeige = wurzel().lookup("#galerie");
+            return anzeige == null ? null : anzeige instanceof KachelGalerie galerie
+                    ? galerie.fotos() : ((ListView<Photo>) anzeige).getItems();
+        }
+
+        private void fotoWaehlen(Photo foto) {
+            ((KachelGalerie) wurzel().lookup("#galerie")).auswaehlen(foto.id());
+        }
+
+        private void scrollTo(Photo foto) {
+            ((KachelGalerie) wurzel().lookup("#galerie")).scrollTo(foto);
+        }
 
         private void oeffneAlbum() { oeffneAlbum(1); }
 
@@ -388,7 +568,9 @@ class GalerieJavaFxTest {
             }));
         }
 
-        private void oeffneAlbum(int anzahlAlben) {
+        private void oeffneAlbum(int anzahlAlben) { oeffneAlbum(anzahlAlben, 4); }
+
+        private void oeffneAlbum(int anzahlAlben, int anzahlFotos) {
             uebersichtBereit(anzahlAlben);
             fx(() -> {
                 alben().getSelectionModel().select(alben().getItems().stream()
@@ -396,7 +578,7 @@ class GalerieJavaFxTest {
                 ((Button) wurzel().lookup("#album-oeffnen")).fire();
                 return null;
             });
-            warte(() -> fx(() -> fotos() != null && fotos().getItems().size() == 4));
+            warte(() -> fx(() -> fotos() != null && fotos().size() == anzahlFotos));
         }
 
         @Override public void close() {
@@ -419,8 +601,10 @@ class GalerieJavaFxTest {
                 }
                 // JavaFX kann native Dateihandles erst kurz nach cancel() freigeben.
                 // Nur eigene @TempDir-Bilddateien bereinigen, keine Anwendungsdaten.
-                for (Photo foto : List.of(jpeg, png, defekt)) {
-                    Path datei = ordner.resolve(foto.bildDatei().wert()).toAbsolutePath().normalize();
+                List<Path> dateien = new ArrayList<>(zusaetzlicheBilddateien);
+                for (Photo foto : List.of(jpeg, png, defekt)) { dateien.add(ordner.resolve(foto.bildDatei().wert())); }
+                for (Path pfad : dateien) {
+                    Path datei = pfad.toAbsolutePath().normalize();
                     assertTrue(datei.startsWith(ordner.toAbsolutePath().normalize()));
                     warte(() -> {
                         try {

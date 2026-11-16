@@ -86,10 +86,11 @@ class MainJavaFxTest {
                 return null;
             });
             warte(() -> fx(() -> wurzel.lookup("#foto-oeffnen") != null
-                    && liste(wurzel, "#galerie").getItems().size() == 1));
+                    && wurzel.lookup("#kachel-" + foto.id()) != null));
             fx(() -> {
-                assertEquals(foto, liste(wurzel, "#galerie").getItems().getFirst());
-                liste(wurzel, "#galerie").getSelectionModel().selectFirst();
+                Button kachel = (Button) wurzel.lookup("#kachel-" + foto.id());
+                assertEquals(foto, kachel.getUserData());
+                kachel.fire();
                 ((Button) wurzel.lookup("#foto-oeffnen")).fire();
                 return null;
             });
