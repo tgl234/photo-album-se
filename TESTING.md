@@ -1,5 +1,22 @@
 # FrameVault – Testprotokoll
 
+## 17.11.2026 – PL-04: Import-Integrationstest mit Dateikoordinator (Joseph, PR #37, Teil von #17)
+
+**Anlass:** Lennarts Review von [PR #30](https://github.com/tgl234/photo-album-se/pull/30) hielt Issue #17 offen, weil der Integrationstest nur den kopienlosen `InMemoryAenderungskoordinator` nutzte. Seit [PR #34](https://github.com/tgl234/photo-album-se/pull/34) liegt Robins `DateiAenderungskoordinator` auf main.
+
+**Geändert:** [ImportIntegrationTest](src/test/java/de/dhbw/framevault/infrastructure/ImportIntegrationTest.java) nutzt jetzt echte `DateiBildAnalyse`, `JsonBestandSpeicher` und `DateiAenderungskoordinator` im temporären Datenordner. Fachliche Frage: Sind importierte Fotos nach einem Neustart mit inhaltsgleicher Bildkopie vorhanden, während Originale unverändert bleiben und abgelehnte oder gescheiterte Dateien weder Kopie noch Eintrag hinterlassen?
+
+- `ak10_3_importierteFotosSindNachNeustartMitKopieVorhanden` (AK-10.3/10.4, GR-11/12): PNG, Textdatei mit `.jpg`, JPEG und dasselbe PNG erneut → Erfolg, `KEIN_BILD`, Erfolg, `DUPLIKAT_IM_ALBUM`, kein Abbruch. Neuer Koordinator meldet `BEREIT`; nach Neuladen beide Fotos in Auswahlreihenfolge, Kopien von PNG und JPEG byte- und hashgleich, beide Originale mit gleichem Inhalt und Änderungszeitpunkt, genau zwei Dateien unter `images/`; kein Journal und keine `.tmp`-Datei schon vor `beimStartPruefen()`.
+- `ak10_5_fruehereErfolgeUeberstehenSpaeterenKopierfehlerImSelbenBatch` (AK-10.5, Review Lennart #37): drei echte Bilder; der package-private Hook `nachBildoperation` bricht die zweite Übernahme nach ihrer tatsächlich geschriebenen Kopie mit `IOException` ab → Erfolg, `Abgelehnt(SPEICHERFEHLER)`, Erfolg in Auswahlreihenfolge, kein Abbruch. Vor der Startprüfung kein Journal, keine `.tmp`-Datei, nur die Kopien der ersten und dritten Datei (byte- und hashgleich); Metadaten beider Erfolge im JSON; alle drei Originale nach Inhalt und Änderungszeitpunkt unverändert. Nach neuem Koordinator `BEREIT`, Bestand, Kopien und Originale weiterhin gleich.
+- `belegterBildordnerLehntEinzelneDateiOhneTeilzustandAb`: `images` ist durch eine Datei belegt → `Abgelehnt(SPEICHERFEHLER)` ohne Abbruch, Bestand, belegende Datei und Original unverändert, kein Journal vor der Startprüfung, danach `BEREIT`.
+- `geaenderterTitelIstNachNeustartGespeichert` (AK-11.2): Titeländerung über denselben Koordinator ist nach Neuladen vorhanden, die Bildkopie bleibt.
+
+**Tatsächlich ausgeführt:** `.\mvnw.cmd verify`, Windows 11 amd64, Eclipse Adoptium OpenJDK 25 mit Compilerziel Java 21, Maven 3.9.11; Surefire-XML-Summe jeweils nach Löschen alter Berichte gezählt:
+- 17.11.2026 gegen 13:40 Europe/Berlin auf Basis main `eac22ce` (Head `28b6754`): **312 Tests, 0 Fehler/Fehlschläge, 11 übersprungen** (JavaFX- und Messwerkzeug-Opt-ins ohne `-Dframevault.javafxTests=true`).
+- 17.11.2026 gegen 14:50 nach Übernahme von main `f6e0c4d` (inkl. #35, TESTING-Konflikt additiv gelöst) und den Reviewpunkten: **341 Tests, 0 Fehler/Fehlschläge, 11 übersprungen** (dieselben Opt-ins).
+
+**Grenzen:** kein Prozessabbruch während des Imports und keine Recovery nach Absturz in diesem Test; das deckt `DateiAenderungskoordinatorTest` ab. Keine UI-Prüfung: Der Import ist in `Main` und der Oberfläche noch nicht angebunden (folgt nach [PR #35](https://github.com/tgl234/photo-album-se/pull/35) mit Niklas). Kein JDK-21- oder macOS-Lauf.
+
 ## 16.11.2026 – PL-02 Album löschen über den Änderungskoordinator (Tom, PR #35, Bezug #15)
 
 - Branch `feature/pl02-album-loeschen-koordinator`, Windows 11, Maven 3.9.11 über den Wrapper, Compilerziel 21. `.\mvnw.cmd verify`: **BUILD SUCCESS, 316 Tests, 0 Failures, 0 Errors, 4 Skipped** (JavaFX-Fenstertests ohne Opt-in übersprungen; beendet 16.11.2026, 19:01:39 Uhr Europe/Berlin). Darin `AlbumLoeschenIntegrationTest` mit echtem `DateiAenderungskoordinator` (Kopie und Eintrag entfernt, Original und anderes Album unverändert, kein Journal übrig, Zustand nach Neustart).
