@@ -42,7 +42,27 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 
 ## PL-05: Navigation im Fenster prüfen
 
-Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die beiden JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
+Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
+
+### Native Maus- und getrennte Tooltip-Logikprüfung
+
+Für `KachelTooltipJavaFxTest` einen entsperrten Desktop und aktive, nicht minimierte Testfenster bereitstellen. Während der nativen Probe keine Maus-/Tastatureingaben oder Fensterbewegungen. Die Anwendung braucht Platz für ihre 1280×800-Szene. Der Test verwendet `localToScreen` und Robot-Bildschirmkoordinaten direkt; keine zusätzliche Multiplikation mit der Anzeige-Skalierung. Angeforderte und gelesene Zeigerposition sowie die Ereigniskoordinaten werden geprüft. Ein fokussiertes Fenster und `isHover()==true` allein reichen nicht.
+
+Gezielte native Probe, mit JDK 21 jeweils in einer neuen Maven-/Test-JVM wiederholen:
+
+```powershell
+.\mvnw.cmd -B '-Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten' '-Dframevault.javafxTests=true' '-DreuseForks=false' test
+```
+
+```sh
+./mvnw -B -Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten -Dframevault.javafxTests=true -DreuseForks=false test
+```
+
+Die native Probe bewegt den echten Zeiger zunächst außerhalb der Kachel, wartet auf den Austritt und geschlossene alte Hinweise und kontrolliert dann die Position in der erwarteten sichtbaren Kachel. Eine weitere echte Bewegung innerhalb sichert die Hover-Zustellung ab. Erst nach bestätigtem Hover folgt die zusätzliche Tooltip-Bewegung. Sie muss ein ausgeliefertes `MOUSE_MOVED` liefern, bevor der Test auf den angezeigten Tooltip mit vollständigen richtigen Fotodaten wartet. Jede Zustandswartebedingung ist auf sechs Sekunden begrenzt und wird auf FX-Pulsen geprüft; keine festen Stabilisierungs-Sleeps oder synthetischen Mausereignisse. Bei Fehler erscheinen Fokus, Hover, Ziel-/Istposition, Ereigniszähler, Tooltipzustand und `outputScale` im Testbericht.
+
+`programmgesteuertesRecyclingSchliesstAktualisiertUndVerwendetHinweisWieder` prüft davon getrennt logischen FX-Fokus, explizites `Tooltip.show`, Foto-/Leerwechsel, Schließen, richtige Metadaten und Instanzwiederverwendung. Diese Logikprobe ist **keine native Mausabnahme**. Ihre Testwurzel ignoriert zufällige Desktop-Mausereignisse; die native Probe verwendet normale Mausverarbeitung. Der 1.000-ID-Accessibility-Test bleibt eigenständig.
+
+Die drei automatischen CI-Jobs in `.github/workflows/ci.yml` führen derzeit nur `./mvnw -B verify` aus: **Keiner führt den nativen Test aus**, auch nicht `windows-latest` oder `macos-latest`. Ein grüner CI-Lauf ersetzt deshalb den lokalen Opt-in-Aufruf nicht. Für eine Mac-Gegenprobe denselben Commit unter JDK 21 mit vollständigem JavaFX-Verify und mehreren frischen gezielten nativen Läufen prüfen; Ergebnisse einschließlich Skalierung und eventueller Positions-/Ereignisdiagnose in PR/TESTING festhalten. Zugehörige API: [JavaFX-21-Robot](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/robot/Robot.html), [Tooltip](https://openjfx.io/javadoc/21/javafx.controls/javafx/scene/control/Tooltip.html).
 
 Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tests. Ergebnisse und noch offene Prüfungen werden in [TESTING.md](../TESTING.md) festgehalten.
 
