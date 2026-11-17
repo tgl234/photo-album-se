@@ -56,6 +56,29 @@ Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfü
 
 ### Native Maus- und getrennte Tooltip-Logikprüfung
 
+**Offener Mac-Befund vom 17.11.2026:** Lennarts Gegenprobe auf `42929d9` liegt vor und
+ist fehlgeschlagen: im vollständigen Lauf Fokus/Hover und Zeigerposition korrekt, aber
+`MOUSE_MOVED=0`; im frischen Einzelaufruf bleibt Hover beim Austritt bestehen. Die separate
+Recycling-/Metadatenprobe ist grün. Ein weiterer grüner Windows-Lauf ersetzt diese fehlgeschlagene
+Mac-Abnahme nicht. Die zusätzliche Positionsfolge aus `2584059` ist daher kein belegter Mac-Fix.
+
+Für die nächste Mac-Diagnose zuerst im selben JDK-21-Testfenster abgrenzen, ob eine **physische**
+Mausbewegung den erwarteten Hover/Tooltip und Ereignisse erzeugt, während die Robot-Bewegung dies
+nicht tut. Einen solchen Lauf mit manueller Mithilfe ausdrücklich als Diagnose führen und nicht
+zur nativen Fünferserie zählen. Zusätzlich auf Szene-Ebene Ereignisziel und `MOUSE_MOVED` beobachten:
+kein Ereignis in der Szene oder Ereignis an einer anderen Kachel sind verschiedene Fehlerpfade.
+JDK-Pfad der tatsächlichen Test-JVM, Startkontext, Anzeige/Skalierung, Fokus und vollständige
+Surefire-Diagnose beilegen. Erst nach dieser Abgrenzung die Eingabe-/Fensterkonfiguration gezielt
+korrigieren und denselben unveränderten nativen Test mehrfach ohne manuelle Mithilfe starten.
+
+Quellenabgleich: Der [Mac-Robot von JavaFX 21.0.6+3](https://github.com/openjdk/jfx21u/blob/21.0.6%2B3/modules/javafx.graphics/src/main/native-glass/mac/GlassRobot.m)
+postet ein natives Ereignis und versetzt den Zeiger zusätzlich über `CGWarpMouseCursorPosition`.
+Laut [Apple erzeugt das reine Versetzen keine Mausereignisse](https://developer.apple.com/documentation/coregraphics/cgwarpmousecursorposition%28_%3A%29).
+Erreichte Koordinaten belegen deshalb die Ereigniszustellung nicht. Ob beim konkreten Mac die
+Ereignisfreigabe, das Ziel oder der Fenster-/Eingabekontext verantwortlich ist, ist noch ungeklärt;
+keine dieser Ursachen wurde unter Windows als Mac-Ursache nachgewiesen. Kein Testausschluss,
+synthetisches Ereignis oder längeres Timeout ersetzt diese Beobachtung.
+
 Für `KachelTooltipJavaFxTest` einen entsperrten Desktop und aktive, nicht minimierte Testfenster bereitstellen. Während der nativen Probe keine Maus-/Tastatureingaben oder Fensterbewegungen. Die Anwendung braucht Platz für ihre 1280×800-Szene. Der Test verwendet `localToScreen` und Robot-Bildschirmkoordinaten direkt; keine zusätzliche Multiplikation mit der Anzeige-Skalierung. Angeforderte und gelesene Zeigerposition sowie die Ereigniskoordinaten werden geprüft. Ein fokussiertes Fenster und `isHover()==true` allein reichen nicht.
 
 Gezielte native Probe, mit JDK 21 jeweils in einer neuen Maven-/Test-JVM wiederholen:

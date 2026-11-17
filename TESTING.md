@@ -1,5 +1,62 @@
 # FrameVault – Testprotokoll
 
+## 17.11.2026 – #36 nach erneuter Mac-Gegenprobe: main integriert, Windows erneut geprüft
+
+**GitHub-Abgleich mit gh:** Head weiterhin **`42929d905e06669182fc9cd0633870122e412a94`**,
+keine späteren Branchänderungen. [Lennarts jüngstes Changes requested](https://github.com/tgl234/photo-album-se/pull/36#pullrequestreview-5939501337)
+und [Mac-Nachtrag im offenen Thread](https://github.com/tgl234/photo-album-se/pull/36#discussion_r4600353015)
+gelesen: Mac-Gegenprobe auf genau diesem Head bereits erfolgt, **347 bestanden, ein nativer
+Fehlschlag, zwei Opt-ins ausgelassen**. Fokus/Hover und Position stimmen, `MOUSE_MOVED=0`;
+frischer Einzelaufruf scheitert schon beim Austritt. Metadaten-/Recyclingprobe grün.
+Damit fehlt weiterhin ein erfolgreicher nativer Mac-Nachweis; kein belegter Produktregressionsfehler.
+Die bisherige zusätzliche Positionsfolge wurde nicht als behobener Mac-Befund ausgegeben.
+
+**Nachzug:** main **`db723665f50af0eff361699058e3028780402c0a`** mit #37 im bestehenden
+`feature/pl-05-tooltip-bei-bedarf` integriert, geprüfter Mergecommit
+**`cf0365e56d1d26d9c9865497eed3151b52b62e99`**. Einziger Konflikt in TESTING additiv gelöst.
+Alle 34 bisherigen #36-Abschnitte und 31 main-Abschnitte maschinell auf vollständigen Erhalt geprüft;
+alle historischen Protokolldateien und fremden Worktree-Zustände unverändert. Produktionscode und
+`KachelTooltipJavaFxTest` exakt unverändert zu `42929d9`; übernommen wurde der korrigierte
+Import-Integrationstest aus main. Kein spekulativer Test-/Produktfix. #38 und #39 nicht bearbeitet.
+
+**Tatsächlich ausgeführt auf `cf0365e`, Windows 11 amd64 / Oracle JDK 21.0.12.1 / Maven 3.9.11 /
+JavaFX 21.0.6, outputScale 2×2 (200 %), entsperrter Desktop:**
+
+| Prüfung | Ergebnis | Ende Europe/Berlin |
+| --- | --- | --- |
+| Native Mausprobe, frische JVM 1 | 1/1 grün, beide Fotohinweise | 16:13:25 |
+| Native Mausprobe, frische JVM 2 | 1/1 grün, beide Fotohinweise | 16:13:48 |
+| Native Mausprobe, frische JVM 3 | 1/1 grün, beide Fotohinweise | 16:14:07 |
+| Native Mausprobe, frische JVM 4 | 1/1 grün, beide Fotohinweise | 16:14:26 |
+| Native Mausprobe, frische JVM 5 | 1/1 grün, beide Fotohinweise | 16:14:45 |
+| Vollständiger Verify mit JavaFX-Opt-in | **353 Definitionen, 351 bestanden, 0 Fehler/Fehlschläge, 2 separate Opt-ins ausgelassen**, 2:32 min | 16:18:11 |
+
+Native Aufrufe jeweils separat:
+`mvnw.cmd -B -Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten -Dframevault.javafxTests=true -DreuseForks=false test`.
+Jeder Lauf bestätigt reale Bewegungen, Ziel-/Ereigniskoordinaten, jeweils drei `MOUSE_MOVED`, sichtbaren
+Tooltip mit vollständigen richtigen Fotodaten, Owner und Skin. Keine festen Sleeps oder Mac-Ausschlüsse.
+Vollständiger Aufruf: `mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false -Dsurefire.runOrder=reversealphabetical`.
+Keine Testausschlüsse; alle drei Tooltip-Fälle einschließlich getrennter programmgesteuerter
+Recyclingprobe sowie Galerie, Main und vier echte Import-Integrationsfälle enthalten.
+Übersprungen: nur gesondertes Serienwerkzeug und explizite Bildschirmkalibrierung.
+
+**Getrennte Vorläufe:** erste native Probe um 16:08:29 fehlgeschlagen (Fokus/Position richtig,
+Hover falsch, `MOUSE_MOVED=0`). Ursache nicht gesichert. Nach Niklas' Bestätigung ungestörter
+Testzeit temporär Kachelauswahl und Szenen-Ereignisziel protokolliert: genau die tatsächlich angezeigte
+Kachel und echte Ereignisse bestätigt, Diagnoseprobe grün. Eine Auswahl zusätzlicher VirtualFlow-Zellen
+ist damit in dieser Windows-Probe nicht belegt. Diagnoseausgaben vollständig entfernt; erst danach
+obige fünf Läufe und vollständigen Verify am unveränderten Testcode ausgeführt. Diese Probe und
+der Fehlversuch zählen nicht als weitere erfolgreiche Abnahme. Logs, einzelne XMLs, Quellmanifest
+und Erhaltprüfung unter `.review-artifacts/20261117-pr36-nachreview/` im übergeordneten Arbeitsordner.
+Nach dem Verify ausschließlich Dokumentation ergänzt.
+
+**Weiter offen:** keine lokale Mac-Prüfung möglich und keine Behebung des dort nachgewiesenen
+Ereignisfehlers behauptet. [Konkrete nächste Mac-Eingabediagnose](docs/ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung):
+physische gegenüber Robot-Bewegung und Szene gegenüber Kachel abgrenzen, dann Eingabekontext
+gezielt korrigieren und denselben veröffentlichten Commit ohne manuelle Mithilfe gegenprüfen.
+Standard-CI führt den nativen Test auf keiner Plattform aus. Thread bis zur erfolgreichen Gegenprobe
+offen lassen; Lennart am neuen Head anfragen. Keine neue Performance-, NFA-05- oder Neustartabnahme.
+
 ## 17.11.2026 – PR #36 nach inzwischen gemergtem #35 erneut geprüft
 
 **Integrationsnachtrag:** #35 wurde während der Veröffentlichung um **14:09:50 Europe/Berlin** nach main gemergt, Merge **`f6e0c4d66832c65ceb3bfbfcc8920036ef396add`**. Der unmittelbar zuvor nachgeprüfte Head `12aba45` erhielt dadurch einen additiven TESTING-Konflikt; noch keine CI für diesen konfliktbehafteten Stand angelegt. Main erneut abgerufen und im bestehenden #36 integriert, Prüfcommit **`ccd9b8d42af61ea80dc3d05860e48891ab373354`**. Sämtliche vollständigen TESTING-Blöcke beider Eltern jeweils genau einmal erhalten; Entwicklungsanleitung automatisch kombiniert. Tooltip-Produktcode und korrigierter Tooltip-Test unverändert zu `2584059`; die neuen produktiven Main-/Album-Koordinatoränderungen stammen unverändert aus #35.

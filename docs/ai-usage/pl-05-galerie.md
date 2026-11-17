@@ -4,6 +4,36 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 17.11.2026 – #36: erneuten Mac-Befund abgleichen und Nachweise nachziehen (Niklas)
+
+- **Auftrag:** #36 mit `gh` lesen; jüngstes Review/Inline-Thread mit `42929d9` vergleichen,
+  keine spekulative Teständerung, main bei Bedarf integrieren, alle Nachweise erhalten.
+  JDK-21-/JavaFX-Verify und fünf frische native Windows-JVMs, tatsächliche Ergebnisse dokumentieren,
+  denselben PR aktualisieren, Lennart gezielt anfragen und den Thread offen lassen.
+  #38/#39 bleiben unberührt.
+- **Werkzeuge / Befund:** Codex (OpenAI), lokale Git-/JDK-21-/Maven-Werkzeuge; offizielle portable
+  `gh`-CLI 2.104.0 im Prüfartefaktordner, Release-SHA-256 geprüft. Vorhandener Git-Zugang nur
+  prozesslokal verwendet, keine Zugangsdaten gespeichert. Keine Subagenten. `gh pr view`, REST- und
+  GraphQL-Abfragen zeigen: keine spätere Codeänderung nach `42929d9`, Lennarts Mac-Gegenprobe
+  ist bereits mit `MOUSE_MOVED=0` fehlgeschlagen, Recycling/Metadaten bestehen. Nicht als bloß
+  noch fehlende Rückmeldung behandelt. Aktuellen main `db72366` (#37) im bestehenden Branch
+  integriert (`cf0365e`), einzigen TESTING-Konflikt additiv gelöst.
+- **Diagnose / Entscheidung:** erste Windows-Probe mit fehlendem Hover/Ereignis trotz Zielposition
+  separat erhalten. Temporäre Kachel-/Szenen-Ereignisdiagnose nach Niklas' bestätigter ungestörter
+  Testzeit erfolgreich: tatsächlich angezeigte Zielkachel und echte Ereignisse bestätigt. Die
+  vermutete Auswahl einer zusätzlichen VirtualFlow-Zelle ist damit hier nicht belegt; Diagnoseausgaben
+  entfernt. Native Testquelle exakt wiederhergestellt, keine schwächere Assertion, kein Sleep oder
+  Mac-Skip. Ursache des ersten Windows-Fehllaufs nicht gesichert und keine Mac-Behebung daraus
+  abgeleitet. Offiziellen JavaFX-21.0.6+3-Mac-Robot und Apple-API abgeglichen; zusätzliche
+  Zeigerposition ist unabhängig von zugestellten Ereignissen. Konkrete nächste Mac-Beobachtung
+  in [Entwicklungsanleitung](../ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung).
+- **Tatsächliche Prüfung / Grenze:** fünf abschließende native Windows-JVMs auf `cf0365e`, je beide
+  richtigen Fotohinweise grün, 200 % Skalierung. Vollständiger Verify und Einzelzeiten in TESTING.
+  Produktions- und Tooltip-Testcode unverändert zu `42929d9`; ausschließlich fremder Importtest
+  aus main übernommen, danach eigene Dokumentation. Mac-Ursache/erfolgreiche Gegenprobe bleiben
+  offen; kein Produkt- oder Mac-Testfix behauptet. CI-Standardjobs führen native Mausprüfung nicht
+  aus. Historische Protokolldateien und andere Worktree-Zustände maschinell unverändert bestätigt.
+
 ## 17.11.2026 – PR #36: Integration nach zwischenzeitlichem #35-Merge (Niklas)
 
 - **Folge des Auftrags:** Nach erstem Fixpush lief main durch #35 weiter (`f6e0c4d`, 14:09:50); GitHub meldete #36 konfliktbehaftet, ohne neue CI. Aktuellen main erneut integriert, einzigen TESTING-Konflikt additiv gelöst und alle Elternblöcke maschinell jeweils vollständig/einmal bestätigt. Entwicklungsanleitungen automatisch kombiniert, keinen fremden Branch vorweg gemergt. Tooltip-Produkt-/Testcode unverändert, neue Produktänderungen ausschließlich aus main/#35.
