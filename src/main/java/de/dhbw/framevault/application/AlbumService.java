@@ -4,33 +4,61 @@ import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.AlbumName;
 import de.dhbw.framevault.domain.Bestand;
+import de.dhbw.framevault.domain.BildPfad;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.RegelVerletzung;
-
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Use Cases für Alben (UC-01 erstellen, UC-02 anzeigen, UC-03 umbenennen; FA-03/05/06).
+ * Use Cases für Alben (UC-01 erstellen, UC-02 anzeigen, UC-03 umbenennen, UC-04 löschen).
  *
- * <p>Jede Änderung lädt den Bestand, ändert ihn im Speicher und speichert ihn vollständig.
- * Bei einer Ablehnung oder einem Speicherfehler bleibt der gespeicherte Bestand unverändert
- * (NFA-02). Löschen folgt mit dem Änderungskoordinator (D6).
+ * <p>Gelesen wird über den {@link BestandSpeicher}, geschrieben ausschließlich über den
+ * {@link Aenderungskoordinator} (Datenvertrag D6, §5). Namensprüfung und Änderung laufen im
+ * Planer unter der Bearbeitungssperre; eine {@link RegelVerletzung} ändert nichts.
+ *
+ * <p>Der Dienst merkt sich, ob weitere Änderungen erlaubt sind ({@link #bearbeitungsZustand()}):
+ * nach dem Startcheck und nach jedem Ergebnis, das weitere Änderungen sperrt.
  */
 public class AlbumService {
 
     private final BestandSpeicher speicher;
+    private final Aenderungskoordinator koordinator;
     private final Clock uhr;
+    private volatile StartZustand zustand = StartZustand.BEREIT;
 
-    public AlbumService(BestandSpeicher speicher, Clock uhr) {
+    public AlbumService(BestandSpeicher speicher, Aenderungskoordinator koordinator, Clock uhr) {
         this.speicher = Objects.requireNonNull(speicher);
+        this.koordinator = Objects.requireNonNull(koordinator);
         this.uhr = Objects.requireNonNull(uhr);
     }
 
-    public AlbumService(BestandSpeicher speicher) {
-        this(speicher, Clock.systemUTC());
+    public AlbumService(BestandSpeicher speicher, Aenderungskoordinator koordinator) {
+        this(speicher, koordinator, Clock.systemUTC());
     }
+
+    /** Angaben für die Löschbestätigung (GR-08): Album und Anzahl der enthaltenen Fotos. */
+    public record LoeschInfo(Album album, int anzahlFotos) {
+    }
+
+    // ------------------------------------------------------------------ Bearbeitungszustand
+
+    /**
+     * Wertet beim Start ein offenes Journal aus (vor jeder Änderung aufrufen). Dauert ggf.
+     * (Rollback/Bereinigung), daher nicht auf dem UI-Thread.
+     */
+    public StartZustand beimStartPruefen() {
+        zustand = koordinator.beimStartPruefen();
+        return zustand;
+    }
+
+    /** Ob Änderungen erlaubt sind; die Oberfläche sperrt sonst alle Schreibaktionen. */
+    public StartZustand bearbeitungsZustand() {
+        return zustand;
+    }
+
+    // ------------------------------------------------------------------ Lesen
 
     /** Alle Alben nach Erstellzeitpunkt (D4). */
     public List<Album> alle() {
@@ -46,37 +74,73 @@ public class AlbumService {
         return bestand.fotosVon(albumId);
     }
 
+    /** Für die Bestätigungsabfrage vor dem Löschen. */
+    public LoeschInfo loeschInfo(AlbumId id) {
+        Bestand bestand = speicher.laden();
+        Album album = bestand.album(id).orElseThrow(AlbumService::albumNichtGefunden);
+        return new LoeschInfo(album, bestand.anzahlFotos(id));
+    }
+
+    // ------------------------------------------------------------------ Ändern
+
     /**
      * Legt ein leeres Album an (UC-01). Bei einer Namenskollision wird einmal „1“ angehängt;
      * ist auch dieser Name vergeben oder zu lang, wird nichts gespeichert (GR-02, UD-15).
      *
      * @throws RegelVerletzung bei leerem, zu langem oder nicht anpassbarem Namen
-     * @throws SpeicherFehler  wenn nicht gespeichert werden konnte
+     * @throws SpeicherFehler  wenn der Bestand vor der Änderung nicht geladen werden kann
      */
-    public NamensErgebnis erstellen(String eingabe) {
+    public AenderungsErgebnis<NamensErgebnis> erstellen(String eingabe) {
         AlbumName gewuenscht = new AlbumName(eingabe);
-        Bestand bestand = speicher.laden();
-        AlbumName name = freierName(bestand, gewuenscht, null);
-        Album album = new Album(AlbumId.neu(), name, uhr.instant());
-        speicher.speichern(bestand.mitAlbum(album));
-        return new NamensErgebnis(album, gewuenscht.wert());
+        return ausfuehren(aktuell -> {
+            AlbumName name = freierName(aktuell, gewuenscht, null);
+            Album album = new Album(AlbumId.neu(), name, uhr.instant());
+            return Plan.nurBestand(aktuell.mitAlbum(album), new NamensErgebnis(album, gewuenscht.wert()));
+        });
     }
 
     /**
      * Benennt ein Album um (UC-03). Es gelten dieselben Regeln wie beim Erstellen; der eigene
      * unveränderte Name ist keine Kollision (A-04). Fotos und Zuordnungen bleiben erhalten.
      */
-    public NamensErgebnis umbenennen(AlbumId id, String eingabe) {
+    public AenderungsErgebnis<NamensErgebnis> umbenennen(AlbumId id, String eingabe) {
         AlbumName gewuenscht = new AlbumName(eingabe);
-        Bestand bestand = speicher.laden();
-        Album alt = bestand.album(id).orElseThrow(AlbumService::albumNichtGefunden);
-        if (alt.name().equals(gewuenscht)) {
-            return new NamensErgebnis(alt, gewuenscht.wert());
+        return ausfuehren(aktuell -> {
+            Album alt = aktuell.album(id).orElseThrow(AlbumService::albumNichtGefunden);
+            if (alt.name().equals(gewuenscht)) {
+                return Plan.nurBestand(aktuell, new NamensErgebnis(alt, gewuenscht.wert()));
+            }
+            Bestand neu = aktuell.mitUmbenanntemAlbum(id, freierName(aktuell, gewuenscht, id));
+            return Plan.nurBestand(neu, new NamensErgebnis(neu.album(id).orElseThrow(), gewuenscht.wert()));
+        });
+    }
+
+    /**
+     * Löscht ein Album mit allen Fotos und deren Anwendungskopien (UC-04, v1.0-Regel).
+     * Die Bestätigung holt die Oberfläche vorher ein (GR-08). Originaldateien bleiben unberührt.
+     *
+     * @return eines der vier Ergebnisse; der Wert ist das gelöschte Album
+     * @throws RegelVerletzung {@code ALBUM_NICHT_GEFUNDEN}, wenn das Album nicht (mehr) existiert
+     */
+    public AenderungsErgebnis<Album> loeschen(AlbumId id) {
+        Objects.requireNonNull(id);
+        return ausfuehren(aktuell -> {
+            Album album = aktuell.album(id).orElseThrow(AlbumService::albumNichtGefunden);
+            List<BildPfad> kopien = aktuell.fotosVon(id).stream().map(Photo::bildDatei).toList();
+            return Plan.mitEntfernen(aktuell.ohneAlbum(id), kopien, album);
+        });
+    }
+
+    private <T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T> planer) {
+        AenderungsErgebnis<T> ergebnis = koordinator.ausfuehren(planer);
+        if (ergebnis instanceof AenderungsErgebnis.BereinigungAusstehend<T>) {
+            zustand = StartZustand.BEREINIGUNG_AUSSTEHEND;
+        } else if (ergebnis instanceof AenderungsErgebnis.WiederherstellungErforderlich<T>) {
+            zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+        } else if (ergebnis.sperrtWeitereAenderungen() && zustand == StartZustand.BEREIT) {
+            zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
         }
-        AlbumName name = freierName(bestand, gewuenscht, id);
-        Bestand neu = bestand.mitUmbenanntemAlbum(id, name);
-        speicher.speichern(neu);
-        return new NamensErgebnis(neu.album(id).orElseThrow(), gewuenscht.wert());
+        return ergebnis;
     }
 
     private static AlbumName freierName(Bestand bestand, AlbumName gewuenscht, AlbumId ausser) {

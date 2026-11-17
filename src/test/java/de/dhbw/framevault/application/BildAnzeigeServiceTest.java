@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.Bestand;
@@ -110,7 +111,7 @@ class BildAnzeigeServiceTest {
     void unbekanntesAlbumWirdWieImAlbumServiceAbgelehnt() {
         AlbumId unbekannt = AlbumId.neu();
         RegelVerletzung erwartet = assertThrows(RegelVerletzung.class,
-                () -> new AlbumService(speicher).fotosVon(unbekannt));
+                () -> TestDaten.albumService(speicher).fotosVon(unbekannt));
         RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> service.bilderVon(unbekannt));
         assertEquals(erwartet.art(), fehler.art());
         assertEquals(erwartet.getMessage(), fehler.getMessage());

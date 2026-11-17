@@ -7,12 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.Bestand;
 import de.dhbw.framevault.infrastructure.InMemoryBestandSpeicher;
+import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
@@ -28,7 +30,7 @@ class AlbumFormularModellTest {
     private final Warteschlange oberflaeche = new Warteschlange();
 
     private AlbumFormularModell erstellen(BestandSpeicher speicher) {
-        return AlbumFormularModell.erstellen(new AlbumService(speicher), hintergrund, oberflaeche, meldungen::add);
+        return AlbumFormularModell.erstellen(TestDaten.albumService(speicher), hintergrund, oberflaeche, meldungen::add);
     }
 
     private void abschliessen() {
@@ -121,7 +123,7 @@ class AlbumFormularModellTest {
     void ak03_umbenennenBehaeltIdUndAendertNamen() {
         Album alt = album("Urlaub");
         InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(alt));
-        AlbumFormularModell modell = AlbumFormularModell.umbenennen(new AlbumService(speicher), hintergrund,
+        AlbumFormularModell modell = AlbumFormularModell.umbenennen(TestDaten.albumService(speicher), hintergrund,
                 oberflaeche, alt.id(), meldungen::add);
 
         modell.absenden("Sommer");
@@ -149,7 +151,9 @@ class AlbumFormularModellTest {
         modell.absenden("Urlaub");
         abschliessen();
 
-        assertEquals("Das Album konnte nicht gespeichert werden. Bitte versuche es erneut.", modell.zustand().fehler());
+        assertEquals("Das Album wurde nicht gespeichert. Grund: Die Albumdaten konnten nicht gespeichert werden. "
+                + "Es wurde nichts geändert. Bitte versuche es erneut.", modell.zustand().fehler());
+        assertFalse(modell.zustand().gesperrt(), "reiner Schreibfehler sperrt nicht");
         assertFalse(modell.zustand().fehler().contains("E:\\"));
     }
 
@@ -177,6 +181,61 @@ class AlbumFormularModellTest {
 
         assertEquals(vorher, meldungen.size());
         assertNotNull(modell.zustand());
+    }
+
+    @Test
+    void wiederherstellungErforderlichSperrtDasOffeneFormular() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher)
+                .simuliere(InMemoryAenderungskoordinator.Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
+        AlbumFormularModell modell = AlbumFormularModell.erstellen(new AlbumService(speicher, koordinator),
+                hintergrund, oberflaeche, meldungen::add);
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertTrue(modell.zustand().gesperrt());
+        assertFalse(modell.zustand().speichert(), "Schließen bleibt möglich");
+        assertEquals(AenderungsMeldungen.WIEDERHERSTELLUNG, modell.zustand().fehler());
+        int planeVorher = koordinator.ausgefuehrtePlaene().size();
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertEquals(planeVorher, koordinator.ausgefuehrtePlaene().size(), "zweiter Klick ruft den Koordinator nicht auf");
+    }
+
+    @Test
+    void bereitsGesperrterKoordinatorSperrtFormular() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher)
+                .simuliere(InMemoryAenderungskoordinator.Ausgang.BEREINIGUNG_AUSSTEHEND);
+        AlbumService dienst = new AlbumService(speicher, koordinator);
+        TestDaten.wert(dienst.erstellen("Erstes"));
+        AlbumFormularModell modell = AlbumFormularModell.erstellen(dienst, hintergrund, oberflaeche, meldungen::add);
+
+        modell.absenden("Zweites");
+        abschliessen();
+
+        assertTrue(modell.zustand().gesperrt());
+        assertEquals(AenderungsMeldungen.GESPERRT, modell.zustand().fehler());
+        assertEquals(1, speicher.laden().alben().size());
+    }
+
+    @Test
+    void nichtUebernommenWegenSperreDesKoordinatorsSperrtFormular() {
+        InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher)
+                .simuliere(InMemoryAenderungskoordinator.Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
+        koordinator.ausfuehren(aktuell -> de.dhbw.framevault.application.Plan.nurBestand(aktuell, null));
+        AlbumFormularModell modell = AlbumFormularModell.erstellen(new AlbumService(speicher, koordinator),
+                hintergrund, oberflaeche, meldungen::add);
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertTrue(modell.zustand().gesperrt());
+        assertEquals(AenderungsMeldungen.GESPERRT, modell.zustand().fehler());
     }
 
     private static final class Warteschlange implements Executor {
