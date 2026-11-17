@@ -8,7 +8,7 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 
 ## Kurzangaben
 
-- **Zeitraum:** 06.–12.11.2026
+- **Zeitraum:** 06.–17.11.2026
 - **Person:** Joseph
 - **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5)
 - **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport und Fototexten, Anbindung an den Änderungskoordinator (D6)
@@ -39,3 +39,14 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
   - Bekannte Einschränkungen: JPEGs im CMYK-Farbraum lehnt der Java-Standarddecoder als `KEIN_BILD` ab. Der Integrationstest prüft keine Bildkopien, weil `InMemoryAenderungskoordinator` keine anlegt; das kommt mit Robins dateibasiertem Koordinator.
 - **Entscheidung:** Analyse, Mehrfachgründe, Reihenfolge, Textregeln und die abgestimmte Ergebniszuordnung übernommen. Niklas hat am 12.11. im Teamchat bestätigt, dass `ImportBericht` und `AenderungsErgebnis<Photo>` für die Oberfläche passen: Bei einem Batchabbruch bleiben die bisherigen Ergebnisse sichtbar, `Ungeklaert` und `NichtBearbeitet` werden unterscheidbar angezeigt.
 - **Eigene Prüfung:** `.\mvnw.cmd verify` unter Windows 11 mit OpenJDK 25 und Compilerziel Java 21 nach jedem Schritt; zuletzt am 12.11.2026 nach dem Review-Fix auf main `1ee5452` mit dem Import-Branch 248 Tests ohne Fehler, ohne übersprungene Tests. PR #19 nach dem Fix von Niklas freigegeben und gemergt. Lennart hat PR #30 auf `6f371ac` mit Mac/JDK 21 geprüft (247 Tests, CI grün) und Änderungen angefordert; der Fix ist noch nicht erneut reviewt. Keine manuelle Prüfung in der Oberfläche, da der Import dort noch nicht angebunden ist.
+
+## 17.11.2026 – Import-Integrationstest mit Dateikoordinator
+
+- **Aufgabe:** Den in PR #30 offen gebliebenen Rest von Issue #17 nachweisen: echte Bildkopie, unverändertes Original und kein Teilzustand bei gescheiterter Kopie, jetzt mit Robins `DateiAenderungskoordinator` (PR #34).
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5), wie oben.
+- **Auftrag (gekürzt):** „Das ist der aktuelle Chat. Schau dir den mal an und den aktuellen Stand im Repo.“ – danach „Ja, bauen“ für den Integrationstest auf einem neuen Branch.
+- **Ergebnis:** `ImportIntegrationTest` mit drei Tests gegen echte Analyse, JSON-Speicherung und Dateikoordinator: Import mit Neustart, Kopie byte- und hashgleich, Original unverändert, keine Kopie für abgelehnte Dateien; gescheiterte Kopie (Bildordner durch Datei belegt) ohne Bestandsänderung und ohne offenes Journal; Titeländerung über denselben Koordinator nach Neuladen vorhanden. Eintrag im [Testprotokoll](../../TESTING.md).
+- **Kritische Bewertung:** Den Kopierfehler erzeugt der Test über einen durch eine Datei belegten `images`-Pfad; das prüft den Rollback vor dem Commitpunkt, nicht einen Prozessabbruch. Absturz und Wiederanlauf deckt Robins `DateiAenderungskoordinatorTest` ab und wurden hier nicht erneut nachgewiesen. Produktionscode ist unverändert.
+- **Review Lennart (PR #37):** Kein Produktionsfehler, aber eine Lücke im Testnachweis. Der KI-Entwurf hatte AK-10.5 nur mit einer einzelnen, von vornherein scheiternden Datei belegt; der zentrale Fall, dass ein früherer Erfolg im selben Batch einen späteren Kopierfehler übersteht, fehlte. Außerdem prüfte der Entwurf die Journalfreiheit erst nach `beimStartPruefen()`, das selbst bereinigen kann, und hatte den SHA-256-Abgleich und Originalschutz für das JPEG weggelassen, obwohl das Protokoll beide Fotos als geprüft beschrieb. Ergänzt: gemischter Batch Erfolg → Fehler nach echter Kopie über den Hook `nachBildoperation` → Erfolg, Journal- und `.tmp`-Prüfung vor der Startprüfung, JPEG-Hash und -Original. `Closes #17` im PR durch `Teil von #17` ersetzt, bis die Issue-Checkliste abgeglichen ist.
+- **Entscheidung:** Übernommen. Die Anbindung des `ImportService` in `Main` folgt als eigener PR mit derselben Koordinatorinstanz wie der `AlbumService` (Tom, 17.11.) und dem Konstruktor `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)` (Niklas, Lennart, 17.11.).
+- **Eigene Prüfung:** `.\mvnw.cmd verify`, Windows 11, OpenJDK 25, Maven 3.9.11: auf main `eac22ce` 312 Tests, nach Übernahme von main `f6e0c4d` und den Reviewpunkten 341 Tests, jeweils 0 Fehler, 11 übersprungen (JavaFX- und NFA-05-Opt-ins). Kein JDK-21-, macOS- oder UI-Lauf durch mich; Lennart hat `28b6754` unter Mac/JDK 21 geprüft.
