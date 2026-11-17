@@ -10,6 +10,7 @@
 
 ## Aktueller Arbeitsstand am 17.11.2026 – Tooltip-Kandidat und Nachreview #32
 
+- Nachtrag: Lennart hat #32 gemergt. Neuen main `eac22ce` im Produktbranch integriert, TESTING-Konflikt additiv mit vollständigem Abschnittserhalt gelöst. Produktquellen/Build identisch zur lokalen Messkombination `7fface7`, Werkzeug weiterhin `7f64f77`; keine neuen Tests/Messwerte daraus abgeleitet.
 - #32 auf `7f64f77` erneut freigegeben: Integration #33/#34, unveränderte Werkzeugquellen, vollständiger TESTING-Erhalt und bestätigte Szenenreferenz geprüft; JDK21/JavaFX-Verify 317 bestanden/zwei gesonderte Opt-ins ausgelassen, CI 3/3 grün. Keine NFA-05-Freigabe; Umfang in TESTING.
 - Produktbranch von main `ddad283`, lokaler Kandidat `b96efec`: Tooltips bei Hover/Fokus erzeugen/wiederverwenden, vollständige unabhängige Metadaten, alten Popup beim Recycling schließen/leeren. 276 erfolgreiche Prüfungen im eingeschränkten JavaFX-Verify plus 33 Importfälle separat; native Mausprobe nach erstem Fehlschlag offen. Windows gesperrt, Entsperrung angefordert. Keine neuen Vergleichszeiten/Profile/Tooltip-Sichtfreigabe, daher kein Push/PR. Messstand mit #32: `7fface7`, Aufrufe im [Protokoll](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17.md). Alte Vorab-/Diagnoseworktrees unverändert. #35 bleibt Tom/Lennart, produktiver Main-Koordinator noch offen.
 

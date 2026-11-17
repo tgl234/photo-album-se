@@ -9,6 +9,8 @@
 - Separater lokaler Mess-Worktree `tooltip-messung-20261117`, Branch `docs/nfa05-tooltip-vergleich`: **`7fface7e14dcefadc58669cdd68a4ec76b343cfc`**, Werkzeugstand plus ausschließlich dem Produktkandidaten. Kein Diagnosecode im Produktbranch, keine Änderungen nach #32/#33 gepusht. Als Vergleich A dient der unveränderte `7f64f77`, als B `7fface7`.
 - Diagnoseprotokoll **`d2e88efb1c41343d7c0fabd6994f2762697a808b`**, Beleg **`a216a50a24a547081c21926200bd3def6001d2c5`**, und sämtliche Vorreihen bleiben im bestehenden Worktree `nfa05-diagnose-20261116`. Beide Vorabserien aus **`ef6456fbf259c0eee75781ee2af6050de70f3d20`** bleiben im Worktree `nfa05-windows-20261116`. Keine historischen Messungen hier als neue Läufe wiederholt dokumentiert.
 
+**Integrationsnachtrag:** Lennart hat #32 nach dem erneuten Review gemergt. Neuer `origin/main` **`eac22ce4e6ea0fe88cf9dcf4a39024e8a72935c7`** im Produktbranch übernommen. Einziger Konflikt TESTING; sämtliche Abschnittsblöcke beider Eltern vor weiteren Nachträgen vollständig und genau einmal erhalten. `src/main` und `pom.xml` entsprechen exakt der festgehaltenen Messkombination `7fface7`, die sechs Werkzeugquellen weiterhin `7f64f77`. Somit kein neuer Produktionscode gegenüber dem geprüften Kandidaten. Keine neuen Messwerte oder Wiederholung der offenen Mausprobe durch den Merge behauptet.
+
 ## Tatsächlich geprüft
 
 - JDK **21.0.12.1+1-LTS-4**, Maven **3.9.11**, JavaFX **21.0.6**, Windows 11 Home **10.0.26300 amd64**. JAVA_HOME/PATH nur im gestarteten Prozess geändert.
