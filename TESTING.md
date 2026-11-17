@@ -1,5 +1,88 @@
 # FrameVault – Testprotokoll
 
+## 17.11.2026 – PL-05: Import-Oberfläche vor Main-Verdrahtung (Teil von #18)
+
+**Stand:** eigener Branch `feature/pl-05-fotoimport-oberflaeche` von `origin/main`
+**`f6e0c4d66832c65ceb3bfbfcc8920036ef396add`** einschließlich #35. Keine Änderung an `Main`;
+der neue Vierer-Konstruktor erhält AlbumService, BildAnzeigeService, ImportService und Executor.
+Die bisherigen Aufrufer bleiben erhalten. Geprüfter Java-Quellstand (Manifest aller Produktions-/Testquellen,
+SHA-256): **`6b65e6d7fac1c9944e0e202ee7da2307292e579e55d20c616b5820b8475b76d4`**.
+Manifest, rohe Maven-Logs und Surefire-Ergebnisse lokal unter `.review-artifacts/20261117-import-ui/`
+im übergeordneten Arbeitsverzeichnis; nach dem abschließenden Verify nur Dokumentation ergänzt.
+
+**Tatsächlich ausgeführt:** Windows 11 amd64, Oracle JDK **21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**,
+JAVA_HOME/PATH nur prozesslokal. Abschließender
+`mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false`:
+**BUILD SUCCESS, 369 Definitionen, 367 bestanden, 0 Fehler/Fehlschläge, 2 übersprungen**,
+Ende **14:53:41 Europe/Berlin**, Dauer 2:58 min. Surefire-XML-Summe bestätigt.
+Übersprungen: separates NFA-05-Serienwerkzeug und explizite Bildschirmkalibrierung.
+
+- **14 Ablaufprüfungen:** echter ImportService mit kontrollierten Ports; unsortierte Auswahl bleibt
+  in Eingabereihenfolge, Erfolg/Ablehnung/Erfolg/Duplikat, Abbruch nach erstem Erfolg durch
+  Bereinigung bzw. Wiederherstellung, NichtBearbeitet und Ungeklaert getrennt, alle Ablehnungsgründe,
+  eigene Hinweise für nicht lesbaren Bestand und verschwundenes Album. Doppeltstart auch bei
+  noch wartender UI-Antwort verhindert; bestehende und importbedingte Sperren bleiben nach Lesen
+  erhalten. Geschlossene Ansicht erhält keine späten Rückmeldungen; unerwartete Ausnahme wird
+  nicht als sicherer Fehlschlag ausgegeben.
+- **6 neue JavaFX-Fensterprüfungen:** Mehrfachauswahl über injizierte Auswahlfunktion und Import
+  außerhalb des FX-Threads; Ergebnisfenster, Reihenfolge, vier Ergebnisarten, Galerie-Neuladen;
+  zwei sperrende Batchabbrüche nach früherem Erfolg; Sperre auch nach Navigation;
+  Wechsel A → B vor Importantwort ohne fremde Galerie/Ergebnisfenster, späterer Zugriff auf A-Ergebnis;
+  Vierer-Konstruktor/Abbruch der Auswahl; Importantwort erhält Einzelansicht und Fotoauswahl,
+  frische Galerie erst bei Rückkehr.
+- **13 bestehende/erweiterte Galerie-Fensterausführungen:** 30 vollständig sichtbare, wirklich
+  dekodierte Vorschauen bei 30 und 1.000 Fotos jeweils mit bisherigem **und** neuem Vierer-Konstruktor,
+  1280 × 800 logische JavaFX-Szenenpixel einschließlich Innenabständen/Bedienung.
+  Auswahl, Einzelansicht, Scrollen/Recycling und AK-IMG-01-Platzhalter bleiben geprüft.
+  Main-Lebenszyklus, bestehende Hintergrund-/Antwortschutz- und Koordinatorprüfungen ebenfalls grün.
+
+**Entwicklungsläufe getrennt:** erster gezielter Lauf scheiterte vor Testausführung an einer
+generischen `assertInstanceOf`-Typinferenz im neuen Test. In zwei explizite Typprüfungen korrigiert;
+zweiter gezielter Lauf **15/15 erfolgreich**, Ende 14:48:42. Danach zusätzliche Grenz-/Regressionsfälle
+ergänzt und obigen vollständigen Verify ausgeführt. Bekannte JavaFX-Klassenpfadwarnung ohne Fehler.
+Keine manuelle Sichtabnahme, kein nativer Dateidialog, kein echter Import über Main und kein Prozessneustart
+dieses UI-Schritts ausgeführt. Keine neue NFA-05-Zeitmessung oder formale Abnahme.
+
+**Offen / Draft:** Joseph verdrahtet Main mit derselben DateiAenderungskoordinator-Instanz für
+AlbumService und ImportService. Danach [isolierten echten Import samt nativem Mehrfachdialog,
+Albumwechsel und Neustart prüfen](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
+Die hier benutzten Analyse-/Koordinator-Testdienste ersetzen diesen Nachweis nicht. Bestehende
+AK-IMG-01-Neustartprotokolle und beide Windows-Vorabserien aus `ef6456f` unverändert erhalten;
+kein historischer Lauf erneut gezählt. [KI-Nachweis](docs/ai-usage/pl-05-fotoimport-oberflaeche.md).
+
+## 17.11.2026 – Nachreview #37: Erstsichtung und korrigierter Head
+
+Getrennter Review-Worktree auf **`28b6754ed51eb2514e9554eff08648daebc018a6`**.
+Vollständigen Diff, aktuellen Dienstvertrag/AK-10.3 bis AK-10.5 und [Lennarts Changes requested](https://github.com/tgl234/photo-album-se/pull/37#pullrequestreview-5939145473)
+gelesen. JDK 21.0.12.1: `mvnw.cmd -B -Dtest=ImportIntegrationTest,ImportServiceTest,DateiAenderungskoordinatorTest test`
+**54 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**, Ende **14:39:53 Europe/Berlin**.
+Diese 54 Tests gehören zum PR-Head, nicht zum obigen UI-Verify.
+
+GitHub bei der Erstsichtung auf diesem Head: CI **3/3 grün**, PR offen und konfliktbehaftet. Der Kopierfehler-Test enthielt
+noch nur eine Datei und prüfte `BEREIT` erst durch die selbst bereinigende Startprüfung;
+echter Batch Erfolg → Kopierfehler → Erfolg und Journal-/Temporärfreiheit **vor** Startprüfung fehlen.
+JPEG-Metadatenhash/Originalschutz waren unvollständig gegenüber dem beschriebenen Nachweis.
+TESTING-Konflikt mit #35 noch nicht additiv gelöst; PR-Beschreibung damals „Closes #17“ statt
+„Teil von #17“. Deshalb keine Freigabe dieses unveränderten, bereits beanstandeten Commits und kein
+doppeltes Changes-requested-Review derselben Befunde.
+
+**Nachreview nach Josephs Push:** neuer separater Worktree auf **`ebb99d68a073d2897cd12c13b5aa7324aff086f5`**
+(enthält main `f6e0c4d`). Vollständigen Diff und Antwort auf Lennarts Inline-Befund gelesen;
+Hook liegt tatsächlich nach `bilder.uebernehmen`. Neuer Batch prüft Erfolg → Fehler nach echter zweiter
+Kopie → Erfolg, erste/dritte JSON-Einträge und Kopien vor/nach Startcheck, keine zweite Kopie,
+Journal-/Temporärfreiheit bereits vor dem Startcheck und unveränderte Originale. PNG/JPEG-Hashschutz
+ergänzt. Alle main-TESTING-Nachweise maschinell auf unveränderten Erhalt geprüft; alte 312er-Serie
+und Josephs neue 341er-Serie bleiben getrennt erhalten. PR konfliktfrei, Beschreibung „Teil von #17“.
+
+`mvnw.cmd -B verify` mit **Oracle JDK 21.0.12.1**, Windows 11/Maven 3.9.11:
+**341 Definitionen, 330 erfolgreich, 0 Fehler/Fehlschläge, 11 JavaFX-/Mess-Opt-ins übersprungen**,
+Ende **14:58:30 Europe/Berlin**, 37,053 s. CI am exakten Head **3/3 grün**; Head unmittelbar vor
+Einreichung erneut abgefragt und doppelte eigene Reviews ausgeschlossen.
+[Approve eingereicht](https://github.com/tgl234/photo-album-se/pull/37#pullrequestreview-5939796972).
+Kein manueller UI-/Absturztest dieses Nachreviews. Kleine PR-Textnachpflege (alter Ein-Dateien-Punkt
+und Basisangabe) im Review genannt, kein blockierender Codebefund. Joseph übernimmt den Merge;
+sein Branch wurde durch dieses Nachreview nicht verändert.
+
 ## 16.11.2026 – PL-02 Album löschen über den Änderungskoordinator (Tom, PR #35, Bezug #15)
 
 - Branch `feature/pl02-album-loeschen-koordinator`, Windows 11, Maven 3.9.11 über den Wrapper, Compilerziel 21. `.\mvnw.cmd verify`: **BUILD SUCCESS, 316 Tests, 0 Failures, 0 Errors, 4 Skipped** (JavaFX-Fenstertests ohne Opt-in übersprungen; beendet 16.11.2026, 19:01:39 Uhr Europe/Berlin). Darin `AlbumLoeschenIntegrationTest` mit echtem `DateiAenderungskoordinator` (Kopie und Eintrag entfernt, Original und anderes Album unverändert, kein Journal übrig, Zustand nach Neustart).

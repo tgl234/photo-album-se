@@ -32,6 +32,7 @@ final class AlbumNavigationModell {
     private long anfrage;
     private long fotoAnfrage;
     private boolean geschlossen;
+    private boolean galerieVeraltet;
 
     AlbumNavigationModell(AlbumService service, Executor hintergrund, Executor oberflaeche,
                           Consumer<Zustand> beiAenderung) {
@@ -139,7 +140,23 @@ final class AlbumNavigationModell {
     void zurGalerie() {
         if (!geschlossen) {
             fotoAnfrage++;
-            anzeigen(zustand.mitFoto(null));
+            if (galerieVeraltet && zustand.album() != null) {
+                fotosLaden(zustand.album());
+            } else {
+                anzeigen(zustand.mitFoto(null));
+            }
+        }
+    }
+
+    /** Eine Importantwort gehört immer ihrem ursprünglichen Album, auch nach einem Wechsel. */
+    void nachImportLaden(AlbumId ziel) {
+        if (geschlossen || zustand.album() == null || !zustand.album().id().equals(ziel)) {
+            return;
+        }
+        if (zustand.foto() != null) {
+            galerieVeraltet = true;
+        } else {
+            fotosLaden(zustand.album());
         }
     }
 
@@ -157,6 +174,7 @@ final class AlbumNavigationModell {
     }
 
     private void ladezustand(Album album) {
+        galerieVeraltet = false;
         fotoAnfrage++;
         anzeigen(new Zustand(zustand.alben(), album == null ? zustand.auswahl() : album.id(),
                 album, List.of(), List.of(), null, true, ""));

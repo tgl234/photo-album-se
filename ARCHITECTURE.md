@@ -6,6 +6,17 @@ Dieses Dokument beschreibt den **implementierten** Stand einschließlich der Mai
 
 ## 1 Schichten
 
+**Ergänzung 17.11.2026 (Teil von #18, Main-Verdrahtung noch offen):**
+`FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)` reicht den Importdienst
+an die Albumansicht weiter. Die bisherigen Konstruktoren bleiben funktionsfähig und zeigen keine
+Importaktion. `ImportAblauf` führt genau einen Batch im Hintergrund aus, hält die Album-ID des
+Auftrags fest und übergibt den unveränderten `ImportBericht` an eine nicht modale Ergebnisübersicht
+in Eingabereihenfolge. Importbedingte Schreibsperren gelten auch nach Navigation; die UI führt
+keine Startprüfung zur Entsperrung aus. Nach Erfolgen lädt das Navigationsmodell ausschließlich
+das betroffene, noch angezeigte Album neu; in der Einzelansicht erst bei Rückkehr zur Galerie.
+Joseph ergänzt später in `Main` den Importdienst mit derselben Koordinatorinstanz wie der
+AlbumService. Der produktive Start verwendet hier weiterhin den Dreier-Konstruktor.
+
 Abhängigkeiten zeigen nur nach innen. Die Domäne kennt weder JavaFX noch Dateien noch JSON (NFA-03). Nur der Startpunkt `Main.Start` kennt alle Schichten und setzt die konkreten Klassen zusammen.
 
 ```mermaid

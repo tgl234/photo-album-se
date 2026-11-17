@@ -2,6 +2,8 @@ package de.dhbw.framevault.ui;
 
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
+import de.dhbw.framevault.application.ImportService;
+import de.dhbw.framevault.application.ImportErgebnis;
 import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
@@ -9,9 +11,12 @@ import de.dhbw.framevault.domain.FotoTitel;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
 import java.util.ArrayList;
+import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.BiFunction;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -31,6 +36,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import javafx.stage.FileChooser;
 
 /** Anzeige und Navigation für UC-02/FA-06, ohne Geschäftsregeln oder Speicherzugriff. */
 final class AlbumNavigation extends BorderPane {
@@ -53,18 +59,35 @@ final class AlbumNavigation extends BorderPane {
     private KachelGalerie kacheln;
     private AlbumId fotoAuswahlAlbum;
     private PhotoId fotoAuswahl;
+    private final ImportAblauf importAblauf;
+    private final Button importieren = new Button("Fotos importieren …");
+    private final Button importErgebnis = new Button("Importergebnis …");
+    private final Label importHinweis = new Label();
+    private final BiFunction<Window, Album, List<Path>> dateiauswahl;
 
     AlbumNavigation(AlbumService service, Executor hintergrund) {
-        this(service, Optional.empty(), hintergrund);
+        this(service, Optional.empty(), Optional.empty(), hintergrund, AlbumNavigation::dateienAuswaehlen);
     }
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, Executor hintergrund) {
-        this(service, Optional.of(bilder), hintergrund);
+        this(service, Optional.of(bilder), Optional.empty(), hintergrund, AlbumNavigation::dateienAuswaehlen);
     }
 
-    private AlbumNavigation(AlbumService service, Optional<BildAnzeigeService> bilder, Executor hintergrund) {
+    AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe, Executor hintergrund) {
+        this(service, bilder, importe, hintergrund, AlbumNavigation::dateienAuswaehlen);
+    }
+
+    AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe, Executor hintergrund,
+                    BiFunction<Window, Album, List<Path>> dateiauswahl) {
+        this(service, Optional.of(bilder), Optional.of(importe), hintergrund, dateiauswahl);
+    }
+
+    private AlbumNavigation(AlbumService service, Optional<BildAnzeigeService> bilder,
+                            Optional<ImportService> importe, Executor hintergrund,
+                            BiFunction<Window, Album, List<Path>> dateiauswahl) {
         this.service = service;
         this.hintergrund = hintergrund;
+        this.dateiauswahl = dateiauswahl;
         this.loeschAblauf = new AlbumLoeschAblauf(service, hintergrund, Platform::runLater,
                 new AlbumLoeschAblauf.Oberflaeche() {
                     @Override
@@ -86,6 +109,20 @@ final class AlbumNavigation extends BorderPane {
         modell = bilder.isPresent()
                 ? new AlbumNavigationModell(service, bilder.orElseThrow(), hintergrund, Platform::runLater, this::anzeigen)
                 : new AlbumNavigationModell(service, hintergrund, Platform::runLater, this::anzeigen);
+        importAblauf = importe.map(dienst -> new ImportAblauf(service, dienst, hintergrund, Platform::runLater,
+                this::importZustandAnzeigen, this::importAbgeschlossen)).orElse(null);
+        importieren.setId("fotos-importieren");
+        importieren.setOnAction(event -> dateienWaehlen());
+        importErgebnis.setId("import-ergebnis-oeffnen");
+        importErgebnis.setOnAction(event -> {
+            Album album = modell.zustand().album();
+            if (album != null && importAblauf.ausgabe(album.id()) != null) {
+                ImportErgebnisFenster.zeigen(fenster(), album.name().wert(), importAblauf.ausgabe(album.id()));
+            }
+        });
+        importHinweis.setWrapText(true);
+        importHinweis.visibleProperty().bind(importHinweis.textProperty().isNotEmpty());
+        importHinweis.managedProperty().bind(importHinweis.visibleProperty());
         albumListe.setPlaceholder(leerHinweis);
         albumListe.setId("alben");
         albumListe.setAccessibleText("Alben");
@@ -151,6 +188,7 @@ final class AlbumNavigation extends BorderPane {
     }
 
     void schliessen() {
+        if (importAblauf != null) { importAblauf.schliessen(); }
         loeschAblauf.schliessen();
         modell.schliessen();
         vorschauenSchliessen();
@@ -234,15 +272,13 @@ final class AlbumNavigation extends BorderPane {
     }
 
     private void anzeigen(AlbumNavigationModell.Zustand zustand) {
+        importZustandAnzeigen();
         vorschauenSchliessen();
         if (zustand.album() != null) {
             zeigeAlbum(zustand);
             return;
         }
         boolean bereit = !zustand.laedt() && zustand.fehler().isEmpty();
-        String sperre = AenderungsMeldungen.sperrHinweis(service.bearbeitungsZustand());
-        sperrHinweis.setText(sperre);
-        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft());
         zeigeStatus(status, zustand, "Alben werden geladen …");
         aktualisieren.setDisable(zustand.laedt());
         albumListe.setDisable(!bereit);
@@ -279,7 +315,10 @@ final class AlbumNavigation extends BorderPane {
 
         VBox albumStatus = new VBox(8);
         zeigeStatus(albumStatus, zustand, "Fotoeinträge werden geladen …");
-        VBox albumAnsicht = new VBox(12, zurueck, ueberschrift(album.name().wert()), albumStatus);
+        HBox aktionen = new HBox(8, zurueck);
+        if (importAblauf != null) { aktionen.getChildren().addAll(importieren, importErgebnis); }
+        VBox albumAnsicht = new VBox(12, aktionen, ueberschrift(album.name().wert()), albumStatus);
+        if (importAblauf != null) { albumAnsicht.getChildren().add(importHinweis); }
         if (zustand.laedt() || !zustand.fehler().isEmpty()) {
             setCenter(albumAnsicht);
             zurueck.requestFocus();
@@ -443,6 +482,60 @@ final class AlbumNavigation extends BorderPane {
 
     private static String fotoAnzahl(int anzahl) {
         return anzahl + (anzahl == 1 ? " Foto" : " Fotos");
+    }
+
+    private String schreibSperre() {
+        return importAblauf == null ? AenderungsMeldungen.sperrHinweis(service.bearbeitungsZustand())
+                : importAblauf.sperrHinweis();
+    }
+
+    /** Aktualisiert nur Importbedienung und Sperre; laufende Bildladungen bleiben erhalten. */
+    private void importZustandAnzeigen() {
+        AlbumNavigationModell.Zustand zustand = modell.zustand();
+        String sperre = schreibSperre();
+        boolean laeuft = importAblauf != null && importAblauf.laeuft();
+        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft() || laeuft);
+        sperrHinweis.setText(sperre.isEmpty() && laeuft
+                ? "Fotoimport läuft. Weitere Änderungen sind bis zum Ergebnis gesperrt." : sperre);
+        if (importAblauf == null) { return; }
+        importieren.setDisable(gesperrt.get() || zustand.album() == null || zustand.laedt()
+                || !zustand.fehler().isEmpty());
+        importieren.setText(importAblauf.laeuft() ? "Fotoimport läuft …" : "Fotos importieren …");
+        ImportAblauf.Ausgabe ausgabe = zustand.album() == null ? null : importAblauf.ausgabe(zustand.album().id());
+        importErgebnis.setDisable(ausgabe == null);
+        importErgebnis.setText(ausgabe == null || ausgabe.bericht() == null ? "Importergebnis …"
+                : "Ergebnis: " + ImportMeldungen.zusammenfassung(ausgabe.bericht()) + " …");
+        importHinweis.setText(sperre);
+    }
+
+    private void importAbgeschlossen(AlbumId ziel) {
+        var ausgabe = importAblauf.ausgabe(ziel);
+        if (ausgabe.bericht() != null && ausgabe.bericht().ergebnisse().stream()
+                .anyMatch(ImportErgebnis.Erfolg.class::isInstance)) {
+            modell.nachImportLaden(ziel);
+        }
+        Album album = modell.zustand().album();
+        if (album != null && album.id().equals(ziel)) {
+            ImportErgebnisFenster.zeigen(fenster(), album.name().wert(), ausgabe);
+        }
+    }
+
+    private void dateienWaehlen() {
+        Album album = modell.zustand().album();
+        if (album == null || gesperrt.get() || importAblauf == null) { return; }
+        // Ziel vor dem nativen Dialog festhalten; kein späterer Rückgriff auf die Auswahl.
+        AlbumId ziel = album.id();
+        List<Path> dateien = dateiauswahl.apply(fenster(), album);
+        if (dateien != null) { importAblauf.starten(ziel, dateien); }
+    }
+
+    private static List<Path> dateienAuswaehlen(Window fenster, Album album) {
+        FileChooser auswahl = new FileChooser();
+        auswahl.setTitle("Fotos zu „" + album.name().wert() + "“ hinzufügen");
+        auswahl.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("JPEG und PNG", "*.jpg", "*.jpeg", "*.png"),
+                new FileChooser.ExtensionFilter("Alle Dateien", "*.*"));
+        List<File> dateien = auswahl.showOpenMultipleDialog(fenster);
+        return dateien == null ? List.of() : dateien.stream().map(File::toPath).toList();
     }
 
 }

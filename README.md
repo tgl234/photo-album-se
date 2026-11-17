@@ -28,6 +28,12 @@ umbenennen; die Namensregeln prüft ausschließlich der `AlbumService`. Startbef
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
 
+Die Import-Oberfläche ist über den zusätzlichen Konstruktor
+`FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)` vorbereitet:
+Mehrfachauswahl, Hintergrundimport und geordnete Ergebnisübersicht. Der normale Main-Start
+verwendet noch den bisherigen Konstruktor. Joseph ergänzt dort den gemeinsamen Koordinator;
+der echte Importablauf bleibt bis dahin offen. [Prüfumfang und nächste Schritte](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
+
 ## Team und Zuständigkeiten
 
 | Person | GitHub | Arbeitspaket |

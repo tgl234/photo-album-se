@@ -52,6 +52,39 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 
 ## PL-05: Navigation im Fenster prüfen
 
+### Import-Oberfläche: vorbereiteter Stand vom 17.11.2026
+
+Der neue Übergabepunkt ist `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)`.
+`Main` verwendet weiterhin den bisherigen Dreier-Konstruktor: Joseph übernimmt die Verdrahtung
+mit **derselben** `DateiAenderungskoordinator`-Instanz für AlbumService und ImportService.
+Bis dahin ist der UI-PR Draft; der normale App-Start bietet noch keinen Import an.
+
+Gezielte Fensterprüfung mit JDK 21 und verfügbarem Fenstersystem:
+
+```powershell
+.\mvnw.cmd -B test '-Dtest=ImportAblaufTest,ImportJavaFxTest,GalerieJavaFxTest' '-Dframevault.javafxTests=true' '-DreuseForks=false'
+```
+
+Die neuen Tests verwenden den echten ImportService mit kontrollierten Analyse-/Koordinatorports,
+getrennten Worker-/UI-Aufrufen und injizierter Dateiauswahl. Sie bedienen keinen nativen Dateidialog.
+Die Galerie-Geometrieprüfung läuft zusätzlich über den Vierer-Konstruktor bei 30 und 1.000 Bildern.
+Die Standard-CI aktiviert diese Fenstertests nicht. Tatsächliche Ergebnisse stehen in [TESTING](../TESTING.md).
+
+**Offene manuelle Integration nach Josephs Verdrahtung (Prüfanleitung, noch nicht ausgeführt):**
+
+1. Einen neuen isolierten Testdatenordner über `JAVA_TOOL_OPTIONS`/`framevault.home` verwenden
+   (wie unten beschrieben), Anwendung starten, zwei Alben anlegen. Regulären Benutzerbestand erhalten.
+2. In Album A „Fotos importieren …“ wählen und mehrere unterschiedliche PNG/JPEG-Dateien sowie
+   eine Textdatei mit Bildendung auswählen. Erwartet: Hintergrundladen, kein zweiter Start,
+   Ergebnisfenster mit Erfolg/Ablehnung und Gründen in der vom Dialog gelieferten Reihenfolge;
+   Galerie und Anzahl nur für übernommene Fotos aktualisiert, Originaldateien unverändert.
+3. Während eines langsameren Imports zur Übersicht und nach Album B wechseln. Erwartet:
+   kein Rücksprung und kein fremder Galerieinhalt. Ergebnis für A bleibt über „Importergebnis …“
+   in A erreichbar. Zurück nach A und App-Neustart: übernommene Fotos und Kopien vorhanden.
+4. Den nativen Mehrfachauswahldialog einmal abbrechen: kein Import und keine Fehlermeldung.
+   Sperrende Batchabbrüche gezielt mit den Testdiensten prüfen; keine Recovery-Dateien eines
+   Nutzerbestands manipulieren. Deren ausgeführte Fensterprüfungen ersetzen den echten Main-Ablauf nicht.
+
 Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die beiden JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
 
 Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tests. Ergebnisse und noch offene Prüfungen werden in [TESTING.md](../TESTING.md) festgehalten.
