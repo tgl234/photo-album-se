@@ -19,6 +19,10 @@ als tatsächlich beobachtet gewertet.
   er bedient keinen nativen Dateidialog und ersetzt keinen vollständigen Prozessneustart.
 - Head unmittelbar vor [Approve](https://github.com/tgl234/photo-album-se/pull/39#pullrequestreview-5940590666)
   erneut geprüft, kein doppeltes eigenes Review, CI am exakten Head **3/3 grün**.
+- Anschließend main `db72366` mit #37 in #38 übernommen (Merge `16e6dda`), TESTING-Konflikt
+  unter vollständigem Erhalt beider Seiten gelöst. Produktionscode weiterhin identisch zu `d919ec8`;
+  übernommener `ImportIntegrationTest` erneut unter JDK 21: **4/4 erfolgreich**, Ende 15:52:14.
+  Main-Anbindung aus #39 und der native Ablauf bleiben davon getrennt offen.
 
 ## Vorbereitete isolierte Daten
 

@@ -16,6 +16,10 @@
   Lebenszyklustest wird als neuer nativer Dialog-/Prozessneustartnachweis ausgegeben.
   #38 bleibt Draft; Tom und Robin sind bereits angefragt. Details und offene Schritte in TESTING
   und im verlinkten Windows-Protokoll. Vorhandene Worktrees und Messprotokolle bleiben erhalten.
+- **Nachzug:** Währenddessen wurde #37 auf main `db72366` gemergt. In den eigenen UI-Branch
+  übernommen, nur TESTING konfliktbehaftet, beide Seiten vollständig erhalten und maschinell geprüft.
+  Produktionscode unverändert; übernommenen echten Import-Integrationstest unter JDK 21 erneut
+  ausgeführt (4/4 grün). Josephs #39 nicht selbst gemergt, keine native Abnahme vorweggenommen.
 
 [Übersicht](README.md) · [Testprotokoll](../../TESTING.md) · [Prüfanleitung](../ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026)
 

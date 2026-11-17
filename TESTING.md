@@ -21,6 +21,15 @@ auf Josephs Merge; daher #38 weiter Draft. Tom und Robin sind bereits als Review
 Die bisherigen UI-Verify-/Neustart-/NFA-05-Nachweise bleiben historische, unveränderte Nachweise;
 aus der Vorbereitung wird keine neue erfolgreiche Abnahme abgeleitet.
 
+**Main-Nachzug während der Vorbereitung:** #37 inzwischen auf main **`db72366`** gemergt.
+Nach Dokumentationscommit `41acc7a` main in den UI-Branch integriert, Merge **`16e6dda`**.
+Einziger Konflikt in TESTING additiv gelöst: alle 33 bisherigen UI-/Vorbereitungsabschnitte und
+31 main-Abschnitte maschinell auf vollständigen Erhalt geprüft; alte Protokolldateien und fremde
+Worktree-Zustände unverändert. Produktionscode gegenüber `d919ec8` unverändert.
+Den übernommenen `ImportIntegrationTest` unter JDK 21 erneut ausgeführt: **4 erfolgreich,
+0 Fehler/Fehlschläge/übersprungen**, Ende **15:52:14 Europe/Berlin**, 15,906 s.
+Dies ist kein neuer vollständiger Verify oder nativer Abnahmenachweis.
+
 ## 17.11.2026 – PL-05: Import-Oberfläche vor Main-Verdrahtung (Teil von #18)
 
 **Stand:** eigener Branch `feature/pl-05-fotoimport-oberflaeche` von `origin/main`
