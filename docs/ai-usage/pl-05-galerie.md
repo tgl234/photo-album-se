@@ -4,6 +4,13 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 17.11.2026 – Fortsetzung am entsperrten Desktop: Tooltip-Vergleich (Niklas)
+
+- **Auftrag / Klärung:** Niklas bestätigt Entsperrung und später erneuten Netzanschluss. Autorisierten Maus-/Windows-Vergleich fortsetzen, Fehlversuche erhalten, nur geprüften hilfreichen Fix als Folge-PR mit Lennart veröffentlichen. Keine formale Zeitfreigabe oder Arbeit an #35.
+- **Werkzeuge / Ergebnis:** Codex (OpenAI), JDK21/Maven/JavaFX, unverändertes #32-Sichtwerkzeug, lokaler JFR-Agent außerhalb der Produktquellen, Dateiprüfungen und GitHub über vorhandenen Git-Zugang. Computer-Use-Skill gelesen und Fensterinventur während separater B-Diagnose versucht; keine FrameVault-Auswahl/keine native Eingabe durchgeführt. Native Mausbedienung in eigenen JavaFX-Tests, gespeicherte Robot-PNGs selbst gesichtet. Keine Subagenten.
+- **Tatsächlich geprüft:** Erst Tooltip-Fenstertests 2/2 erfolgreich. Vollständiger Verify ohne Testausschluss, Maustests zuerst: **319 bestanden/zwei separate Opt-ins ausgelassen**, Ende 13:02:59. Acht uninstrumentierte A/B-Läufe, wechselnde Reihenfolge, konstante überwachte Netz-/Anzeige-/Energiesituation: **4730,9 → 4315,0 ms im Mittel**, 416 ms/8,8 %, B in vier Paaren schneller bei großer Streuung. Jeweils 30 echte vollständig sichtbare Vorschauen bestätigt; B weiterhin 0/4 ≤2 s. Vier separate JFR-Proben belegen 1000 → 0/1 Tooltip-Konstruktionen und verbleibenden CSS-/FX-Rückstau. Vollständiger Bestandscheck danach erfolgreich.
+- **Bewertung / Grenzen:** Nutzen für diese kleine Änderung nachvollziehbar; kein garantierter Geschwindigkeitsgewinn, keine NFA-05-Erfüllung. Fehlgeschlagener Gesamt-Verify bei danach gesperrter Sitzung, Energie-Wechselprobe und Profil ohne bestätigten Bildinhalt separat dokumentiert; kein Test/Timeout zum Bestehen geändert. Größere CSS-/Accessibility-Änderung nicht vorweggenommen. [Alle Werte/Hashes/Fehlversuche](../pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17_Vergleich.md). Alte Protokolle erhalten. Commit/Push/PR und Anfrage an `Nufner` autorisiert, fremdes Review/Mac-Nachweis und gemeinsame formale Serien offen.
+
 ## 17.11.2026 – Tooltip-Kandidat und erneutes #32-Review (Niklas)
 
 - **Integrationsnachtrag:** Nach Lennarts #32-Merge main `eac22ce` abgerufen und im lokalen Folgebranch integriert. Einzigen TESTING-Konflikt additiv mit automatischem Abschnittserhalt beider Seiten gelöst; Produktions-/Werkzeugquellen identisch zur festgehaltenen Messkombination. Keine weiteren Tests oder Messwerte durch diese Integration behauptet.

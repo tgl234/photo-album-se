@@ -1,0 +1,490 @@
+{
+  "index": "fortsetzung-20261117-130435-4ab6ac.json",
+  "diagnoseKeineAbnahme": true,
+  "summary": {
+    "A": {
+      "n": 4,
+      "min": 4232.2324,
+      "max": 5284.7492,
+      "mean": 4730.9299,
+      "median": 4703.369000000001,
+      "within2000": 0
+    },
+    "B": {
+      "n": 4,
+      "min": 4223.0394,
+      "max": 4370.6504,
+      "mean": 4315.04115,
+      "median": 4333.2374,
+      "within2000": 0
+    }
+  },
+  "pairs": [
+    {
+      "pair": 1,
+      "A": 4468.0753,
+      "B": 4370.6504,
+      "deltaMs": 97.42489999999998
+    },
+    {
+      "pair": 2,
+      "B": 4332.5864,
+      "A": 5284.7492,
+      "deltaMs": 952.1628000000001
+    },
+    {
+      "pair": 3,
+      "A": 4938.6627,
+      "B": 4333.8884,
+      "deltaMs": 604.7743
+    },
+    {
+      "pair": 4,
+      "B": 4223.0394,
+      "A": 4232.2324,
+      "deltaMs": 9.193000000000211
+    }
+  ],
+  "laeufe": [
+    {
+      "group": "vergleich-20261117-121721-942021-1A",
+      "mode": "A",
+      "jfr": false,
+      "ms": 4468.0753,
+      "pid": 39796,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-2B",
+      "mode": "B",
+      "jfr": false,
+      "ms": 4370.6504,
+      "pid": 39340,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-3B",
+      "mode": "B",
+      "jfr": false,
+      "ms": 4332.5864,
+      "pid": 5452,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-4A",
+      "mode": "A",
+      "jfr": false,
+      "ms": 5284.7492,
+      "pid": 1936,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-5A",
+      "mode": "A",
+      "jfr": false,
+      "ms": 4938.6627,
+      "pid": 18208,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-6B",
+      "mode": "B",
+      "jfr": false,
+      "ms": 4333.8884,
+      "pid": 30600,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-7B",
+      "mode": "B",
+      "jfr": false,
+      "ms": 4223.0394,
+      "pid": 35968,
+      "captures": 2
+    },
+    {
+      "group": "vergleich-20261117-121721-942021-8A",
+      "mode": "A",
+      "jfr": false,
+      "ms": 4232.2324,
+      "pid": 40168,
+      "captures": 2
+    },
+    {
+      "group": "jfr-20261117-121721-942021-1A",
+      "mode": "A",
+      "jfr": true,
+      "ms": 6373.079,
+      "pid": 17828,
+      "captures": 2,
+      "stats": {
+        "css": {
+          "calls": 44,
+          "totalMs": 1441.8662,
+          "maxMs": 1184.1641
+        },
+        "layout": {
+          "calls": 42,
+          "totalMs": 955.9111,
+          "maxMs": 422.2797
+        },
+        "uia_navigation": {
+          "calls": 1853,
+          "totalMs": 1559.2805,
+          "maxMs": 32.0951
+        },
+        "tooltipbau": {
+          "calls": 1000,
+          "totalMs": 1283.7837,
+          "maxMs": 17.1947
+        }
+      },
+      "longestCallback": {
+        "id": "75bce3a5:63302dbc-0533-3f67-8bef-21a118d62dab.png",
+        "startMs": 1715.6888,
+        "endMs": 5157.3617,
+        "waitMs": 3441.6729
+      },
+      "decoderCount": 30,
+      "lastDecoderEndMs": 5788.1592,
+      "fxWindow": {
+        "phasesMs": {
+          "css": 1184.1641,
+          "layout": 332.3301,
+          "uia_navigation": 1516.4778,
+          "tooltipbau": 934.517
+        },
+        "gcMs": 82.477,
+        "samples": {
+          "samples": 116,
+          "css": 66,
+          "layout": 9,
+          "uia": 35,
+          "privateCell": 35,
+          "tooltip": 33
+        }
+      },
+      "fxThreadId": 43
+    },
+    {
+      "group": "jfr-neu-20261117-130435-4ab6ac-1A",
+      "mode": "A",
+      "jfr": true,
+      "ms": 5523.8831,
+      "pid": 23656,
+      "captures": 2,
+      "stats": {
+        "css": {
+          "calls": 43,
+          "totalMs": 1332.4853,
+          "maxMs": 1134.7477
+        },
+        "layout": {
+          "calls": 46,
+          "totalMs": 774.4197,
+          "maxMs": 318.9227
+        },
+        "uia_navigation": {
+          "calls": 1872,
+          "totalMs": 1135.2346,
+          "maxMs": 20.9227
+        },
+        "tooltipbau": {
+          "calls": 1000,
+          "totalMs": 894.9141,
+          "maxMs": 7.6515
+        }
+      },
+      "longestCallback": {
+        "id": "4f017829:f17f43ae-af1b-358f-9d26-eb227704fc7f.png",
+        "startMs": 1163.3187,
+        "endMs": 4068.8202,
+        "waitMs": 2905.5015
+      },
+      "decoderCount": 30,
+      "lastDecoderEndMs": 4806.0682,
+      "fxWindow": {
+        "phasesMs": {
+          "css": 1134.7477,
+          "layout": 276.1518,
+          "uia_navigation": 1105.1992,
+          "tooltipbau": 379.3965
+        },
+        "gcMs": 73.5407,
+        "samples": {
+          "samples": 99,
+          "css": 51,
+          "layout": 10,
+          "uia": 14,
+          "privateCell": 14,
+          "tooltip": 10
+        }
+      },
+      "fxThreadId": 43
+    },
+    {
+      "group": "jfr-neu-20261117-130435-4ab6ac-2B",
+      "mode": "B",
+      "jfr": true,
+      "ms": 4174.936,
+      "pid": 41016,
+      "captures": 2,
+      "stats": {
+        "css": {
+          "calls": 46,
+          "totalMs": 1470.6938,
+          "maxMs": 1243.9296
+        },
+        "layout": {
+          "calls": 54,
+          "totalMs": 726.0996,
+          "maxMs": 312.5485
+        },
+        "uia_navigation": {
+          "calls": 1985,
+          "totalMs": 228.1763,
+          "maxMs": 3.7176
+        },
+        "tooltipbau": {
+          "calls": 0,
+          "totalMs": 0.0,
+          "maxMs": 0.0
+        }
+      },
+      "longestCallback": {
+        "id": "3eb986c6:1068de2e-00a7-3853-9e36-f61642ea46df.jpg",
+        "startMs": 968.3474,
+        "endMs": 3234.0577,
+        "waitMs": 2265.7103
+      },
+      "decoderCount": 30,
+      "lastDecoderEndMs": 3769.2412,
+      "fxWindow": {
+        "phasesMs": {
+          "css": 1243.9296,
+          "layout": 312.5485,
+          "uia_navigation": 141.0272,
+          "tooltipbau": 0.0
+        },
+        "gcMs": 34.5496,
+        "samples": {
+          "samples": 84,
+          "css": 30,
+          "layout": 6,
+          "uia": 7,
+          "privateCell": 6,
+          "tooltip": 0
+        }
+      },
+      "fxThreadId": 43
+    },
+    {
+      "group": "jfr-neu-20261117-130435-4ab6ac-3B",
+      "mode": "B",
+      "jfr": true,
+      "ms": 5709.62,
+      "pid": 34612,
+      "captures": 2,
+      "stats": {
+        "css": {
+          "calls": 40,
+          "totalMs": 2000.6139,
+          "maxMs": 1732.7044
+        },
+        "layout": {
+          "calls": 47,
+          "totalMs": 978.2571,
+          "maxMs": 462.2064
+        },
+        "uia_navigation": {
+          "calls": 1868,
+          "totalMs": 321.3614,
+          "maxMs": 6.8784
+        },
+        "tooltipbau": {
+          "calls": 1,
+          "totalMs": 23.9148,
+          "maxMs": 23.9148
+        }
+      },
+      "longestCallback": {
+        "id": "5f0bac26:27f8af6e-9aca-3ebf-bbf8-13e5fc37ae96.jpg",
+        "startMs": 1240.6293,
+        "endMs": 4214.1726,
+        "waitMs": 2973.5433
+      },
+      "decoderCount": 30,
+      "lastDecoderEndMs": 5010.7293,
+      "fxWindow": {
+        "phasesMs": {
+          "css": 1732.7044,
+          "layout": 462.2064,
+          "uia_navigation": 279.4978,
+          "tooltipbau": 0.0
+        },
+        "gcMs": 48.4355,
+        "samples": {
+          "samples": 110,
+          "css": 55,
+          "layout": 18,
+          "uia": 3,
+          "privateCell": 2,
+          "tooltip": 0
+        }
+      },
+      "fxThreadId": 43
+    },
+    {
+      "group": "jfr-neu-20261117-130435-4ab6ac-4A",
+      "mode": "A",
+      "jfr": true,
+      "ms": 8277.3625,
+      "pid": 19676,
+      "captures": 2,
+      "stats": {
+        "css": {
+          "calls": 44,
+          "totalMs": 1635.3158,
+          "maxMs": 1347.9909
+        },
+        "layout": {
+          "calls": 58,
+          "totalMs": 943.4242,
+          "maxMs": 431.9653
+        },
+        "uia_navigation": {
+          "calls": 34510,
+          "totalMs": 1252.3817,
+          "maxMs": 17.1092
+        },
+        "tooltipbau": {
+          "calls": 1000,
+          "totalMs": 957.2475,
+          "maxMs": 9.9915
+        }
+      },
+      "longestCallback": {
+        "id": "24f95bed:7f12cbbf-3e0c-380a-8d94-b89582df2901.jpg",
+        "startMs": 1292.0713,
+        "endMs": 4555.793,
+        "waitMs": 3263.7217
+      },
+      "decoderCount": 30,
+      "lastDecoderEndMs": 5385.4388,
+      "fxWindow": {
+        "phasesMs": {
+          "css": 1347.9909,
+          "layout": 333.0087,
+          "uia_navigation": 1163.9509,
+          "tooltipbau": 487.9465
+        },
+        "gcMs": 99.67,
+        "samples": {
+          "samples": 116,
+          "css": 57,
+          "layout": 18,
+          "uia": 18,
+          "privateCell": 18,
+          "tooltip": 17
+        }
+      },
+      "fxThreadId": 43
+    }
+  ],
+  "invalid": [
+    {
+      "group": "jfr-20261117-121721-942021-2B",
+      "ms": 9517.1902,
+      "reason": "Energie-/Sitzungsbedingungen nicht konstant"
+    }
+  ],
+  "zusaetzlicheProben": [
+    {
+      "group": "jfr-neu-20261117-125931-746a48-1A",
+      "result": {
+        "version": "nfa05-messung-v1",
+        "bestandManifestSha256": "e756cda90c04331709f384bcf8509f7b262e259d4fb5e01ac4ef9d8aa71e1eaf",
+        "commit": "7f64f778f8ff5887c0b7a0e33df55e2f6a1b6867",
+        "java": "21.0.12.1+1-LTS-4",
+        "javaVendor": "Oracle Corporation",
+        "javafx": "21.0.6+3",
+        "os": "Windows 11 10.0",
+        "arch": "amd64",
+        "prozessoren": 22,
+        "maxHeapBytes": 1073741824,
+        "prozessId": 39388,
+        "cache": "Frische JVM; kein Vorschau-Vorladen. OS-Dateicache nicht geleert.",
+        "inhaltBreite": 1280.0,
+        "inhaltHoehe": 800.0,
+        "skalierungX": 2.0,
+        "skalierungY": 2.0,
+        "bildschirme": [
+          {
+            "bounds": "Rectangle2D [minX=0.0, minY=0.0, maxX=1440.0, maxY=900.0, width=1440.0, height=900.0]",
+            "dpi": 121.0,
+            "scaleX": 2.0,
+            "scaleY": 2.0
+          }
+        ],
+        "status": "BILDSCHIRMINHALT_NICHT_BESTAETIGT",
+        "maximalVollstaendigSichtbar": 30,
+        "bildschirmaufnahmen": 34,
+        "mode": "A",
+        "source": "7f64f778f8ff5887c0b7a0e33df55e2f6a1b6867",
+        "jfr": true,
+        "exitCode": 0,
+        "diagnoseKeineAbnahme": true
+      },
+      "energieKonstant": true,
+      "rolle": "separate Diagnose, nicht Teil der kontrollierten Vierer-JFR-Reihe"
+    },
+    {
+      "group": "jfr-fensterkontrolle-20261117-1304",
+      "result": {
+        "version": "nfa05-messung-v1",
+        "bestandManifestSha256": "e756cda90c04331709f384bcf8509f7b262e259d4fb5e01ac4ef9d8aa71e1eaf",
+        "commit": "7fface7e14dcefadc58669cdd68a4ec76b343cfc",
+        "java": "21.0.12.1+1-LTS-4",
+        "javaVendor": "Oracle Corporation",
+        "javafx": "21.0.6+3",
+        "os": "Windows 11 10.0",
+        "arch": "amd64",
+        "prozessoren": 22,
+        "maxHeapBytes": 1073741824,
+        "prozessId": 6088,
+        "cache": "Frische JVM; kein Vorschau-Vorladen. OS-Dateicache nicht geleert.",
+        "inhaltBreite": 1280.0,
+        "inhaltHoehe": 800.0,
+        "skalierungX": 2.0,
+        "skalierungY": 2.0,
+        "bildschirme": [
+          {
+            "scaleY": 2.0,
+            "scaleX": 2.0,
+            "dpi": 121.0,
+            "bounds": "Rectangle2D [minX=0.0, minY=0.0, maxX=1440.0, maxY=900.0, width=1440.0, height=900.0]"
+          }
+        ],
+        "dauerNanos": 7530075700,
+        "status": "UEBER_2000_MS",
+        "maximalVollstaendigSichtbar": 30,
+        "bildschirmaufnahmen": 2,
+        "bildnachweis": "lauf.json.png",
+        "mode": "B",
+        "source": "7fface7e14dcefadc58669cdd68a4ec76b343cfc",
+        "jfr": true,
+        "exitCode": 0,
+        "diagnoseKeineAbnahme": true
+      },
+      "energieKonstant": true,
+      "rolle": "separate Diagnose, nicht Teil der kontrollierten Vierer-JFR-Reihe"
+    }
+  ],
+  "sources": {
+    "baseMain": "eac22ce4e6ea0fe88cf9dcf4a39024e8a72935c7",
+    "A": "7f64f778f8ff5887c0b7a0e33df55e2f6a1b6867",
+    "B": "7fface7e14dcefadc58669cdd68a4ec76b343cfc",
+    "produktCode": "b96efecb4216eed36fba2ba915863efe506c05b5",
+    "integrierterProduktstand": "462d1d75ce2b84d2c6f214623f02a32ba52ce283"
+  }
+}

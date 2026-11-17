@@ -1,6 +1,20 @@
 # FrameVault – Testprotokoll
 
+## 17.11.2026 – Tooltip-Optimierung: Windows-Vergleich und vollständiger Verify
+
+**Abschließend geprüft:** Produktcode `b96efec`, integriert mit main/#32 in **`462d1d75ce2b84d2c6f214623f02a32ba52ce283`**; danach nur Dokumentation geändert. Tooltips bei tatsächlichem Hover/Fokus erzeugt und pro Kachel wiederverwendet; vollständige Metadaten unabhängig zugänglich, alter Popup beim Recycling geschlossen/geleert. Neuer Test prüft alle 1.000 IDs ohne vorzeitige Tooltips sowie echte Maus-/Foto-/Leerwechsel.
+
+**Windows/JDK 21.0.12.1/JavaFX 21.0.6, vollständiger Verify:** `mvnw.cmd -B verify '-Dframevault.javafxTests=true' '-DreuseForks=false' '-Dsurefire.runOrder=reversealphabetical'`: **319 bestanden, 0 Fehler/Fehlschläge, zwei separate Opt-ins ausgelassen** (321 Definitionen), **2:26 min**, Ende **13:02:59 Europe/Berlin**. Keine Testauswahl/-ausschlüsse. Maustests zuerst innerhalb des freien Desktopfensters; 30-/1.000-Bilder-Geometrie, Auswahl/Einzelansicht, Tastatur, Scrollen/Recycling, Platzhalterkontrast, Main und verspätete Antworten enthalten. Vorheriger Gesamt-Verify mit einem Maustestfehler und anschließend gesperrter Sitzung getrennt erhalten. Keine Test-/Timeoutänderung zwischen diesen Läufen.
+
+**Kontrollierter Diagnosevergleich, keine formale Abnahme:** Unverändertes #32-Werkzeug, v2-Archiv, frische JVMs, 1280×800 logische Szenenpixel, 200 %, Netzbetrieb/Ausbalanciert pro Sekunde überwacht. Vier zeitnahe Paare in wechselnder Reihenfolge: Mittel **4730,9 ms A → 4315,0 ms B**, **415,9 ms / 8,8 %**; B in allen vier Paaren schneller, Abstand aber **9,2–952,2 ms**, kleine Stichprobe ohne statistische Absicherung. Alle acht Läufe bestätigen die ersten 30 vollständig, jeweils zwei reale Aufnahmen, Exit 0. B **4223,0–4370,7 ms**, **0/4 ≤2 s**, verbleibende Lücke **2223,0–2370,7 ms**. Zwei normale PNGs selbst gesichtet.
+
+**Getrennte JFR-Reihe A/B/B/A:** A je 1.000 Tooltip-Konstruktionen, B 0/1 bei Bedarf. CSS bleibt in beiden B-Profilen bei **1243,9/1732,7 ms**, längste Decoder-FX-Wartezeit **2265,7/2973,5 ms**. Phasen geschachtelt/überlappend, nicht addieren; keine Profilzeiten in den normalen Vergleich gemischt. UIA-Aufrufzahl und Hintergrundlast streuen. Nächster Ansatz: Grafikerzeugung in `KachelZeile`/`updateItem` für unsichtbare Accessibility-Zellen untersuchen, Metadaten/Assistenzbedienung erhalten. Keine größere Änderung hier umgesetzt. Frühe JFR-Probe mit Netz→Akku-Wechsel und Probe ohne bestätigten Bildinhalt ausdrücklich ausgeschlossen/erhalten.
+
+Vollständiger Java-v2-Bestandscheck nach allen Läufen **1/1 erfolgreich**, Ende **13:08:53**. Vorabserien `ef6456f`, Diagnose `d2e88ef` und vorhandene Änderungen unverändert. [Alle Einzelzeiten, Profile, Rohdatenhashes, Grenzen und Befehle](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17_Vergleich.md). Formaler Mac-/Windows-Zehnernachweis erst auf gemeinsam festgelegtem integriertem Commit. Folge-PR nach main mit Lennart als Reviewer autorisiert; CI am veröffentlichten Head gesondert prüfen. #35 bleibt Tom/Lennart, Main-Koordinator noch nicht auf geprüftem main.
+
 ## 17.11.2026 – Lokaler Tooltip-Kandidat und erneutes Review #32
+
+**Historische Vorbereitung vor der Entsperrung; der obige Fortsetzungsbericht ergänzt die damaligen offenen Punkte.**
 
 **Integrationsnachtrag:** #32 inzwischen durch Lennart gemergt; neuen main **`eac22ce4e6ea0fe88cf9dcf4a39024e8a72935c7`** im lokalen Folgebranch übernommen. Einziger Konflikt TESTING unter Erhalt sämtlicher Elternblöcke/je einmal gelöst. Produktionsquellen/Build entsprechen exakt der unten festgehaltenen lokalen Messkombination, Werkzeugquellen weiterhin `7f64f77`. Keine neue Messung daraus abgeleitet.
 

@@ -1,5 +1,7 @@
 # NFA-05 – Tooltip-Kandidat und offene Windows-Vergleichsläufe, 17.11.2026
 
+**Datierter Fortsetzungsnachtrag:** Die Entsperrung, tatsächlichen Vergleichs-/Profilwerte und der abschließende vollständige Verify sind im [Folgebericht](NFA-05_Tooltips_Windows_2026-11-17_Vergleich.md) dokumentiert. Die nachstehenden Vorbereitungsangaben bleiben als damaliger Stand erhalten.
+
 **Lokaler Versuch, keine Performancefreigabe.** Der Produktkandidat erzeugt einen Tooltip erst bei Hover/Fokus und verwendet dieselbe Instanz pro Kachel erneut. Vollständiger Titel, Originaldateiname und Beschreibung stehen unabhängig davon im zugänglichen Text. Beim Recycling werden Popup und Inhalt geleert, vor Anzeige eines anderen Fotos aktualisiert. Auswahl, Tastatur, Einzelansicht und Bildladepfade wurden nicht umgebaut.
 
 ## Festgehaltene Stände

@@ -8,6 +8,11 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 17.11.2026 – Tooltip-Vergleich abgeschlossen
+
+- Nach Niklas’ Entsperrung/erneutem Netzanschluss vollständiger JDK21-/JavaFX-Verify ohne Testausschlüsse, Maustests zuerst: **319 bestanden, zwei separate Opt-ins ausgelassen**, Ende 13:02:59. Produktstand `462d1d7` mit unverändertem Code aus `b96efec`; danach nur Dokumentation. Neue Hover-/Recycling-/Metadatenprüfungen erfolgreich. Acht uninstrumentierte Vergleichsläufe: Mittel **4730,9 → 4315,0 ms**, 416 ms/8,8 %, B in vier Paaren schneller, stark streuend. Erste 30 jeweils vollständig bestätigt, B weiterhin 0/4 ≤2 s. Vier separate JFR-Proben: 1000 → 0/1 Tooltip-Konstruktionen, CSS-Maxima B 1,24/1,73 s und Decoder-FX-Rückstau 2,27/2,97 s bleiben. Phasen nicht addieren; keine formale Abnahme.
+- Alte Vorab-/Diagnoseprotokolle erhalten; neue Fehlversuche getrennt dokumentiert. [Vergleichsbericht](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17_Vergleich.md). Hilfreichen kleinen Fix als Folge-PR nach main mit Lennart (`Nufner`) veröffentlichen und CI am Head prüfen; nicht mergen. #32 bereits erneut freigegeben/gemergt. #35 bleibt Tom/Lennart, Main-Koordinator noch nicht enthalten. Nächster Ansatz: leichte zugängliche Darstellung statt voller Grafik für unsichtbare Accessibility-Zellen; formale Mac-/Windows-Serien später auf gemeinsamem Commit.
+
 ## Aktueller Arbeitsstand am 17.11.2026 – Tooltip-Kandidat und Nachreview #32
 
 - Nachtrag: Lennart hat #32 gemergt. Neuen main `eac22ce` im Produktbranch integriert, TESTING-Konflikt additiv mit vollständigem Abschnittserhalt gelöst. Produktquellen/Build identisch zur lokalen Messkombination `7fface7`, Werkzeug weiterhin `7f64f77`; keine neuen Tests/Messwerte daraus abgeleitet.
