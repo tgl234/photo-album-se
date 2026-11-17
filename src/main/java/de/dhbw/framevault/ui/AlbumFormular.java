@@ -102,8 +102,10 @@ final class AlbumFormular {
                 dialog.close();
                 return;
             }
-            name.setDisable(zustand.speichert());
-            speichern.setDisable(zustand.speichert());
+            boolean gesperrt = zustand.speichert() || zustand.gesperrt();
+            name.setDisable(gesperrt);
+            speichern.setDisable(gesperrt);
+            // Schließen bleibt auch bei gesperrter Bearbeitung möglich, nur nicht während des Speicherns.
             abbrechen.setDisable(zustand.speichert());
             fortschritt.setVisible(zustand.speichert());
             boolean mitFehler = !zustand.fehler().isEmpty();

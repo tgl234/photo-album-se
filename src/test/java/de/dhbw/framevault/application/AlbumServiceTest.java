@@ -4,14 +4,18 @@ import static de.dhbw.framevault.TestDaten.foto;
 import static de.dhbw.framevault.TestDaten.hash;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.Bestand;
+import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.RegelVerletzung;
+import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator;
 import de.dhbw.framevault.infrastructure.InMemoryBestandSpeicher;
 import java.time.Clock;
 import java.time.Instant;
@@ -30,12 +34,12 @@ class AlbumServiceTest {
     @BeforeEach
     void setUp() {
         speicher = new InMemoryBestandSpeicher();
-        service = new AlbumService(speicher, Clock.fixed(Instant.parse("2026-11-06T10:00:00Z"), ZoneOffset.UTC));
+        service = TestDaten.albumService(speicher, Clock.fixed(Instant.parse("2026-11-06T10:00:00Z"), ZoneOffset.UTC));
     }
 
     @Test
     void ak05_1_legtAlbumMitBereinigtemNamenAn() {
-        NamensErgebnis ergebnis = service.erstellen("  Urlaub  ");
+        NamensErgebnis ergebnis = TestDaten.wert(service.erstellen("  Urlaub  "));
         assertEquals("Urlaub", ergebnis.gespeicherterName());
         assertFalse(ergebnis.angepasst());
         assertEquals(List.of("Urlaub"), namen());
@@ -59,7 +63,7 @@ class AlbumServiceTest {
     @Test
     void ak05_4_haengtBeiKollisionEinsAnUndErklaertEs() {
         service.erstellen("Urlaub");
-        NamensErgebnis ergebnis = service.erstellen("Urlaub");
+        NamensErgebnis ergebnis = TestDaten.wert(service.erstellen("Urlaub"));
         assertEquals("Urlaub1", ergebnis.gespeicherterName());
         assertTrue(ergebnis.angepasst());
         assertTrue(ergebnis.hinweis().contains("Urlaub1"));
@@ -69,7 +73,7 @@ class AlbumServiceTest {
     @Test
     void ak05_5_kollisionOhneGrossKleinschreibung() {
         service.erstellen("urlaub");
-        assertEquals("Urlaub1", service.erstellen("Urlaub").gespeicherterName());
+        assertEquals("Urlaub1", TestDaten.wert(service.erstellen("Urlaub")).gespeicherterName());
     }
 
     @Test
@@ -92,7 +96,7 @@ class AlbumServiceTest {
 
     @Test
     void ak03_1_umbenennenBehaeltFotos() {
-        AlbumId id = service.erstellen("Urlaub").album().id();
+        AlbumId id = TestDaten.wert(service.erstellen("Urlaub")).album().id();
         speicher.speichern(speicher.laden().mitFoto(foto(id, 1, hash(1))).mitFoto(foto(id, 2, hash(2))));
         service.umbenennen(id, "Reise");
         assertEquals(List.of("Reise"), namen());
@@ -101,29 +105,29 @@ class AlbumServiceTest {
 
     @Test
     void ak03_2_leererNameBeimUmbenennenAendertNichts() {
-        AlbumId id = service.erstellen("Urlaub").album().id();
+        AlbumId id = TestDaten.wert(service.erstellen("Urlaub")).album().id();
         assertThrows(RegelVerletzung.class, () -> service.umbenennen(id, " "));
         assertEquals(List.of("Urlaub"), namen());
     }
 
     @Test
     void umbenennenAufFremdenNamenHaengtEinsAn() {
-        AlbumId reise = service.erstellen("Reise").album().id();
+        AlbumId reise = TestDaten.wert(service.erstellen("Reise")).album().id();
         service.erstellen("Urlaub");
-        assertEquals("Urlaub1", service.umbenennen(reise, "Urlaub").gespeicherterName());
+        assertEquals("Urlaub1", TestDaten.wert(service.umbenennen(reise, "Urlaub")).gespeicherterName());
     }
 
     @Test
     void eigenerNameIstKeineKollision() {
-        AlbumId id = service.erstellen("Urlaub").album().id();
-        assertEquals("URLAUB", service.umbenennen(id, "URLAUB").gespeicherterName());
+        AlbumId id = TestDaten.wert(service.erstellen("Urlaub")).album().id();
+        assertEquals("URLAUB", TestDaten.wert(service.umbenennen(id, "URLAUB")).gespeicherterName());
     }
 
     @Test
     void speicherfehlerLaesstBestandUnveraendert() {
         service.erstellen("Urlaub");
         Bestand vorher = speicher.laden();
-        AlbumService mitDefektemSpeicher = new AlbumService(new BestandSpeicher() {
+        AlbumService mitDefektemSpeicher = TestDaten.albumService(new BestandSpeicher() {
             @Override
             public Bestand laden() {
                 return speicher.laden();
@@ -134,7 +138,8 @@ class AlbumServiceTest {
                 throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER, "Test");
             }
         });
-        assertThrows(SpeicherFehler.class, () -> mitDefektemSpeicher.erstellen("Reise"));
+        assertEquals(new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN),
+                mitDefektemSpeicher.erstellen("Reise"));
         assertSame(vorher, speicher.laden());
     }
 
@@ -142,12 +147,125 @@ class AlbumServiceTest {
     void alleSindNachErstellzeitSortiert() {
         Clock[] uhren = {Clock.fixed(Instant.parse("2026-11-06T12:00:00Z"), ZoneOffset.UTC),
                 Clock.fixed(Instant.parse("2026-11-06T08:00:00Z"), ZoneOffset.UTC)};
-        new AlbumService(speicher, uhren[0]).erstellen("Spaeter");
-        new AlbumService(speicher, uhren[1]).erstellen("Frueher");
+        TestDaten.albumService(speicher, uhren[0]).erstellen("Spaeter");
+        TestDaten.albumService(speicher, uhren[1]).erstellen("Frueher");
         assertEquals(List.of("Frueher", "Spaeter"), namen());
     }
 
     private List<String> namen() {
         return service.alle().stream().map(Album::name).map(n -> n.wert()).toList();
+    }
+
+    // ------------------------------------------------------------------ UC-04 Album löschen
+
+    @Test
+    void ak04_loeschenEntferntAlbumMitAllenFotosUndPlantKopienZumEntfernen() {
+        InMemoryBestandSpeicher mitFotos = new InMemoryBestandSpeicher();
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(mitFotos);
+        AlbumService dienst = new AlbumService(mitFotos, koordinator);
+        Album urlaub = TestDaten.wert(dienst.erstellen("Urlaub")).album();
+        Album alltag = TestDaten.wert(dienst.erstellen("Alltag")).album();
+        Photo a = TestDaten.foto(urlaub.id(), 1, TestDaten.hash(1));
+        Photo b = TestDaten.foto(urlaub.id(), 2, TestDaten.hash(2));
+        Photo c = TestDaten.foto(alltag.id(), 3, TestDaten.hash(3));
+        mitFotos.speichern(mitFotos.laden().mitFoto(a).mitFoto(b).mitFoto(c));
+
+        AenderungsErgebnis<Album> ergebnis = dienst.loeschen(urlaub.id());
+
+        assertEquals(urlaub, TestDaten.wert(ergebnis));
+        Bestand danach = mitFotos.laden();
+        assertTrue(danach.album(urlaub.id()).isEmpty());
+        assertEquals(List.of(c), danach.fotos(), "Fotos anderer Alben bleiben");
+        Plan<?> plan = koordinator.ausgefuehrtePlaene().get(koordinator.ausgefuehrtePlaene().size() - 1);
+        assertEquals(Set.of(a.bildDatei(), b.bildDatei()), Set.copyOf(plan.zuEntfernen()));
+        assertTrue(plan.neueKopien().isEmpty());
+    }
+
+    @Test
+    void loeschInfoNenntAlbumUndFotoanzahl() {
+        Album urlaub = TestDaten.wert(service.erstellen("Urlaub")).album();
+        speicher.speichern(speicher.laden().mitFoto(TestDaten.foto(urlaub.id(), 1, TestDaten.hash(1))));
+
+        AlbumService.LoeschInfo info = service.loeschInfo(urlaub.id());
+
+        assertEquals("Urlaub", info.album().name().wert());
+        assertEquals(1, info.anzahlFotos());
+    }
+
+    @Test
+    void leeresAlbumLoeschenEntferntKeineKopien() {
+        Album leer = TestDaten.wert(service.erstellen("Leer")).album();
+
+        assertTrue(service.loeschen(leer.id()).uebernommen());
+        assertTrue(speicher.laden().alben().isEmpty());
+    }
+
+    @Test
+    void unbekanntesAlbumLoeschenIstRegelverletzungUndAendertNichts() {
+        service.erstellen("Urlaub");
+        Bestand vorher = speicher.laden();
+
+        RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> service.loeschen(AlbumId.neu()));
+
+        assertEquals(RegelVerletzung.Art.ALBUM_NICHT_GEFUNDEN, fehler.art());
+        assertSame(vorher, speicher.laden());
+    }
+
+    @Test
+    void nichtUebernommenesLoeschenLaesstAlbumBestehenUndSperrtNicht() {
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher);
+        AlbumService dienst = new AlbumService(speicher, koordinator);
+        Album urlaub = TestDaten.wert(dienst.erstellen("Urlaub")).album();
+        koordinator.simuliere(InMemoryAenderungskoordinator.Ausgang.KOPIE_FEHLGESCHLAGEN);
+
+        AenderungsErgebnis<Album> ergebnis = dienst.loeschen(urlaub.id());
+
+        assertFalse(ergebnis.uebernommen());
+        assertTrue(speicher.laden().album(urlaub.id()).isPresent());
+        assertEquals(StartZustand.BEREIT, dienst.bearbeitungsZustand());
+    }
+
+    @Test
+    void bereinigungAusstehendGiltAlsGeloeschtSperrtAberWeitereAenderungen() {
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher);
+        AlbumService dienst = new AlbumService(speicher, koordinator);
+        Album urlaub = TestDaten.wert(dienst.erstellen("Urlaub")).album();
+        koordinator.simuliere(InMemoryAenderungskoordinator.Ausgang.BEREINIGUNG_AUSSTEHEND);
+
+        assertInstanceOf(AenderungsErgebnis.BereinigungAusstehend.class, dienst.loeschen(urlaub.id()));
+
+        assertTrue(speicher.laden().album(urlaub.id()).isEmpty());
+        assertEquals(StartZustand.BEREINIGUNG_AUSSTEHEND, dienst.bearbeitungsZustand());
+        assertEquals(new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.GESPERRT), dienst.erstellen("Neu"));
+    }
+
+    @Test
+    void wiederherstellungErforderlichSperrtWeitereAenderungen() {
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher);
+        AlbumService dienst = new AlbumService(speicher, koordinator);
+        koordinator.simuliere(InMemoryAenderungskoordinator.Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
+
+        assertInstanceOf(AenderungsErgebnis.WiederherstellungErforderlich.class, dienst.erstellen("Urlaub"));
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, dienst.bearbeitungsZustand());
+    }
+
+    @Test
+    void startcheckSetztBearbeitungszustand() {
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher);
+        AlbumService dienst = new AlbumService(speicher, koordinator);
+
+        assertEquals(StartZustand.BEREIT, dienst.beimStartPruefen());
+        assertEquals(StartZustand.BEREIT, dienst.bearbeitungsZustand());
+    }
+
+    @Test
+    void schreibenLaeuftUeberDenKoordinator() {
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(speicher);
+        AlbumService dienst = new AlbumService(speicher, koordinator);
+
+        Album album = TestDaten.wert(dienst.erstellen("Urlaub")).album();
+        dienst.umbenennen(album.id(), "Reise");
+
+        assertEquals(2, koordinator.ausgefuehrtePlaene().size());
     }
 }

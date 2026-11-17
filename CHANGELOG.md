@@ -4,7 +4,14 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
-_Noch nichts._
+### Hinzugefügt
+
+- Album löschen (UC-04): „Löschen …“ in der Übersicht mit Bestätigung (Albumname, Fotoanzahl, Hinweis auf erhaltene Originale); entfernt Album, Fotos und Anwendungskopien über den Änderungskoordinator (PL-02).
+
+### Geändert
+
+- `AlbumService` schreibt nur noch über den Änderungskoordinator (Erstellen, Umbenennen, Löschen) und liefert `AenderungsErgebnis`; `Main` erzeugt den `DateiAenderungskoordinator` und prüft beim Start ein offenes Journal.
+- Bei „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“ sind Neues Album, Umbenennen und Löschen gesperrt; die Übersicht zeigt den Grund (D6).
 
 ## [0.1.0] – 2026-11-11
 

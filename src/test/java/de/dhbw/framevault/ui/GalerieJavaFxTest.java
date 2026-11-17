@@ -5,6 +5,7 @@ import static de.dhbw.framevault.TestDaten.foto;
 import static de.dhbw.framevault.TestDaten.hash;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.BildAnzeige;
@@ -358,7 +359,8 @@ class GalerieJavaFxTest {
             fenster.schreibFehler = true;
             DialogPane ioFehler = formularOeffnen(fenster, "Umbenennen …", "Album umbenennen");
             absenden(ioFehler, "Nicht übernommen");
-            String meldung = "Das Album konnte nicht gespeichert werden. Bitte versuche es erneut.";
+            String meldung = "Das Album wurde nicht gespeichert. Grund: Die Albumdaten konnten nicht gespeichert werden. "
+                    + "Es wurde nichts geändert. Bitte versuche es erneut.";
             warte(() -> fx(() -> hatText(ioFehler, meldung)));
             fx(() -> {
                 assertEquals("Nicht übernommen", ((TextField) ioFehler.lookup(".text-field")).getText());
@@ -502,9 +504,9 @@ class GalerieJavaFxTest {
                 }
             };
             app = fx(() -> galerie
-                    ? new FrameVaultApp(new AlbumService(nurLesen),
+                    ? new FrameVaultApp(TestDaten.albumService(nurLesen),
                             new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)), hintergrund)
-                    : new FrameVaultApp(new AlbumService(nurLesen), hintergrund));
+                    : new FrameVaultApp(TestDaten.albumService(nurLesen), hintergrund));
             stage = fx(() -> {
                 Stage neu = new Stage();
                 app.anzeigen(neu);

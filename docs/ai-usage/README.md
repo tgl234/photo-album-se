@@ -23,6 +23,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | Datenvertrag | [datenvertrag.md](datenvertrag.md) | Kurzangaben vom 05.11.2026 |
 | PL-02 – Domäne und AlbumService | [pl-02-domain-albumservice.md](pl-02-domain-albumservice.md) | Kurzangaben vom 06.11.2026 |
 | PL-02 – Albumformulare | [pl-02-albumformulare.md](pl-02-albumformulare.md) | Toms vollständige Kurzangabe vom 10.11.2026 aus dem gemergten PR #25 |
+| PL-02 – Album löschen, Koordinator-Anbindung | [pl-02-album-loeschen.md](pl-02-album-loeschen.md) | Toms Nachweis vom 16.11.2026 |
 | PL-03 – JSON-Persistenz und Bildablage | [pl-03-json-bildablage.md](pl-03-json-bildablage.md) | Kurzangaben und Einzelnachweis vom 06.11.2026 |
 | PL-04 – Fotoimport (Joseph) | [pl-04-fotoimport.md](pl-04-fotoimport.md) | Vollständiger Nachweis aus dem inzwischen gemergten PR #30; unverändert aus main übernommen |
 | PL-05 – Erste Navigation | [pl-05-navigation.md](pl-05-navigation.md) | Kurzangaben, Einzelnachweis und Promptfassung 1 vom 06.11.2026 |
