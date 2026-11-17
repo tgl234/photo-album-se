@@ -8,6 +8,11 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 17.11.2026 – PR #36 mit gemergtem #35
+
+- Main lief während der Veröffentlichung durch #35 weiter (`f6e0c4d`, 14:09:50). Im bestehenden #36 integriert, einzigen TESTING-Konflikt additiv mit vollständigem Erhalt beider Eltern gelöst. Prüfcommit `ccd9b8d`, eigener Tooltip-/Testcode unverändert; Main-/Album-Koordinator aus #35 übernommen. Fünf weitere native Windows-JVMs grün; voller JDK21-/JavaFX-Verify **348 bestanden/zwei separate Opt-ins ausgelassen**, Ende 14:21:24, keine Testausschlüsse. [Nachweis](TESTING.md#17112026--pr-36-nach-inzwischen-gemergtem-35-erneut-geprüft).
+- Endgültigen Head in denselben PR pushen, CI prüfen, bestehende Review-Antwort aktualisieren und Lennart erneut zur integrierten Mac-Gegenprobe anfragen. Keine Standard-CI führt die native Probe aus. Alte Änderungen/Messprotokolle erhalten; keine neue Performance-/Mac-/Neustartfreigabe, nicht mergen.
+
 ## Aktueller Arbeitsstand am 17.11.2026 – PR #36, native Testkorrektur
 
 - Lennarts Mac-Changes-requested auf `d5a5c27` betrifft die nicht garantierte Robot-Ereignisfolge, laut Kontrollprobe auch in unverändertem main. Testfix `2584059`: Fokus/Geometrie und echte Position, weitere reale Eintrittsbewegung für Hover, danach `MOUSE_MOVED` und sichtbaren richtigen Tooltip abwarten; keine Sleeps/Mac-Skips oder Produktionsänderung. Gesonderte programmgesteuerte Recycling-/Metadatenprobe, nicht als native Abnahme ausgegeben. Fünf frische Windows-Mausläufe grün, voller JDK21-/JavaFX-Verify **320 bestanden/zwei separate Opt-ins ausgelassen**, Ende 14:02:46. [Nachweis](TESTING.md#17112026--pr-36-nativen-tooltip-test-nach-mac-review-korrigiert).

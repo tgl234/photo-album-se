@@ -4,6 +4,11 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 17.11.2026 – PR #36: Integration nach zwischenzeitlichem #35-Merge (Niklas)
+
+- **Folge des Auftrags:** Nach erstem Fixpush lief main durch #35 weiter (`f6e0c4d`, 14:09:50); GitHub meldete #36 konfliktbehaftet, ohne neue CI. Aktuellen main erneut integriert, einzigen TESTING-Konflikt additiv gelöst und alle Elternblöcke maschinell jeweils vollständig/einmal bestätigt. Entwicklungsanleitungen automatisch kombiniert, keinen fremden Branch vorweg gemergt. Tooltip-Produkt-/Testcode unverändert, neue Produktänderungen ausschließlich aus main/#35.
+- **Tatsächlich geprüft:** Integrationsstand `ccd9b8d`: fünf weitere frische native Windows-JVMs erfolgreich, je beide Fotohinweise; vollständiger JDK21-/JavaFX-Verify **348 bestanden/zwei separate Opt-ins ausgelassen**, Ende **14:21:24**. Keine Testausschlüsse. [Ergebnisse/Abgrenzung](../../TESTING.md#17112026--pr-36-nach-inzwischen-gemergtem-35-erneut-geprüft). Frühere Serien und Messprotokolle erhalten; keine neue NFA-05-, Mac- oder Neustartfreigabe. Push/CI und bestehende Review-Antwort auf endgültigen Head nachführen; Lennart um integrierte Mac-Gegenprobe bitten, Thread offen lassen.
+
 ## 17.11.2026 – PR #36: native Mausprüfung nach Mac-Befund (Niklas)
 
 - **Auftrag / Prompt:** Lennarts Changes requested im bestehenden #36 bearbeiten, Mac-Befund/Kontrollprobe verwenden, echte Maus und tatsächlich erschienenen richtigen Tooltip erhalten. Keine festen Sleeps, Mac-Skips oder schwächeren Assertions. JDK21-/JavaFX-Prüfung und mehrfache Windows-Wiederholung, aktuellen main/#35 vor Push prüfen, in denselben PR pushen und Lennart erneut anfragen. Vorhandene Änderungen/Messprotokolle erhalten.
