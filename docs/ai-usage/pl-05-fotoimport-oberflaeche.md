@@ -1,5 +1,22 @@
 # KI-Nachweis: PL-05 – Import-Oberfläche (17.11.2026, Niklas)
 
+## Nachtrag: #39 reviewen und native Abnahme vorbereiten
+
+- **Auftrag:** Josephs Main-Verdrahtung gegen den UI-Branch vollständig reviewen und bei grünem
+  JDK-21-MainJavaFxTest/CI freigeben. Erst nach seinem Merge den echten Mehrfachdialog und Neustart
+  mit isolierten Dateien prüfen; #38 nur bei allen bestandenen Nachweisen auf Ready setzen.
+- **Tatsächlich ausgeführt:** Codex, lokale Git-/JDK-21-/Maven-Werkzeuge und authentifizierte
+  GitHub-API (Connector erneut 404); keine Subagenten. #39 auf `b538f74`: Diff nur Main,
+  identische Instanzen und Startcheck bestätigt, MainJavaFxTest 1/1 grün, exakte CI 3/3 grün,
+  Head direkt vor autorisiertem Approve erneut geprüft. Eigene synthetische JPEG-/PNG-/Fehlerdatei,
+  Fingerabdrücke, getrennter Datenordner und konkrete Klick-/Neustartfolge vorbereitet.
+- **Grenze / Entscheidung:** Josephs Merge bleibt bei Joseph. Computer-Use-Skill gelesen und
+  Fensterzugriff initialisiert; keine App- oder Dialogbedienung dieses Ablaufs durchgeführt.
+  Fehlenden Main-Merge nicht durch Änderung seines Branches ersetzt. Kein alter Verify oder
+  Lebenszyklustest wird als neuer nativer Dialog-/Prozessneustartnachweis ausgegeben.
+  #38 bleibt Draft; Tom und Robin sind bereits angefragt. Details und offene Schritte in TESTING
+  und im verlinkten Windows-Protokoll. Vorhandene Worktrees und Messprotokolle bleiben erhalten.
+
 [Übersicht](README.md) · [Testprotokoll](../../TESTING.md) · [Prüfanleitung](../ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026)
 
 - **Auftrag / Prompt (gekürzt):** AGENTS, Worktrees und GitHub prüfen, #37 nachreviewen;

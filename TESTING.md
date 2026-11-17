@@ -1,5 +1,26 @@
 # FrameVault – Testprotokoll
 
+## 17.11.2026 – #39 Main-Review und Vorbereitung der nativen Importabnahme für #38
+
+Getrennter Review-Worktree auf **`b538f74a3bae5a2cd162cdb466d3431b18062412`** gegen
+UI-Branch `feature/pl-05-fotoimport-oberflaeche` bei **`d919ec81bc9a7e9a84b2043230139eff180f2949`**.
+Vollständiger Diff ausschließlich in Main: identische Speicher-/Koordinatorinstanz für AlbumService
+und ImportService, Startcheck erhalten, Vierer-Konstruktor aufgerufen. JDK **21.0.12.1**,
+Windows 11 amd64/Maven 3.9.11/JavaFX 21.0.6:
+`mvnw.cmd -B -Dtest=MainJavaFxTest -Dframevault.javafxTests=true -DreuseForks=false test`
+**1 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**, Ende **15:44:24 Europe/Berlin**.
+Head direkt vor [Approve](https://github.com/tgl234/photo-album-se/pull/39#pullrequestreview-5940590666)
+erneut geprüft, CI **3/3 grün**. Joseph übernimmt den Merge von #39 in den UI-Branch.
+
+**Nur vorbereitet:** separater leerer Datenordner und drei eigens erzeugte Dateien (gültiges JPEG,
+gültiges PNG, beschädigte JPG-Datei); SHA-256, Größen und Änderungszeiten gesichert und erneut
+unverändert verglichen. [Genaue Daten, Klicks und Erwartungen](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-17.md).
+**Noch nicht ausgeführt:** nativer Mehrfachdialog, echter Import über Main, Dialogabbruch,
+vollständiger Prozessneustart und neuer Verify auf dem in #38 gemergten Stand. #39 wartet noch
+auf Josephs Merge; daher #38 weiter Draft. Tom und Robin sind bereits als Reviewer angefragt.
+Die bisherigen UI-Verify-/Neustart-/NFA-05-Nachweise bleiben historische, unveränderte Nachweise;
+aus der Vorbereitung wird keine neue erfolgreiche Abnahme abgeleitet.
+
 ## 17.11.2026 – PL-05: Import-Oberfläche vor Main-Verdrahtung (Teil von #18)
 
 **Stand:** eigener Branch `feature/pl-05-fotoimport-oberflaeche` von `origin/main`
