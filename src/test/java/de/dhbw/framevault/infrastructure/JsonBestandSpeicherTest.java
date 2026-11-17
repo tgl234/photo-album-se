@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.domain.Album;
@@ -61,7 +62,7 @@ class JsonBestandSpeicherTest {
                     + "Bitte FrameVault schließen und den Datenordnerpfad prüfen.", fehler.getMessage());
             assertTrue(fehler.getMessage().split("\\s+").length <= 50);
             assertThrows(SpeicherFehler.OrdnerpfadBelegt.class,
-                    () -> new AlbumService(new JsonBestandSpeicher(datenordner)).erstellen("Nicht übernehmen"));
+                    () -> TestDaten.albumService(new JsonBestandSpeicher(datenordner)).erstellen("Nicht übernehmen"));
         }
         assertEquals("unveraendert", Files.readString(blockiert));
     }
@@ -78,16 +79,16 @@ class JsonBestandSpeicherTest {
         assertFalse(fehler instanceof SpeicherFehler.OrdnerpfadBelegt);
         assertEquals("Die gespeicherten Daten konnten nicht gelesen werden.", fehler.getMessage());
         assertInstanceOf(IOException.class, fehler.getCause());
-        assertThrows(SpeicherFehler.class, () -> new AlbumService(speicher).erstellen("Nicht übernehmen"));
+        assertThrows(SpeicherFehler.class, () -> TestDaten.albumService(speicher).erstellen("Nicht übernehmen"));
         assertTrue(Files.isDirectory(datei()));
         assertFalse(Files.exists(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".tmp")));
     }
 
     @Test
     void i02_albumBleibtNachNeustartErhalten() {
-        new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Urlaub");
+        TestDaten.albumService(new JsonBestandSpeicher(ordner)).erstellen("Urlaub");
 
-        AlbumService nachNeustart = new AlbumService(new JsonBestandSpeicher(ordner));
+        AlbumService nachNeustart = TestDaten.albumService(new JsonBestandSpeicher(ordner));
 
         assertEquals("Urlaub", nachNeustart.alle().get(0).name().wert());
     }
@@ -131,7 +132,7 @@ class JsonBestandSpeicherTest {
 
         assertEquals(SpeicherFehler.Art.BESCHAEDIGT, fehler.art());
         assertThrows(SpeicherFehler.class,
-                () -> new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
+                () -> TestDaten.albumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
         assertArrayEquals(vorher, Files.readAllBytes(datei()));
     }
 
@@ -143,7 +144,7 @@ class JsonBestandSpeicherTest {
 
         assertEquals(SpeicherFehler.Art.BESCHAEDIGT, fehler.art());
         assertThrows(SpeicherFehler.class,
-                () -> new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
+                () -> TestDaten.albumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
         assertEquals("null", Files.readString(datei()));
     }
 
@@ -154,7 +155,7 @@ class JsonBestandSpeicherTest {
         SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
         assertEquals(SpeicherFehler.Art.UNBEKANNTE_VERSION, fehler.art());
         assertThrows(SpeicherFehler.class,
-                () -> new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
+                () -> TestDaten.albumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
         assertArrayEquals(vorher, Files.readAllBytes(datei()));
     }
 
@@ -174,7 +175,7 @@ class JsonBestandSpeicherTest {
         assertEquals(SpeicherFehler.Art.UNKLARER_ZUSTAND, fehler.art());
         assertUnklarerZustandHinweis(fehler);
         assertThrows(SpeicherFehler.class,
-                () -> new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
+                () -> TestDaten.albumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
         assertFalse(Files.exists(datei()));
         assertEquals("{}", Files.readString(rest));
     }
@@ -189,7 +190,7 @@ class JsonBestandSpeicherTest {
         assertEquals(SpeicherFehler.Art.UNKLARER_ZUSTAND, fehler.art());
         assertUnklarerZustandHinweis(fehler);
         assertThrows(SpeicherFehler.class,
-                () -> new AlbumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
+                () -> TestDaten.albumService(new JsonBestandSpeicher(ordner)).erstellen("Nicht übernehmen"));
         assertFalse(Files.exists(datei()));
         assertEquals("{}", Files.readString(rest));
     }

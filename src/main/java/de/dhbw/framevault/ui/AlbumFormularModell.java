@@ -1,5 +1,6 @@
 package de.dhbw.framevault.ui;
 
+import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.application.SpeicherFehler;
@@ -26,9 +27,20 @@ final class AlbumFormularModell {
      * @param fehler    Meldung zur letzten Eingabe; leer, wenn keine
      * @param ergebnis  gesetzt nach erfolgreichem Speichern, sonst {@code null}
      */
-    record Zustand(boolean speichert, String fehler, NamensErgebnis ergebnis) {
+    /**
+     * @param speichert {@code true}, solange der Dienst arbeitet; dann keine zweite Eingabe
+     * @param fehler    Meldung zur letzten Eingabe; leer, wenn keine
+     * @param ergebnis  gesetzt nach erfolgreichem Speichern, sonst {@code null}
+     * @param gesperrt  {@code true}, wenn der Koordinator weitere Änderungen sperrt (D6);
+     *                  dann ist nur noch Schließen/Abbrechen möglich
+     */
+    record Zustand(boolean speichert, String fehler, NamensErgebnis ergebnis, boolean gesperrt) {
         Zustand {
             Objects.requireNonNull(fehler);
+        }
+
+        Zustand(boolean speichert, String fehler, NamensErgebnis ergebnis) {
+            this(speichert, fehler, ergebnis, false);
         }
 
         boolean fertig() {
@@ -76,7 +88,11 @@ final class AlbumFormularModell {
 
     /** Übergibt die Eingabe unverändert an den Dienst. Während des Speicherns oder danach ohne Wirkung. */
     void absenden(String eingabe) {
-        if (geschlossen || zustand.speichert() || zustand.fertig()) {
+        if (geschlossen || zustand.speichert() || zustand.fertig() || zustand.gesperrt()) {
+            return;
+        }
+        if (!service.bearbeitungsZustand().aenderungenErlaubt()) {
+            anzeigen(new Zustand(false, AenderungsMeldungen.GESPERRT, null, true));
             return;
         }
         String text = eingabe == null ? "" : eingabe;
@@ -84,10 +100,18 @@ final class AlbumFormularModell {
         try {
             hintergrund.execute(() -> {
                 try {
-                    NamensErgebnis ergebnis = vorgang == Vorgang.ERSTELLEN
+                    AenderungsErgebnis<NamensErgebnis> ergebnis = vorgang == Vorgang.ERSTELLEN
                             ? service.erstellen(text)
                             : service.umbenennen(album, text);
-                    oberflaeche.execute(() -> uebernehmen(new Zustand(false, "", ergebnis)));
+                    Zustand neu = switch (ergebnis) {
+                        case AenderungsErgebnis.Abgeschlossen<NamensErgebnis> ok -> new Zustand(false, "", ok.wert());
+                        case AenderungsErgebnis.BereinigungAusstehend<NamensErgebnis> ok ->
+                                new Zustand(false, "", ok.wert());
+                        default -> new Zustand(false,
+                                AenderungsMeldungen.fehler(ergebnis, "Das Album wurde nicht gespeichert."), null,
+                                ergebnis.sperrtWeitereAenderungen());
+                    };
+                    oberflaeche.execute(() -> uebernehmen(neu));
                 } catch (RuntimeException fehler) {
                     oberflaeche.execute(() -> uebernehmen(new Zustand(false, meldung(fehler), null)));
                 }

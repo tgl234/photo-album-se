@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.SpeicherFehler;
@@ -48,7 +49,7 @@ class AlbumNavigationModellTest {
 
     @Test
     void leererBestandIstErstNachErfolgreichemLadenLeer() {
-        Durchlauf lauf = new Durchlauf(new AlbumService(new InMemoryBestandSpeicher()));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(new InMemoryBestandSpeicher()));
 
         lauf.modell.uebersichtLaden();
 
@@ -71,7 +72,7 @@ class AlbumNavigationModellTest {
         Photo fremdes = foto(b.id(), 2, hash(2));
         Photo zweites = foto(a.id(), 3, hash(3));
         Bestand bestand = new Bestand(List.of(b, a), List.of(zweites, fremdes, erstes), 4);
-        Durchlauf lauf = new Durchlauf(new AlbumService(new InMemoryBestandSpeicher(bestand)));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(new InMemoryBestandSpeicher(bestand)));
         lauf.uebersichtLaden();
 
         lauf.modell.auswaehlen(a.id());
@@ -88,7 +89,7 @@ class AlbumNavigationModellTest {
     void rueckkehrBehaeltAuswahlTrotzNeuemNamenUndGeaenderterListenposition() {
         Album gewaehlt = album("Urlaub");
         InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(gewaehlt));
-        AlbumService service = new AlbumService(speicher);
+        AlbumService service = TestDaten.albumService(speicher);
         Durchlauf lauf = new Durchlauf(service);
         lauf.uebersichtLaden();
         lauf.modell.albumOeffnen(gewaehlt.id());
@@ -112,7 +113,7 @@ class AlbumNavigationModellTest {
         Album a = album("A");
         Album b = album("B");
         InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(a).mitAlbum(b));
-        Durchlauf lauf = new Durchlauf(new AlbumService(speicher));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(speicher));
         lauf.uebersichtLaden();
         lauf.modell.albumOeffnen(a.id());
         lauf.abschliessen();
@@ -131,7 +132,7 @@ class AlbumNavigationModellTest {
         Album a = album("Mit Foto");
         Album leer = album("Leer");
         Bestand bestand = Bestand.leer().mitAlbum(a).mitAlbum(leer).mitFoto(foto(a.id(), 1, hash(1)));
-        Durchlauf lauf = new Durchlauf(new AlbumService(new InMemoryBestandSpeicher(bestand)));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(new InMemoryBestandSpeicher(bestand)));
         lauf.uebersichtLaden();
         lauf.modell.albumOeffnen(a.id());
         lauf.abschliessen();
@@ -151,7 +152,7 @@ class AlbumNavigationModellTest {
     @EnumSource(value = SpeicherFehler.Art.class,
             names = {"NICHT_LESBAR", "BESCHAEDIGT", "UNBEKANNTE_VERSION", "UNKLARER_ZUSTAND"})
     void nfa01_ladefehlerBleibtVonLeeremBestandUnterscheidbar(SpeicherFehler.Art art) {
-        AlbumService service = new AlbumService(new BestandSpeicher() {
+        AlbumService service = TestDaten.albumService(new BestandSpeicher() {
             @Override
             public Bestand laden() {
                 throw new SpeicherFehler(art, "TECHNISCHER_INTERNER_PFAD");
@@ -190,7 +191,7 @@ class AlbumNavigationModellTest {
                 return super.laden();
             }
         };
-        Durchlauf lauf = new Durchlauf(new AlbumService(speicher));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(speicher));
         lauf.uebersichtLaden();
         fehler.set(new SpeicherFehler(art, "TECHNISCHE_INTERNE_DETAILS"));
 
@@ -214,7 +215,7 @@ class AlbumNavigationModellTest {
     void dateiImOrdnerpfadBleibtAuchInDerUiAlsGrundErkennbar(String unterpfad) throws Exception {
         Path dateiStattOrdner = ordner.resolve("datei-statt-ordner");
         Files.writeString(dateiStattOrdner, "unverändert");
-        Durchlauf lauf = new Durchlauf(new AlbumService(
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(
                 new JsonBestandSpeicher(dateiStattOrdner.resolve(unterpfad))));
 
         lauf.uebersichtLaden();
@@ -237,7 +238,7 @@ class AlbumNavigationModellTest {
                 throw new IllegalStateException("TECHNISCHE_INTERNE_DETAILS");
             }
         };
-        Durchlauf lauf = new Durchlauf(new AlbumService(defekt));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(defekt));
 
         lauf.uebersichtLaden();
 
@@ -264,7 +265,7 @@ class AlbumNavigationModellTest {
                 return super.laden();
             }
         };
-        Durchlauf lauf = new Durchlauf(new AlbumService(speicher));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(speicher));
         lauf.uebersichtLaden();
         lauf.modell.auswaehlen(a.id());
         lesefehler.set(new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Interner Lesefehler"));
@@ -274,7 +275,7 @@ class AlbumNavigationModellTest {
         assertFalse(lauf.modell.zustand().fehler().isBlank());
         assertEquals(a.id(), lauf.modell.zustand().auswahl());
         lesefehler.set(null);
-        new AlbumService(speicher).umbenennen(a.id(), "Reise");
+        TestDaten.albumService(speicher).umbenennen(a.id(), "Reise");
         lauf.modell.erneutLaden();
         lauf.abschliessen();
         assertEquals("", lauf.modell.zustand().fehler());
@@ -289,7 +290,7 @@ class AlbumNavigationModellTest {
         Album a = album("A");
         Photo foto = foto(a.id(), 1, hash(1));
         InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(a));
-        Durchlauf lauf = new Durchlauf(new AlbumService(speicher));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(speicher));
         lauf.uebersichtLaden();
         speicher.speichern(Bestand.leer());
 
@@ -310,7 +311,7 @@ class AlbumNavigationModellTest {
     void spaeteFotoantwortOeffnetNachRueckkehrKeinAlbumErneut() {
         Album a = album("A");
         Bestand bestand = Bestand.leer().mitAlbum(a).mitFoto(foto(a.id(), 1, hash(1)));
-        Durchlauf lauf = new Durchlauf(new AlbumService(new InMemoryBestandSpeicher(bestand)));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(new InMemoryBestandSpeicher(bestand)));
         lauf.uebersichtLaden();
         lauf.modell.albumOeffnen(a.id());
         lauf.hintergrund.alleAusfuehren();
@@ -330,7 +331,7 @@ class AlbumNavigationModellTest {
     @Test
     void nachSchliessenWirdKeineAusstehendeAntwortAngezeigt() {
         Album a = album("A");
-        Durchlauf lauf = new Durchlauf(new AlbumService(new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(a))));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(new InMemoryBestandSpeicher(Bestand.leer().mitAlbum(a))));
         lauf.modell.uebersichtLaden();
         lauf.hintergrund.alleAusfuehren();
         int meldungenVorSchliessen = lauf.aenderungen.size();
@@ -373,7 +374,7 @@ class AlbumNavigationModellTest {
         };
         ExecutorService hintergrund = Executors.newSingleThreadExecutor();
         ExecutorService oberflaeche = Executors.newSingleThreadExecutor();
-        AlbumNavigationModell modell = new AlbumNavigationModell(new AlbumService(langsam), hintergrund,
+        AlbumNavigationModell modell = new AlbumNavigationModell(TestDaten.albumService(langsam), hintergrund,
                 oberflaeche, zustand -> {
                     if (!zustand.laedt()) {
                         ergebnisThread.set(Thread.currentThread());
@@ -407,11 +408,11 @@ class AlbumNavigationModellTest {
     @Test
     void i02_neueNavigationZeigtAlbumUndFotoeintraegeAusEchtemJsonSpeicher() {
         JsonBestandSpeicher speicher = new JsonBestandSpeicher(ordner);
-        AlbumId id = new AlbumService(speicher).erstellen("Gespeichertes Album").album().id();
+        AlbumId id = TestDaten.wert(TestDaten.albumService(speicher).erstellen("Gespeichertes Album")).album().id();
         Photo eintrag = foto(id, 1, hash(1));
         speicher.speichern(speicher.laden().mitFoto(eintrag));
 
-        Durchlauf nachNeustart = new Durchlauf(new AlbumService(new JsonBestandSpeicher(ordner)));
+        Durchlauf nachNeustart = new Durchlauf(TestDaten.albumService(new JsonBestandSpeicher(ordner)));
         nachNeustart.uebersichtLaden();
         assertEquals(List.of(id), nachNeustart.modell.zustand().alben().stream().map(Album::id).toList());
         assertEquals("Gespeichertes Album", nachNeustart.modell.zustand().alben().get(0).name().wert());
@@ -427,7 +428,7 @@ class AlbumNavigationModellTest {
         Path datei = ordner.resolve("framevault-data.json");
         String kaputt = "{ keine gültigen Albumdaten";
         Files.writeString(datei, kaputt);
-        Durchlauf lauf = new Durchlauf(new AlbumService(new JsonBestandSpeicher(ordner)));
+        Durchlauf lauf = new Durchlauf(TestDaten.albumService(new JsonBestandSpeicher(ordner)));
 
         lauf.uebersichtLaden();
 
@@ -441,11 +442,11 @@ class AlbumNavigationModellTest {
     @Test
     void nachAenderungLadenZeigtNeuesAlbumAusgewaehlt() {
         InMemoryBestandSpeicher speicher = new InMemoryBestandSpeicher();
-        AlbumService service = new AlbumService(speicher);
+        AlbumService service = TestDaten.albumService(speicher);
         Durchlauf lauf = new Durchlauf(service);
         lauf.uebersichtLaden();
 
-        Album neu = service.erstellen("Urlaub").album();
+        Album neu = TestDaten.wert(service.erstellen("Urlaub")).album();
         lauf.modell.nachAenderungLaden(neu.id());
         lauf.abschliessen();
 

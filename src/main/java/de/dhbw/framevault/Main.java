@@ -4,6 +4,7 @@ import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.infrastructure.DateiBildAblage;
 import de.dhbw.framevault.infrastructure.Datenordner;
+import de.dhbw.framevault.infrastructure.DateiAenderungskoordinator;
 import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
 import de.dhbw.framevault.ui.FrameVaultApp;
 import java.nio.file.Path;
@@ -38,7 +39,11 @@ public final class Main {
         public void init() {
             Path datenordner = Datenordner.standard();
             JsonBestandSpeicher speicher = new JsonBestandSpeicher(datenordner);
-            alben = new AlbumService(speicher);
+            // Einziger Schreibweg (D6): alle Änderungen laufen über denselben Koordinator.
+            DateiAenderungskoordinator koordinator = new DateiAenderungskoordinator(datenordner);
+            alben = new AlbumService(speicher, koordinator);
+            // Offenes Journal vor jeder Änderung auswerten (Rollback/Bereinigung/Sperre).
+            alben.beimStartPruefen();
             bilder = new BildAnzeigeService(speicher, new DateiBildAblage(datenordner));
             hintergrund = Executors.newSingleThreadExecutor(aufgabe -> {
                 Thread thread = new Thread(aufgabe, "framevault-laden");

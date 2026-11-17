@@ -40,6 +40,16 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 5. „Urlaub“ auswählen, „Umbenennen …“: Feld ist mit „Urlaub“ vorbelegt; „Sommer“ eingeben. Erwartet: Album heißt „Sommer“ und bleibt ausgewählt.
 6. FrameVault schließen und neu starten. Erwartet: „Sommer“ und „urlaub1“ sind wieder da (I-02, Voraussetzung für `v0.1.0`).
 
+## PL-02: Album löschen prüfen (UC-04)
+
+Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintragen.
+
+1. Starten. Zwei Alben anlegen, z. B. „Urlaub“ und „Alltag“; in „Urlaub“ ein Foto importieren, sobald die Import-Oberfläche vorhanden ist (sonst leeres Album).
+2. „Urlaub“ auswählen, „Löschen …“. Erwartet: Frage nennt „Urlaub“ und die Fotoanzahl und sagt, dass Originaldateien erhalten bleiben. „Abbrechen“ ist vorausgewählt; Abbrechen ändert nichts.
+3. Erneut „Löschen …“ und „Löschen“ bestätigen. Erwartet: „Urlaub“ verschwindet, „Alltag“ bleibt. Die Originaldatei des importierten Fotos ist unverändert.
+4. FrameVault schließen und neu starten. Erwartet: „Urlaub“ bleibt gelöscht, „Alltag“ ist da; keine Sperrmeldung.
+5. Im Datenordner (`%LOCALAPPDATA%\FrameVault`) liegt keine `framevault-aenderung.json` mehr.
+
 ## PL-05: Navigation im Fenster prüfen
 
 Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
