@@ -116,6 +116,43 @@ final class Nfa05Datensatz {
     }
 
     static Manifest pruefen(Path wurzel, boolean abnahme) throws IOException {
+        return pruefen(wurzel, abnahme, false);
+    }
+
+    /** Nur nach beendeter Mess-JVM: genau die leere reguläre Koordinatorsperrdatei ist zulässig. */
+    static Manifest pruefenNachLauf(Path wurzel, boolean abnahme, String manifestSha256) throws IOException {
+        if (!manifestSha256.equals(Hashing.sha256(sicher(wurzel.toAbsolutePath().normalize(), "manifest.json")).hex())) {
+            throw new IOException("Laufmanifest verändert.");
+        }
+        return pruefen(wurzel, abnahme, true);
+    }
+
+    /** Jede Mess-JVM erhält eigene echte Dateien, keine Hardlinks zum gemeinsamen Bestand. */
+    static Path laufkopie(Path quelle, Path ziel, boolean abnahme) throws IOException {
+        Path basis = quelle.toAbsolutePath().normalize();
+        Path kopie = ziel.toAbsolutePath().normalize();
+        if (kopie.startsWith(basis) || basis.startsWith(kopie)) {
+            throw new IOException("Laufkopie muss außerhalb des gemeinsamen Bestands liegen.");
+        }
+        Manifest manifest = pruefen(basis, abnahme);
+        var manifestHash = Hashing.sha256(basis.resolve("manifest.json"));
+        Files.createDirectory(kopie);
+        List<String> pfade = new ArrayList<>();
+        pfade.add("manifest.json");
+        manifest.dateien().forEach(datei -> pfade.add(datei.pfad()));
+        for (String pfad : pfade) {
+            Path datei = kopie.resolve(pfad);
+            Files.createDirectories(datei.getParent());
+            Files.copy(sicher(basis, pfad), datei, StandardCopyOption.COPY_ATTRIBUTES);
+        }
+        if (!manifest.equals(pruefen(kopie, abnahme))
+                || !manifestHash.equals(Hashing.sha256(kopie.resolve("manifest.json")))) {
+            throw new IOException("Manifest beim Kopieren verändert.");
+        }
+        return kopie;
+    }
+
+    private static Manifest pruefen(Path wurzel, boolean abnahme, boolean nachLauf) throws IOException {
         Path basis = wurzel.toAbsolutePath().normalize();
         Manifest m = JSON.readValue(sicher(basis, "manifest.json").toFile(), Manifest.class);
         if (!VERSION.equals(m.version()) || m.anzahl() < 1 || m.anzahl() > ANZAHL
@@ -131,6 +168,13 @@ final class Nfa05Datensatz {
             if (Files.size(datei) != d.bytes() || !Hashing.sha256(datei).hex().equals(d.sha256())) {
                 throw new IOException("Bestand verändert: " + d.pfad());
             }
+        }
+        Path sperre = basis.resolve("daten/framevault.lock");
+        if (nachLauf && Files.exists(sperre, LinkOption.NOFOLLOW_LINKS)) {
+            if (!Files.isRegularFile(sperre, LinkOption.NOFOLLOW_LINKS) || Files.size(sperre) != 0) {
+                throw new IOException("Nur eine leere reguläre framevault.lock ist als Betriebsdatei zulässig.");
+            }
+            erwartet.add("daten/framevault.lock");
         }
         try (var alle = Files.walk(basis)) {
             Set<String> vorhanden = new HashSet<>();
