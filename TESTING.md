@@ -1,5 +1,19 @@
 # FrameVault – Testprotokoll
 
+## 17.11.2026 – PL-04: Import-Integrationstest mit Dateikoordinator (Joseph, Teil von #17)
+
+**Anlass:** Lennarts Review von [PR #30](https://github.com/tgl234/photo-album-se/pull/30) hielt Issue #17 offen, weil der Integrationstest nur den kopienlosen `InMemoryAenderungskoordinator` nutzte. Seit [PR #34](https://github.com/tgl234/photo-album-se/pull/34) liegt Robins `DateiAenderungskoordinator` auf main.
+
+**Geändert:** [ImportIntegrationTest](src/test/java/de/dhbw/framevault/infrastructure/ImportIntegrationTest.java) nutzt jetzt echte `DateiBildAnalyse`, `JsonBestandSpeicher` und `DateiAenderungskoordinator` im temporären Datenordner. Fachliche Frage: Sind importierte Fotos nach einem Neustart mit inhaltsgleicher Bildkopie vorhanden, während Originale unverändert bleiben und abgelehnte oder gescheiterte Dateien weder Kopie noch Eintrag hinterlassen?
+
+- `ak10_3_importierteFotosSindNachNeustartMitKopieVorhanden` (AK-10.3/10.4, GR-11/12): PNG, Textdatei mit `.jpg`, JPEG und dasselbe PNG erneut → Erfolg, `KEIN_BILD`, Erfolg, `DUPLIKAT_IM_ALBUM`, kein Abbruch. Neuer Koordinator meldet `BEREIT`; nach Neuladen beide Fotos in Auswahlreihenfolge, Kopien byte- und hashgleich, Original mit gleichem Inhalt und Änderungszeitpunkt, genau zwei Dateien unter `images/`.
+- `ak10_5_gescheiterteKopieHinterlaesstKeinenTeilzustand` (AK-10.5): `images` ist durch eine Datei belegt → `Abgelehnt(SPEICHERFEHLER)` ohne Abbruch, Bestand unverändert, belegende Datei und Original unverändert, danach `BEREIT` ohne offenes Journal.
+- `geaenderterTitelIstNachNeustartGespeichert` (AK-11.2): Titeländerung über denselben Koordinator ist nach Neuladen vorhanden, die Bildkopie bleibt.
+
+**Tatsächlich ausgeführt:** `.\mvnw.cmd verify` auf `feature/pl-04-import-integration` (Basis main `eac22ce`), Windows 11 amd64, Eclipse Adoptium OpenJDK 25 mit Compilerziel Java 21, Maven 3.9.11, 17.11.2026 gegen 13:40 Europe/Berlin: **312 Tests, 0 Fehler/Fehlschläge, 11 übersprungen** (JavaFX- und Messwerkzeug-Opt-ins ohne `-Dframevault.javafxTests=true`). Surefire-XML-Summe nach Löschen alter Berichte gezählt.
+
+**Grenzen:** kein Prozessabbruch während des Imports und keine Recovery nach Absturz in diesem Test; das deckt `DateiAenderungskoordinatorTest` ab. Keine UI-Prüfung: Der Import ist in `Main` und der Oberfläche noch nicht angebunden (folgt nach [PR #35](https://github.com/tgl234/photo-album-se/pull/35) mit Niklas). Kein JDK-21- oder macOS-Lauf.
+
 ## 16.11.2026 – PR #32 nach #33-Merge: Integration und bestätigte Messreferenz
 
 **Tatsächlicher Stand:** #33 laut GitHub am 16.11.2026 um **19:31:08 Europe/Berlin** gemergt, Merge **`ddad2838adaa10fc02272d8da3a7905b24926197`**, enthält #34 (`9695ce3`). Bestehenden #32-Branch `feature/pl-01-anzeigeperformance` bei `45f0895` mit genau diesem frisch abgerufenen main zusammengeführt; lokaler Integrationscommit **`1058125108654bb6524daf29917cec82c05d3821`**. #35 ist darin nicht enthalten. Einziger Mergekonflikt in TESTING.md: beide vollständigen Seiten additiv erhalten; alle historischen Blöcke aus `45f0895` und `ddad283` vor/nach dem Nachzug maschinell auf Erhalt geprüft. Andere zusammengeführte Dateien einschließlich Kachelgalerie, Scrollkorrektur und Dateikoordinator übernommen; keine eigene Java-/Testcodeänderung.
