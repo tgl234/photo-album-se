@@ -1,6 +1,6 @@
 # FrameVault – Architektur
 
-Stand: 12.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern)
+Stand: 18.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern), [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md) (KI-Komponente, Entwurf, Won't)
 
 Dieses Dokument beschreibt den **implementierten** Stand einschließlich der Main-Anbindung (Teil von #14). Geplante, noch nicht umgesetzte Teile sind ausdrücklich als „geplant“ markiert.
 
@@ -15,9 +15,12 @@ flowchart TB
     end
     subgraph application["application"]
         AS[AlbumService]
+        IS[ImportService]
         BILD[BildAnzeigeService]
         BS{{"«Port» BestandSpeicher"}}
         BA{{"«Port» BildAblage"}}
+        AK{{"«Port» Aenderungskoordinator"}}
+        AN{{"«Port» BildAnalyse"}}
     end
     subgraph domain["domain"]
         Bestand --- Album --- Photo
@@ -25,24 +28,29 @@ flowchart TB
     subgraph infrastructure["infrastructure"]
         JSON[JsonBestandSpeicher]
         DBA[DateiBildAblage]
-        MEM[InMemoryBestandSpeicher]
+        DAK[DateiAenderungskoordinator]
+        DAN[DateiBildAnalyse]
+        MEM[InMemoryBestandSpeicher / InMemoryAenderungskoordinator]
     end
-    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & BILD & JSON & DBA
+    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & BILD & JSON & DBA & DAK
     Modell --> AS & BILD
     BILD --> BS & BA
-    AS --> BS
-    AS --> Bestand
+    AS --> BS & AK
+    IS --> BS & AK & AN
+    AS & IS --> Bestand
     JSON -. implementiert .-> BS
-    MEM -. implementiert .-> BS
+    MEM -. implementiert .-> BS & AK
     DBA -. implementiert .-> BA
+    DAK -. implementiert .-> AK
+    DAN -. implementiert .-> AN
 ```
 
 | Paket | Verantwortung | Wichtige Klassen |
 | --- | --- | --- |
 | `domain` | Regeln und Wertobjekte, unveränderlich | `AlbumName` (1–50 Codepoints, Vergleich ohne Groß-/Kleinschreibung, „1“-Anhang), `Album`, `Photo`, `Bestand` (Integrität, Kapazität 1.000, Duplikate per SHA-256), `TextRegeln`, `FotoTitel`, `FotoBeschreibung`, `BildPfad`, `Sha256`, `RegelVerletzung` |
-| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`), `BildAnzeigeService`, `BildAnzeige`, `BildStatus`, `NamensErgebnis`, `BestandSpeicher`, `BildAblage`, `SpeicherFehler` |
-| `infrastructure` | Adapter für Dateien und JSON | `JsonBestandSpeicher`, `DateiBildAblage`, `Datenordner`, `Hashing`, `InMemoryBestandSpeicher` (Tests) |
-| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell`, `BildVorschau`, `BildVorschauModell` |
+| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`, `loeschInfo`, `loeschen`, `beimStartPruefen`), `ImportService` (`importiere`, `aendereTitel`, `aendereBeschreibung`), `BildAnzeigeService`, `BildAnzeige`, `BildStatus`, `NamensErgebnis`, `ImportBericht`, `ImportErgebnis`; Ports `BestandSpeicher`, `BildAblage`, `Aenderungskoordinator` (mit `Aenderungsplaner`, `Plan`, `AenderungsErgebnis`, `StartZustand`), `BildAnalyse`; `SpeicherFehler` |
+| `infrastructure` | Adapter für Dateien und JSON | `JsonBestandSpeicher`, `DateiBildAblage`, `DateiAenderungskoordinator` (Journal, Recovery, Sperre), `DateiBildAnalyse`, `Datenordner`, `Hashing`, `InMemoryBestandSpeicher` und `InMemoryAenderungskoordinator` (Tests) |
+| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell`, `AlbumFormular`, `AlbumFormularModell`, `AlbumLoeschAblauf`, `AenderungsMeldungen`, `KachelGalerie`, `BildVorschau`, `BildVorschauModell` |
 
 ## 2 Klassendiagramm (Domäne und Anwendung)
 
@@ -70,6 +78,37 @@ classDiagram
         +verwerfen(BildPfad)
         +existiert(BildPfad) boolean
         +aufloesen(BildPfad) Path
+    }
+    class ImportService {
+        +importiere(AlbumId, List~Path~) ImportBericht
+        +aendereTitel(PhotoId, String) AenderungsErgebnis~Photo~
+        +aendereBeschreibung(PhotoId, String) AenderungsErgebnis~Photo~
+    }
+    class Aenderungskoordinator {
+        <<interface>>
+        +ausfuehren(Aenderungsplaner~T~) AenderungsErgebnis~T~
+        +beimStartPruefen() StartZustand
+    }
+    class Aenderungsplaner {
+        <<interface>>
+        +planen(Bestand) Plan~T~
+    }
+    class Plan {
+        +neu Bestand
+        +neueKopien List~NeueKopie~
+        +zuEntfernen List~BildPfad~
+        +wert T
+    }
+    class AenderungsErgebnis {
+        <<sealed>>
+        Abgeschlossen
+        BereinigungAusstehend
+        NichtUebernommen
+        WiederherstellungErforderlich
+    }
+    class BildAnalyse {
+        <<interface>>
+        +analysiere(Path) Ergebnis
     }
     class NamensErgebnis {
         +album Album
@@ -114,6 +153,15 @@ classDiagram
     }
     AlbumService --> BestandSpeicher : liest
     AlbumService --> Aenderungskoordinator : schreibt
+    ImportService --> BestandSpeicher : liest
+    ImportService --> Aenderungskoordinator : schreibt
+    ImportService --> BildAnalyse : prüft Datei
+    Aenderungskoordinator ..> Aenderungsplaner : ruft unter Sperre
+    Aenderungsplaner ..> Plan : liefert
+    Aenderungskoordinator ..> AenderungsErgebnis : liefert
+    DateiAenderungskoordinator ..|> Aenderungskoordinator
+    InMemoryAenderungskoordinator ..|> Aenderungskoordinator
+    DateiBildAnalyse ..|> BildAnalyse
     AlbumService ..> NamensErgebnis
     BestandSpeicher ..> Bestand
     Bestand "1" *-- "0..*" Album
@@ -126,6 +174,8 @@ classDiagram
 ```
 
 In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt erst mit CR-1 in v1.1.
+
+Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). Detailliertere Entwurfsartefakte (CRC-Karten, Sequenz „Foto hinzufügen“) liegen unter [docs/design/](docs/design/).
 
 ## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
 
@@ -218,3 +268,7 @@ Integrationsstand und offene Nachweise:
 - **Albumformulare:** integriert; gemeinsame Formular-/Galerietests prüfen Neuladen und ID-Auswahl. Der bestehende Windows-Neustartnachweis und die automatisierten Prüfungen sind in TESTING.md getrennt dokumentiert.
 - **Main/Bildanzeige (12.11.):** Verdrahtung implementiert; `MainJavaFxTest` prüft Main.Start, dekodiertes Einzelbild, Metadaten und Executor-Ende. Lennart bestätigt die Mac-Sichtprüfung von Galerie/Einzelansicht, fehlender Kopie nach echtem Neustart und Dekodierfehler. Fremdes Review/CI des Main-Pakets, weitere Plattformen und NFA-05 bleiben offen. Import- und Fotometadatendienste sind nicht an den Start/UI angebunden. [Vertrag und Nachweise](docs/BILDANZEIGE.md).
 - **Robin/Tom/Lennart:** D6 mit koordinierten Änderungen, Löschung und Wiederanlauf bleibt offen. Dieser Schritt implementiert keine Löschfunktion. Tags, Mehrfachzuordnung und NFA-05-Abnahme gehören nicht zu dieser Änderung.
+
+## 7 KI-Komponente (Entwurf, nicht umgesetzt)
+
+Nach UD-08 enthält die App keine KI-Funktion. Der im Kurs verlangte Entwurf steht in [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md): ein Port `DescriptionSuggester` in `application`, ein Adapter in `infrastructure` und ein Anwendungsfall, der Vorschläge nur nach Bestätigung über `ImportService.aendereBeschreibung` speichert. Priorität **Won't (diese Version)**. Im Code existieren weder Port noch Adapter.

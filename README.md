@@ -54,7 +54,7 @@ Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine 
 | --- | --- |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | Anforderungen, Use Cases, Geschäftsregeln, Akzeptanzkriterien |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Schichten, Klassen- und Sequenzdiagramme |
-| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter) |
+| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter, ADR-004 KI-Komponente als Entwurf/Won't) |
 | [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) | Datenformat, Schnittstellen, Lösch- und Recovery-Regeln (D1–D6) |
 | [TESTING.md](TESTING.md) | ausgeführte Tests und Prüfprotokolle |
 | [CHANGE_REQUEST.md](CHANGE_REQUEST.md) | CR-1 für v1.1.0 |
