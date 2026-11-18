@@ -12,6 +12,14 @@ Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` nach #40, eigener Branch `
 
 **Grenzen:** Lücken erfasst, noch nicht geschlossen; kein Nachweis eines Produktfehlers, vollständiger D6-/Crash-, manueller Sicht-/Neustart-, Windows-, NFA-05- oder Release-Abnahme. Instrumentierte JavaFX-Tests sind kein Performancelauf. Folgende UI-/Startänderungen erneut prüfen; keine Prozenthürde erfunden und keine Coverage-Ausschlüsse eingeführt. Lokale Rohdaten/Sicherungen/Skripte: `target/coverage-schichten-2026-11-18/`, Berichte je `standard/` und `javafx/`. [KI-Nachweis](docs/ai-usage/pl-01-jacoco-schichtenanalyse.md). Fremdes Review/CI des eigenen Dokumentationsheads gesondert; kein eigenmächtiger Merge oder Abschluss von #14.
 
+## 18.11.2026 – Block 2: User-Story-Backlog (Teil von #14)
+
+Reine Dokumentation auf Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` (#40 gemergt), eigener Branch `docs/block-2-user-stories`. [Issues.md](Issues.md) ergänzt neun v1.0-Stories zu UC-01 bis UC-09 mit vollständiger Zuordnung der elf Kern-FA und genauen AK-Verweisen; gemeinsame Qualitätsbedingungen, v1.0-/v1.1-Löschregeln, optionale Aufgaben und ausgeschlossenes TW-01 sind getrennt. README und KI-Nachweisübersicht verlinken die neuen Dokumente. Nachträgliche Dokumentation, keine behauptete historische Backlog-/Review-Durchführung und kein neuer Produktabnahmenachweis.
+
+**Dokumentprüfung:** Story-/UC-/FA-/AK-Kennungen gegen REQUIREMENTS.md v2.3, neun eindeutige Stories samt Nutzerin-/Nutzenformulierung, vollständige Abdeckung FA-01 bis FA-11 und passende UC-Zuordnung geprüft. Story-spezifische v1.0-Abnahmebezüge schließen AK-02.3, AK-08.1, AK-11.1 und AK-07.4 aus; diese stehen nur als klare Abgrenzung im Text. **Neun Stories, alle elf Kern-FA, 91 referenzierte fachliche Kennungen, 146 relative Dateilinks und 64 Abschnittsanker** geprüft, keine fehlenden Ziele. Erhalt des bisherigen TESTING-Inhalts und `git diff --check` ebenfalls geprüft. Keine Änderungen an Quellen, Requirements, Build oder CI. Prüfnachweis unter `target/block2-user-stories-pruefung/`.
+
+**Keine lokalen Anwendungs-/JavaFX-/Performance-Tests ausgeführt:** Deren Ergebnisse würden keine neue fachliche Story-Abnahme belegen. CI des veröffentlichten Dokumentationsheads wird gesondert geprüft. [KI-Nachweis und Entscheidungen](docs/ai-usage/block-2-user-stories.md).
+
 
 ## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
 
