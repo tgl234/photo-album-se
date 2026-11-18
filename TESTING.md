@@ -1,5 +1,45 @@
 # FrameVault – Testprotokoll
 
+## 18.11.2026 – #38: nativer Windows-Import mit echtem Prozessneustart
+
+**Geprüfter App-Commit:** `c96955f30384f240561970720f36179811d41507`, aktueller #38-Head
+zu Beginn der Abnahme; #39 bereits als `d58c7e7` integriert. Windows 11 Home, amd64,
+Version 10.0.26300 (26H2, Build 26300.9974), Oracle JDK **21.0.12.1**, Maven **3.9.11**,
+JavaFX **21.0.6**. Echte Anwendung zweimal mit `mvnw.cmd -B javafx:run` über Main gestartet;
+`framevault.home` ausschließlich prozesslokal auf einen neuen isolierten Testdatenordner gesetzt.
+Vorbereitete künstliche Originale vom 17.11. verwendet, regulären Benutzerbestand nicht geöffnet.
+
+**Tatsächlich bestanden:** Album `Import-Abnahme A` über das Formular angelegt und geöffnet.
+Im nativen Windows-Mehrfachdialog gültiges JPEG, gültiges PNG und beschädigte JPG-Datei gemeinsam
+ausgewählt. Ergebnis in Dialogreihenfolge: **2 übernommen, 1 abgelehnt, 0 nicht bearbeitet,
+0 ungeklärt**, mit konkretem Bildinhalt-Hinweis für die beschädigte Datei. Galerie zeigte nur die
+beiden dekodierten blauen/orangen Vorschauen und `2 Fotos`. Zweiten nativen Dialog geöffnet und
+mit „Abbrechen“ beendet: kein Fehler/neuer Bericht; bisherige Galerie und Ergebniszusammenfassung
+blieben erhalten. JSON, Backup und Bildkopien einschließlich Änderungszeiten blieben unverändert.
+
+Erste App-JVM **PID 28284** vollständig über das Fensterkreuz beendet, Maven **Exit 0** um
+**14:35:40 Europe/Berlin**. Neue App-JVM **PID 16400** mit demselben Ordner: Album weiterhin vorhanden,
+nach Öffnen dieselben zwei wirklich geladenen Vorschauen, kein Eintrag der beschädigten Datei.
+Auch diese App vollständig geschlossen, **Exit 0** um **14:38:14**. Nach Dialogabbruch und Neustart
+maschinell geprüft: identische Album-/Foto-IDs, Zuordnung, Reihenfolge, JSON-/Backup-/Kopienbytes
+und Änderungszeiten; genau zwei inhaltsgleiche Bildkopien; kein Journal, keine `.tmp`-/Recovery-Reste.
+SHA-256, Größen und Änderungszeiten aller drei externen Originale entsprechen unverändert der
+gesicherten Baseline vom 17.11. [Details, Fingerabdrücke und Ablauf](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
+
+**Buildbezug:** Keine Code-/Buildänderung in dieser Abnahme. Produktions- und Testquellen stimmen
+mit dem unter JDK 21/JavaFX-Opt-in geprüften `2d09a40` überein: **387 bestanden, 3 begründete Skips,
+0 Fehler** (Verify-Ende 18.11., 14:01:48; vorheriger Abschnitt dokumentiert den Lauf). Quellmanifest
+und Surefire-Summe erneut verglichen, **kein weiterer Verify-Lauf behauptet**. Nach dem App-Test
+nur Dokumentation ergänzt; CI des neuen Dokumentationsheads gesondert auf GitHub prüfen.
+
+**Grenzen und Status:** Dies schließt die bisher offene native Windows-Dialog-/Neustartprüfung
+für #38. Der Dreierbatch ist keine zusätzliche vollständige AK-10.4-Fünferbatch-/Speicherfehler-,
+Mac-, Usability-/Peer-Team- oder formale NFA-05-Abnahme. Frühere offene Aussagen unten bleiben
+historisch erhalten. Nach erfolgreicher CI darf #38 auf Ready for review; Tom und Robin bleiben
+für ihr fachliches Review zuständig. Echte Screenshots werden im getrennten Block-2-Doku-PR
+verwendet, dieser App-Test dort nur referenziert. Rohdaten/Logs lokal unter
+`.review-artifacts/20261118-abnahme-block2/`; #36 und bestehende Messprotokolle unverändert.
+
 ## 18.11.2026 – #38: Robins Executor-, Sperr- und Neustarthinweise bearbeitet
 
 **Ausgangsstand:** Robins drei offene Inline-Punkte auf `41bd09f` gelesen. #39 ist inzwischen

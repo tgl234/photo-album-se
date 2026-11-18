@@ -1,5 +1,27 @@
 # KI-Nachweis: PL-05 – Import-Oberfläche (17.–18.11.2026, Niklas)
 
+## 18.11.2026 – echte Windows-Abnahme und Prototyp-Aufnahmen
+
+- **Auftrag:** aktuellen #38-Stand mit isoliertem Datenordner über Main, nativem Mehrfachdialog,
+  Dialogabbruch und vollständigem Prozessneustart prüfen; tatsächliche Ergebnisse dokumentieren,
+  erst bei erfolgreichen Nachweisen/CI Ready setzen. Echte UC-01-/UC-05-Screenshots für einen
+  getrennten Block-2-Dokumentations-PR erfassen. Vorhandene Änderungen/Messungen erhalten.
+- **Werkzeuge:** Codex, lokale Git-/JDK-21-/Maven-/Dateiprüfung, `gh`, Computer-Use-Skill mit
+  `node_repl`/`@oai/sky` für sichtbare Windows-App und nativen Dialog. Keine Subagenten.
+- **Tatsächlich beobachtet:** auf `c96955f` Album anlegen; gemeinsamer Import von JPEG/PNG/defektem
+  JPG ergibt 2/1/0/0 und zwei geladene Vorschauen. Dialogabbruch unverändert, erste App-JVM beendet,
+  zweite frische JVM lädt dasselbe Album/dieselben Fotos. Beide Prozesse Exit 0; JSON/Backup/Kopien
+  und Original-Fingerabdrücke einschließlich Änderungszeiten unverändert. Echte Fensteraufnahmen
+  gespeichert; keine nachgebauten Mockups oder persönlichen Fotos verwendet.
+- **Bewertung / Grenzen:** Fokus-/Indexprobleme der Automation neu beobachtet statt als App-Aktion
+  ausgegeben; Formulareingabe über das sichtbare Feld. Windows-Skriptrichtlinie nicht verändert,
+  dokumentierten Maven-Befehl direkt verwendet. Keine Produktcodeänderung/erneute Verify-Ausführung;
+  vorhandenen identischen JavaFX-Verify-Quellstand und Ergebnisse ausdrücklich referenziert.
+  Native Prüfung ist kein vollständiger AK-10.4-/Speicherfehler-/Mac-/Usability-/NFA-05-Nachweis.
+  Ready erst nach CI des neuen Dokumentationsheads. Historische offene Aussagen bleiben erhalten.
+
+[Detailliertes Ergebnis](../pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
+
 ## 18.11.2026 – Robins Review im bestehenden #38
 
 - **Auftrag:** offene Inline-Kommentare und #39-Merge prüfen; Executor-Pfad bis Main verfolgen,

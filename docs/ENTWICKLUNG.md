@@ -23,6 +23,12 @@ Dies ändert keine dauerhafte Windows-Einstellung. Der Wrapper nutzt `JAVA_HOME`
 
 ## Datenquelle und Umfang
 
+**Nachtrag 18.11.2026:** Die echte Windows-Importprüfung mit nativem Mehrfachdialog, Dialogabbruch
+und vollständigem Prozessneustart ist auf `c96955f` bestanden.
+[Datierter Nachweis](pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
+Frühere offene Aussagen in den historischen Prüfanleitungen unten beschreiben deren damaligen Stand.
+Keine zusätzliche Mac-/Usability-/Performance-Abnahme daraus ableiten.
+
 Stand 18.11.2026: Die Oberfläche liest echte Alben über `AlbumService`, Galerie-/Einzelbilder über `BildAnzeigeService` und importiert über `ImportService`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben erzeugt.
 
 `Main.Start` bestimmt den Datenordner einmal. AlbumService und ImportService erhalten exakt dieselben Speicher-/Koordinatorinstanzen; auch der Bilddienst liest denselben Speicher. `HintergrundAufgaben` erzeugt getrennte Einzelthread-Executors für Lesen (`framevault-laden`) und Import (`framevault-import`). Main übergibt beide an `FrameVaultApp(alben, bilder, importe, lesen, importieren)` und beendet sie beim Schließen. Die UI übernimmt keine Koordinator-/Recovery-Aufgaben. Details stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
