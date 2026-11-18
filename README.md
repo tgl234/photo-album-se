@@ -28,11 +28,13 @@ umbenennen; die Namensregeln prüft ausschließlich der `AlbumService`. Startbef
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
 
-Die Import-Oberfläche ist über den zusätzlichen Konstruktor
-`FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)` vorbereitet:
-Mehrfachauswahl, Hintergrundimport und geordnete Ergebnisübersicht. Der normale Main-Start
-verwendet noch den bisherigen Konstruktor. Joseph ergänzt dort den gemeinsamen Koordinator;
-der echte Importablauf bleibt bis dahin offen. [Prüfumfang und nächste Schritte](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
+Main bindet den Importdienst seit #39 ein: Mehrfachauswahl, Hintergrundimport und geordnete
+Ergebnisübersicht sind ausführbar. Import und Navigation verwenden getrennte Worker;
+AlbumService und ImportService behalten denselben Speicher und Koordinator. Der produktive
+Konstruktor ist `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor, Executor)`;
+die bisherigen Aufrufer bleiben funktionsfähig. #38 bleibt Draft, bis der echte Windows-Dateidialog
+und der vollständige Prozessneustart geprüft sind.
+[Prüfumfang und nächste Schritte](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
 
 ## Team und Zuständigkeiten
 

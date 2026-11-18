@@ -1,5 +1,66 @@
 # FrameVault – Testprotokoll
 
+## 18.11.2026 – #38: Robins Executor-, Sperr- und Neustarthinweise bearbeitet
+
+**Ausgangsstand:** Robins drei offene Inline-Punkte auf `41bd09f` gelesen. #39 ist inzwischen
+als **`d58c7e78f354e974ef1eab89cccc0b4e6bc4b1a4`** im UI-Branch gemergt und wurde per
+Fast-Forward übernommen. Main teilte danach einen einzelnen Worker zwischen Import und Lesen.
+Fixcommit **`aa00198`** auf dem bestehenden `feature/pl-05-fotoimport-oberflaeche`;
+aktuellen main **`9017bca44a5cbbb3157e7456e186c2805681fe63`** mit #40 integriert, geprüfter
+Mergecommit **`2d09a40560d0115eabf0ba88ac970dcc756cc463`**. Einziger Konflikt in TESTING
+additiv gelöst; alle 34 bisherigen UI- und 32 main-Abschnitte vollständig erhalten.
+
+**Korrekturen und abgeleitete Regressionen (FA-10, AK-10.4/10.5, NFA-02):**
+
+- `HintergrundAufgaben` wird von Main und Import-Fensterprüfungen gemeinsam verwendet:
+  getrennte Einzelthread-Worker `framevault-laden` und `framevault-import`, beide beim Schließen
+  beendet. Main nutzt den Fünfer-Konstruktor; die bisherigen App-Aufrufe bleiben kompatibel.
+  AlbumService und ImportService erhalten unverändert exakt dieselben Speicher-/Koordinatorinstanzen;
+  der Startcheck bleibt erhalten. Bilddaten lesen und JavaFX-Hintergrunddekodierung bleiben getrennt.
+- Kontrollierter Import in A wartet auf ein Testsignal. Die Übersicht, B mit eigenem Foto,
+  B-Einzelansicht und zurück zur Galerie sind vollständig geladen, **bevor** der Test A freigibt.
+  Währenddessen bleibt ein zweiter Import gesperrt. Danach bleiben B und dessen Galerie sichtbar;
+  kein fremdes Ergebnisfenster. Erst in A lässt sich der zu A gehörende geordnete Bericht öffnen.
+  Ziel-ID/Dateiauswahl sind unveränderlich am Auftrag gebunden; Anfragenummern schützen weiter
+  gegen verspätete Album-/Bildantworten. Die frühere abweichende Zwei-Worker-Testkonfiguration entfällt.
+- `GESPERRT` beendet den Batch, wird aber nicht als dauerhafte Wiederherstellung gespeichert.
+  Ein erneuter Versuch läuft vollständig durch den Koordinator. Echter `FileChannel`-Sperrtest
+  mit JsonBestandSpeicher, DateiAenderungskoordinator, DateiBildAnalyse und ImportService:
+  während der Sperre nichts übernommen, danach ohne Neustart erfolgreich importiert,
+  Kopie inhaltsgleich und Original unverändert. Genau eine Startprüfung; keine Runtime-Recovery
+  durch die UI. Ein nach dem Start vorhandener Journal-Sperrmarker bleibt bei zwei Versuchen
+  erhalten und verhindert beide Schreibzugriffe. Dies ist keine Prüfung der Journal-Recovery.
+  Bekannte Bereinigungs-/Wiederherstellungssperren bleiben in Modell- und Fensterprüfungen bestehen.
+- Für `UNKLARER_ZUSTAND` nennen Ergebnisdialog und Sperrhinweis den notwendigen Neustart;
+  technische Ausnahmetexte bleiben verborgen. Zusätzlicher Fensterfall bestätigt erneut mögliche
+  Importaktion nach vorübergehendem `GESPERRT` und Erfolg des nächsten Aufrufs.
+
+**Tatsächlich ausgeführt:** Windows 11 amd64, Oracle JDK **21.0.12.1**, Maven **3.9.11**,
+JavaFX **21.0.6**, JAVA_HOME/PATH nur prozesslokal. Abschließender
+`mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false` auf `2d09a40`:
+**BUILD SUCCESS, 390 Definitionen, 387 bestanden, 0 Fehler/Fehlschläge, 3 übersprungen**,
+Ende **18.11.2026, 14:01:48 Europe/Berlin**, 3:13 min. Surefire-XML-Summe bestätigt.
+Übersprungen: explizites Serienwerkzeug, separate Bildschirmkalibrierung und Symlink-Test aus #40
+(in dieser Windows-Umgebung keine Symlinks verfügbar). Enthalten: 15 Import-Ablauffälle,
+acht Import-Fensterfälle, zwei echte Sperr-/Journal-Integrationstests, Main-Lebenszyklus samt
+Worker-Ende sowie die bestehenden Galerie-/Auswahl-/Einzelbild-/Platzhalter-/Antwortschutzfälle.
+
+**Entwicklungsläufe getrennt erhalten:** zunächst Kompilierfehler durch gleichnamigen
+Executor-Parameter und Button; Parameternamen korrigiert. Danach drei neue Regressionen mit
+der bisherigen Einzelthread-/Sperr-/Fehlertextlogik **3/3 rot**: B wartet hinter dem Import,
+freigegebene Dateisperre bleibt in der UI gespeichert, Neustarthinweis fehlt. Die gemeinsame
+Main-/Test-Factory bildete dafür zunächst die bisherige Einzelthreadkonfiguration ab.
+Nach Korrektur am 17.11. gezielt **23/23 grün**, Ende 16:40:04. Erweitert um echte B-Einzelansicht,
+erneuten UI-Versuch und Journal-Sperrmarker: vor #40 vollständiger Verify **375 bestanden,
+zwei Mess-Opt-ins ausgelassen**, Ende **18.11., 13:56:26**. Dieser Zwischenstand wird nicht als
+zusätzliche Abnahme des nachgezogenen #40 gezählt. Finale Rohlogs, Quellmanifest und Erhaltprüfung
+unter `.review-artifacts/20261117-pr38-robin/`; nach dem finalen Verify nur Dokumentation geändert.
+
+**Offen:** echter nativer Windows-Mehrfachdialog und vollständiger Prozessneustart des integrierten
+Stands weiterhin nicht ausgeführt. Die Tests injizieren die Dateiauswahl und verwenden isolierte Daten;
+sie ersetzen diese Abnahme nicht. #38 bleibt Draft. Keine formale NFA-05-Messung und keine Änderung
+an #36; dessen Worktree-Head, lokale Änderungen und sämtliche bisherigen Messprotokolle erhalten.
+
 ## 17.11.2026 – #39 Main-Review und Vorbereitung der nativen Importabnahme für #38
 
 Getrennter Review-Worktree auf **`b538f74a3bae5a2cd162cdb466d3431b18062412`** gegen

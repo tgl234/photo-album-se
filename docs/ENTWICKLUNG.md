@@ -23,11 +23,11 @@ Dies ändert keine dauerhafte Windows-Einstellung. Der Wrapper nutzt `JAVA_HOME`
 
 ## Datenquelle und Umfang
 
-Stand 12.11.2026: Die Oberfläche liest echte Alben über `AlbumService` und Galerie-/Einzelbilder über `BildAnzeigeService`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben mehr erzeugt. Die Navigation schreibt keine Daten.
+Stand 18.11.2026: Die Oberfläche liest echte Alben über `AlbumService`, Galerie-/Einzelbilder über `BildAnzeigeService` und importiert über `ImportService`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben erzeugt.
 
-`Main.Start` bestimmt den Datenordner einmal, erzeugt einen gemeinsamen `JsonBestandSpeicher` für beide Dienste und eine `DateiBildAblage` im selben Ordner. `FrameVaultApp(alben, bilder, hintergrund)` und `AlbumNavigation` erhalten beide Dienste und den bisherigen Hintergrund-Executor; beim Schließen werden Navigation und Executor beendet. `AlbumNavigationModell` verwaltet Ladezustand und ID-Auswahl. Details und offene Schnittstellen stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
+`Main.Start` bestimmt den Datenordner einmal. AlbumService und ImportService erhalten exakt dieselben Speicher-/Koordinatorinstanzen; auch der Bilddienst liest denselben Speicher. `HintergrundAufgaben` erzeugt getrennte Einzelthread-Executors für Lesen (`framevault-laden`) und Import (`framevault-import`). Main übergibt beide an `FrameVaultApp(alben, bilder, importe, lesen, importieren)` und beendet sie beim Schließen. Die UI übernimmt keine Koordinator-/Recovery-Aufgaben. Details stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare (Neues Album, Umbenennen) sind angebunden; Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare, Albumlöschung und Import sind angebunden. Fototextbearbeitung bleibt ein eigener UI-Schritt; die echte native Import-/Neustartabnahme bleibt offen.
 
 ## PL-02: Albumformulare und Neustart prüfen (I-02)
 
@@ -54,10 +54,18 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 
 ### Import-Oberfläche: vorbereiteter Stand vom 17.11.2026
 
-Der neue Übergabepunkt ist `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)`.
-`Main` verwendet weiterhin den bisherigen Dreier-Konstruktor: Joseph übernimmt die Verdrahtung
-mit **derselben** `DateiAenderungskoordinator`-Instanz für AlbumService und ImportService.
-Bis dahin ist der UI-PR Draft; der normale App-Start bietet noch keinen Import an.
+**Nachtrag 18.11.2026:** #39 ist als `d58c7e7` im UI-Branch gemergt. Der produktive Start verwendet
+nun den Fünfer-Konstruktor mit getrennten Import-/Lese-Executors und gemeinsamem Koordinator.
+Die früheren Konstruktoren bleiben kompatibel. #38 bleibt bis zur echten Windows-Dialog- und
+Prozessneustartprüfung Draft; die ausführbare Main-Anbindung allein ist keine Abnahme.
+
+Die Albumwechselprobe verwendet dieselbe `HintergrundAufgaben`-Konfiguration wie Main. Sie hält
+den Import in A an, lädt B einschließlich Galerie und Einzelansicht und gibt erst dann den Import
+frei. B bleibt danach sichtbar; nur in A lässt sich der zugehörige Bericht öffnen. Der echte
+Dateisperrtest belegt erneuten Import nach Freigabe ohne Runtime-Startprüfung; ein vorhandenes
+Journal wird auch bei weiteren Versuchen weiterhin vom Koordinator abgewiesen. Bekannte
+Bereinigungs-/Wiederherstellungssperren bleiben erhalten. `UNKLARER_ZUSTAND` nennt im Ergebnis
+und im Sperrhinweis denselben notwendigen Neustart.
 
 Gezielte Fensterprüfung mit JDK 21 und verfügbarem Fenstersystem:
 
@@ -70,7 +78,7 @@ getrennten Worker-/UI-Aufrufen und injizierter Dateiauswahl. Sie bedienen keinen
 Die Galerie-Geometrieprüfung läuft zusätzlich über den Vierer-Konstruktor bei 30 und 1.000 Bildern.
 Die Standard-CI aktiviert diese Fenstertests nicht. Tatsächliche Ergebnisse stehen in [TESTING](../TESTING.md).
 
-**Offene manuelle Integration nach Josephs Verdrahtung (Prüfanleitung, noch nicht ausgeführt):**
+**Offene manuelle Integration auf dem korrigierten Stand (Prüfanleitung, noch nicht ausgeführt):**
 
 1. Einen neuen isolierten Testdatenordner über `JAVA_TOOL_OPTIONS`/`framevault.home` verwenden
    (wie unten beschrieben), Anwendung starten, zwei Alben anlegen. Regulären Benutzerbestand erhalten.

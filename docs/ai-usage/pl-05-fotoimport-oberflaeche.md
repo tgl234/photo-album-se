@@ -1,4 +1,34 @@
-# KI-Nachweis: PL-05 – Import-Oberfläche (17.11.2026, Niklas)
+# KI-Nachweis: PL-05 – Import-Oberfläche (17.–18.11.2026, Niklas)
+
+## 18.11.2026 – Robins Review im bestehenden #38
+
+- **Auftrag:** offene Inline-Kommentare und #39-Merge prüfen; Executor-Pfad bis Main verfolgen,
+  Import und Lesen produktiv trennen, Ziel-ID/Reportzuordnung und Schutz vor späten Antworten
+  erhalten. Temporäre Dateisperre erneut versuchbar halten, dauerhafte Zustände respektieren;
+  mit angehaltenem Import A und vor Freigabe vollständig geladenem B sowie realer Dateisperre
+  absichern. JDK-21-Verify mit JavaFX-Opt-in, vorhandenen PR aktualisieren/Threads beantworten;
+  #38 bis zur nativen Windows-Dialog-/Neustartabnahme Draft, #36 unberührt lassen.
+- **Werkzeuge:** Codex (OpenAI), lokale Git-/Datei-/JDK-21-/Maven-Werkzeuge und vorhandene portable
+  `gh`-CLI. Keine Subagenten. GitHub-Stand gelesen, #39-Merge `d58c7e7` per Fast-Forward übernommen.
+  Kein weiterer Eingriff in Josephs geschlossenen PR. Aktuellen main mit #40 integriert, TESTING
+  additiv erhalten. #36 weder verändert noch erneut zum Review angesprochen.
+- **Ergebnis / Bewertung:** gemeinsame Worker-Konfiguration für Main und Fensterprüfung,
+  zwei getrennte Einzelthreads und gemeinsames Beenden. Die bisherige Testkonfiguration mit
+  eigenem Zwei-Worker-Pool hatte den produktiven Rückstau verdeckt. Neue Regression zunächst rot,
+  danach B einschließlich Galerie/Einzelansicht bei weiter angehaltenem A vollständig nutzbar,
+  Bericht ausschließlich A zugeordnet. Zweiten Import global weiter verhindert.
+- **Sperrentscheidung:** aus `GESPERRT` wird kein unklarer Commit abgeleitet. Dieser Typ benennt
+  die Ursache nicht eindeutig; ein weiterer Versuch wird vollständig durch den Koordinator
+  geprüft. Die UI liest/entfernt kein Journal und ruft keine Recovery zur Entsperrung auf.
+  Bereits gemeldete Bereinigung/Wiederherstellung bleibt gesperrt. Echter Dateisperr-/Importtest
+  und unveränderter Journalmarker sichern diese Trennung ab; Neustarthinweis bei unklarem
+  Bestand im Ergebnis und im Sperrbereich angeglichen.
+- **Tatsächliche Prüfung / Grenzen:** drei Regressionen zunächst rot, gezielter 23er-Lauf grün,
+  abschließender integrierter Verify **387 bestanden, drei begründet übersprungen**, keine Fehler.
+  Kompilierfehler und Zwischenlauf im TESTING-Protokoll getrennt dokumentiert. Dort stehen
+  Plattform, geprüfte Commits, Rohlogs und genaue Grenzen. Keine echte native Dialog-/Neustart-
+  oder NFA-05-Abnahme behauptet; Draft bleibt erhalten. Ursprüngliche Worktrees und historische
+  Protokolle maschinell auf unveränderten Erhalt geprüft.
 
 ## Nachtrag: #39 reviewen und native Abnahme vorbereiten
 
