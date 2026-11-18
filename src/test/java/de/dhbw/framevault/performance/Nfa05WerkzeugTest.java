@@ -3,6 +3,7 @@ package de.dhbw.framevault.performance;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.dhbw.framevault.infrastructure.Hashing;
+import java.io.IOException;
 import java.nio.file.*;
 import java.time.Instant;
 import java.util.*;
@@ -38,6 +39,7 @@ class Nfa05WerkzeugTest {
 
     private static void serie(Path bestand, boolean abnahme) throws Exception {
         Nfa05Datensatz.pruefen(bestand, true);
+        String manifestHash = Hashing.sha256(bestand.resolve("manifest.json")).hex();
         String rechner = System.getProperty("framevault.nfa05.rechner", "nicht erfasst");
         String commit = System.getProperty("framevault.nfa05.commit", "nicht erfasst");
         if (abnahme) {
@@ -51,12 +53,18 @@ class Nfa05WerkzeugTest {
         int laeufe = abnahme ? 10 : 1;
         List<Map<String, Object>> protokolle = new ArrayList<>();
         int bestanden = 0;
+        boolean laufbestaendeUnveraendert = true;
         for (int nr = 1; nr <= laeufe; nr++) {
+            // Vorbereitung außerhalb der Zeitmessung; Main erhält niemals den gemeinsamen Bestand.
+            Path laufbestand = Nfa05Datensatz.laufkopie(bestand, serie.resolve("bestand-" + nr), true);
+            if (!manifestHash.equals(Hashing.sha256(laufbestand.resolve("manifest.json")).hex())) {
+                throw new IOException("Ausgangsmanifest während der Serie verändert.");
+            }
             Path ergebnis = serie.resolve("lauf-" + nr + ".json");
             String java = Path.of(System.getProperty("java.home"), "bin",
                     System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win") ? "java.exe" : "java").toString();
             ProcessBuilder start = new ProcessBuilder(java, "-Xms256m", "-Xmx1024m",
-                    "-Dframevault.nfa05.bestand=" + bestand,
+                    "-Dframevault.nfa05.bestand=" + laufbestand,
                     "-Dframevault.nfa05.ergebnis=" + ergebnis,
                     "-Dframevault.nfa05.commit=" + commit,
                     "-Dframevault.nfa05.timeoutMillis=" + (abnahme ? 10_000 : 3_000),
@@ -79,26 +87,46 @@ class Nfa05WerkzeugTest {
             } else { p.put("status", "KEIN_MESSPROTOKOLL"); }
             p.put("prozessBeendet", beendet);
             p.put("exitCode", prozess.isAlive() ? -1 : prozess.exitValue());
-            if (beendet && prozess.exitValue() == 0 && "INNERHALB_2000_MS".equals(p.get("status"))) { bestanden++; }
+            p.put("laufbestand", serie.relativize(laufbestand).toString());
+            boolean laufbestandUnveraendert = false;
+            try {
+                Nfa05Datensatz.pruefenNachLauf(laufbestand, true, manifestHash);
+                laufbestandUnveraendert = true;
+            } catch (IOException fehler) {
+                p.put("bestandsfehler", fehler.getMessage());
+            }
+            p.put("laufbestandUnveraendert", laufbestandUnveraendert);
+            laufbestaendeUnveraendert &= laufbestandUnveraendert;
+            if (beendet && prozess.exitValue() == 0 && laufbestandUnveraendert
+                    && "INNERHALB_2000_MS".equals(p.get("status"))) { bestanden++; }
             protokolle.add(p);
         }
         // Nachkontrolle außerhalb der Zeitmessung; ohne identische Dateien ist die Serie ungültig.
         boolean unveraendert = false;
-        try { Nfa05Datensatz.pruefen(bestand, true); unveraendert = true; }
+        try {
+            Nfa05Datensatz.pruefen(bestand, true);
+            if (!manifestHash.equals(Hashing.sha256(bestand.resolve("manifest.json")).hex())) {
+                throw new IOException("Ausgangsmanifest verändert.");
+            }
+            unveraendert = true;
+        }
         finally {
             Map<String, Object> summe = new LinkedHashMap<>();
             summe.put("modus", abnahme ? "abnahme" : "diagnose_keine_abnahme");
             summe.put("zeitpunkt", Instant.now().toString());
             summe.put("rechner", rechner);
             summe.put("commit", commit);
-            summe.put("bestandUnveraendert", unveraendert);
-            summe.put("bestandManifestSha256", Hashing.sha256(bestand.resolve("manifest.json")).hex());
+            summe.put("ausgangsbestandUnveraendert", unveraendert);
+            summe.put("laufbestaendeUnveraendert", laufbestaendeUnveraendert);
+            summe.put("bestandUnveraendert", unveraendert && laufbestaendeUnveraendert);
+            summe.put("bestandManifestSha256", manifestHash);
             summe.put("innerhalb2000Ms", bestanden);
-            summe.put("nfa05Erfuellt", abnahme && unveraendert && bestanden >= 9);
+            summe.put("nfa05Erfuellt", abnahme && unveraendert && laufbestaendeUnveraendert && bestanden >= 9);
             summe.put("laeufe", protokolle);
             Nfa05Datensatz.JSON.writeValue(serie.resolve("serie.json").toFile(), summe);
             System.out.println("NFA-05-Protokoll: " + serie.resolve("serie.json"));
         }
+        assertTrue(laufbestaendeUnveraendert, "Laufbestand verändert; Serie ungültig: " + serie);
         if (abnahme) { assertTrue(bestanden >= 9, "NFA-05 nicht erfüllt: " + bestanden + "/10; " + serie); }
     }
 }
