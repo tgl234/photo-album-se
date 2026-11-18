@@ -66,24 +66,34 @@ final class AlbumNavigation extends BorderPane {
     private final BiFunction<Window, Album, List<Path>> dateiauswahl;
 
     AlbumNavigation(AlbumService service, Executor hintergrund) {
-        this(service, Optional.empty(), Optional.empty(), hintergrund, AlbumNavigation::dateienAuswaehlen);
+        this(service, Optional.empty(), Optional.empty(), hintergrund, hintergrund, AlbumNavigation::dateienAuswaehlen);
     }
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, Executor hintergrund) {
-        this(service, Optional.of(bilder), Optional.empty(), hintergrund, AlbumNavigation::dateienAuswaehlen);
+        this(service, Optional.of(bilder), Optional.empty(), hintergrund, hintergrund, AlbumNavigation::dateienAuswaehlen);
     }
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe, Executor hintergrund) {
-        this(service, bilder, importe, hintergrund, AlbumNavigation::dateienAuswaehlen);
+        this(service, bilder, importe, hintergrund, hintergrund);
+    }
+
+    AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe,
+                    Executor lesen, Executor importieren) {
+        this(service, bilder, importe, lesen, importieren, AlbumNavigation::dateienAuswaehlen);
     }
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe, Executor hintergrund,
                     BiFunction<Window, Album, List<Path>> dateiauswahl) {
-        this(service, Optional.of(bilder), Optional.of(importe), hintergrund, dateiauswahl);
+        this(service, bilder, importe, hintergrund, hintergrund, dateiauswahl);
+    }
+
+    AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe,
+                    Executor lesen, Executor importieren, BiFunction<Window, Album, List<Path>> dateiauswahl) {
+        this(service, Optional.of(bilder), Optional.of(importe), lesen, importieren, dateiauswahl);
     }
 
     private AlbumNavigation(AlbumService service, Optional<BildAnzeigeService> bilder,
-                            Optional<ImportService> importe, Executor hintergrund,
+                            Optional<ImportService> importe, Executor hintergrund, Executor importWorker,
                             BiFunction<Window, Album, List<Path>> dateiauswahl) {
         this.service = service;
         this.hintergrund = hintergrund;
@@ -109,7 +119,7 @@ final class AlbumNavigation extends BorderPane {
         modell = bilder.isPresent()
                 ? new AlbumNavigationModell(service, bilder.orElseThrow(), hintergrund, Platform::runLater, this::anzeigen)
                 : new AlbumNavigationModell(service, hintergrund, Platform::runLater, this::anzeigen);
-        importAblauf = importe.map(dienst -> new ImportAblauf(service, dienst, hintergrund, Platform::runLater,
+        importAblauf = importe.map(dienst -> new ImportAblauf(service, dienst, importWorker, Platform::runLater,
                 this::importZustandAnzeigen, this::importAbgeschlossen)).orElse(null);
         importieren.setId("fotos-importieren");
         importieren.setOnAction(event -> dateienWaehlen());

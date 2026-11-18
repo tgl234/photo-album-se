@@ -46,7 +46,8 @@ final class ImportMeldungen {
         return switch (grund) {
             case BEREINIGUNG_AUSSTEHEND -> AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND;
             case WIEDERHERSTELLUNG_ERFORDERLICH -> AenderungsMeldungen.WIEDERHERSTELLUNG;
-            case GESPERRT -> AenderungsMeldungen.GESPERRT;
+            case GESPERRT -> "Import abgebrochen: Der Schreibzugriff ist gerade gesperrt. Bitte später erneut versuchen. "
+                    + "Bleibt die Sperre bestehen, FrameVault neu starten. Frühere Ergebnisse bleiben erhalten.";
             case BESTAND_NICHT_LESBAR -> "Import abgebrochen: Die gespeicherten Daten sind nicht lesbar. Frühere Ergebnisse bleiben gültig. Bitte den Zugriff auf den Datenordner prüfen.";
             case ALBUM_NICHT_GEFUNDEN -> "Import abgebrochen: Das Zielalbum ist nicht mehr vorhanden. Frühere Ergebnisse bleiben gültig. Bitte zur Albumübersicht zurückkehren.";
         };
@@ -62,6 +63,9 @@ final class ImportMeldungen {
     }
 
     static String fehler(RuntimeException fehler) {
+        if (fehler instanceof SpeicherFehler s && s.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+            return "Import nicht gestartet. " + AenderungsMeldungen.WIEDERHERSTELLUNG;
+        }
         if (fehler instanceof SpeicherFehler) {
             return "Import nicht gestartet: Die gespeicherten Daten konnten nicht geladen werden. Bitte den Datenordner prüfen; vorhandene Dateien nicht löschen oder ersetzen.";
         }

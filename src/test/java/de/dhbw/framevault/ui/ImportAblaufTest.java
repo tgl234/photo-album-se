@@ -146,7 +146,7 @@ class ImportAblaufTest {
         worker.alle(); fx.alle();
         assertSame(bericht, lauf.ausgabe(album.id()).bericht());
         assertEquals(List.of(album.id()), abschluesse);
-        assertEquals(grund == ImportBericht.Abbruch.GESPERRT, !lauf.sperrHinweis().isEmpty());
+        assertTrue(lauf.sperrHinweis().isEmpty(), "Diese Abbrüche belegen keine dauerhafte Wiederherstellungssperre");
     }
 
     @Test
@@ -162,6 +162,20 @@ class ImportAblaufTest {
         assertNull(lauf.ausgabe(album.id()).bericht());
         assertFalse(lauf.ausgabe(album.id()).fehler().contains("SECRET"));
         assertFalse(lauf.sperrHinweis().isEmpty());
+    }
+
+    @Test void unklarerBestandEmpfiehltImErgebnisWieInDerSperreEinenNeustart() {
+        ImportService stub = new ImportService(speicher, koordinator, p -> { throw new AssertionError(); }) {
+            @Override public ImportBericht importiere(AlbumId ziel, List<Path> dateien) {
+                throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND, "SECRET");
+            }
+        };
+        ImportAblauf lauf = new ImportAblauf(alben, stub, worker, fx, () -> { }, abschluesse::add);
+        lauf.starten(album.id(), List.of(Path.of("eins.png")));
+        worker.alle(); fx.alle();
+        assertTrue(lauf.ausgabe(album.id()).fehler().contains("neu starten"));
+        assertTrue(lauf.sperrHinweis().contains("neu starten"));
+        assertFalse(lauf.ausgabe(album.id()).fehler().contains("SECRET"));
     }
 
     static final class Queue extends ArrayDeque<Runnable> implements Executor {

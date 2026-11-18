@@ -3,6 +3,7 @@ package de.dhbw.framevault.ui;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.dhbw.framevault.TestDaten;
+import de.dhbw.framevault.HintergrundAufgaben;
 import de.dhbw.framevault.application.*;
 import de.dhbw.framevault.domain.*;
 import de.dhbw.framevault.infrastructure.*;
@@ -108,15 +109,41 @@ class ImportJavaFxTest {
 
     @Test void albumwechselWaehrendImportWirdVonSpaetemErgebnisNichtUeberschrieben() {
         try (Fenster f = new Fenster()) {
+            Photo kontrolle = TestDaten.foto(f.b.id(), 1, TestDaten.hash(7));
+            f.speicher.speichern(f.speicher.laden().mitFoto(kontrolle));
             f.oeffnen(f.a); f.importStarten();
             warte(() -> f.importe.begonnen.getCount() == 0);
             fx(() -> { f.zurUebersicht(); return null; });
             f.oeffnen(f.b);
+            warte(() -> fx(() -> f.hatText("1 Foto") && f.nav.lookup("#kachel-" + kontrolle.id()) != null));
+            fx(() -> {
+                ((KachelGalerie) f.nav.lookup("#galerie")).auswaehlen(kontrolle.id());
+                f.knopf("#foto-oeffnen").fire();
+                return null;
+            });
+            warte(() -> fx(() -> f.nav.lookup("#einzelbild") != null && f.hatText(BildVorschauModell.FEHLT)));
+            fx(() -> {
+                assertEquals(1, f.importe.freigabe.getCount());
+                assertTrue(f.hatText(kontrolle.originalDateiname()));
+                f.knopf("#galerie-zurueck").fire();
+                return null;
+            });
+            warte(() -> fx(() -> f.nav.lookup("#kachel-" + kontrolle.id()) != null));
+            // Der blockierte Import darf nicht erst fertig werden, damit B geladen werden kann.
+            fx(() -> {
+                assertEquals(1, f.importe.freigabe.getCount());
+                assertTrue(f.hatText("Alltag"));
+                assertTrue(f.hatText("1 Foto"));
+                assertNotNull(f.nav.lookup("#kachel-" + kontrolle.id()));
+                assertTrue(f.knopf("#fotos-importieren").isDisabled());
+                return null;
+            });
             f.importe.freigabe.countDown();
             warte(() -> fx(() -> !f.knopf("#fotos-importieren").isDisabled()));
             fx(() -> {
                 assertTrue(f.hatText("Alltag"));
-                assertTrue(f.hatText("0 Fotos"));
+                assertTrue(f.hatText("1 Foto"));
+                assertNotNull(f.nav.lookup("#kachel-" + kontrolle.id()));
                 assertNull(f.tabelle(), "kein Ergebnisfenster für ein anderes Album");
                 assertTrue(f.knopf("#import-ergebnis-oeffnen").isDisabled());
                 f.zurUebersicht();
@@ -128,16 +155,20 @@ class ImportJavaFxTest {
                 assertFalse(f.knopf("#import-ergebnis-oeffnen").isDisabled());
                 f.knopf("#import-ergebnis-oeffnen").fire();
                 assertEquals(3, f.tabelle().getItems().size());
+                assertEquals(List.of("z.png", "kaputt.txt", "a.png"),
+                        f.tabelle().getItems().stream().map(ImportErgebnis::dateiname).toList());
                 return null;
             });
+            assertEquals(f.a.id(), f.importe.ziel);
+            assertEquals("framevault-import", f.importe.thread);
         }
     }
 
-    @Test void viererKonstruktorIstVerdrahtbarUndLeereAuswahlStartetNichts() {
+    @Test void getrennteWorkerSindVerdrahtbarUndLeereAuswahlStartetNichts() {
         try (Fenster f = new Fenster()) {
             fx(() -> {
                 f.nav.schliessen(); f.stage.close();
-                FrameVaultApp app = new FrameVaultApp(f.alben, f.bilder, f.importe, f.worker);
+                FrameVaultApp app = new FrameVaultApp(f.alben, f.bilder, f.importe, f.worker, f.hintergrund.importe());
                 Stage stage = new Stage();
                 app.anzeigen(stage);
                 assertEquals(1280, stage.getScene().getWidth(), 0.5);
@@ -155,6 +186,43 @@ class ImportJavaFxTest {
                 return null;
             });
             assertEquals(0, f.importe.aufrufe);
+        }
+    }
+
+    @Test void temporaeresGesperrtLaesstImportaktionFuerErneutenVersuchFrei() {
+        try (Fenster f = new Fenster()) {
+            f.importe.voruebergehendGesperrt = true;
+            f.importe.freigabe.countDown();
+            f.oeffnen(f.a); f.importStarten();
+            warte(() -> fx(() -> f.tabelle() != null));
+            fx(() -> {
+                assertFalse(f.knopf("#fotos-importieren").isDisabled());
+                assertTrue(f.ergebnisHatText("später erneut versuchen"));
+                assertTrue(f.tabelle().getItems().stream().allMatch(ImportErgebnis.NichtBearbeitet.class::isInstance));
+                assertTrue(f.hatText("0 Fotos"));
+                f.berichteSchliessen();
+                return null;
+            });
+            f.importe.voruebergehendGesperrt = false;
+            f.importStarten();
+            warte(() -> fx(() -> f.tabelle() != null && f.hatText("2 Fotos")));
+            assertEquals(2, f.importe.aufrufe);
+            assertEquals(2, f.alben.fotosVon(f.a.id()).size());
+        }
+    }
+
+    @Test void unklarerBestandNenntNeustartImDialogUndInDerSperrmeldung() {
+        try (Fenster f = new Fenster()) {
+            f.importe.fehler = new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND, "SECRET");
+            f.importe.freigabe.countDown();
+            f.oeffnen(f.a); f.importStarten();
+            warte(() -> fx(() -> f.ergebnisHatText("neu starten")));
+            fx(() -> {
+                assertTrue(f.hatText("neu starten"));
+                assertFalse(f.ergebnisHatText("SECRET"));
+                assertTrue(f.knopf("#fotos-importieren").isDisabled());
+                return null;
+            });
         }
     }
 
@@ -194,14 +262,15 @@ class ImportJavaFxTest {
         final Album a = TestDaten.wert(alben.erstellen("Urlaub")).album();
         final Album b = TestDaten.wert(alben.erstellen("Alltag")).album();
         final BildAnzeigeService bilder = new BildAnzeigeService(speicher, new DateiBildAblage(ordner));
-        final ExecutorService worker = Executors.newFixedThreadPool(2);
+        final HintergrundAufgaben hintergrund = new HintergrundAufgaben();
+        final ExecutorService worker = hintergrund.lesen();
         final VerzoegerterImport importe = new VerzoegerterImport(speicher, koordinator);
         List<Path> dateien = List.of(Path.of("z.png"), Path.of("kaputt.txt"), Path.of("a.png"));
         Stage stage;
         AlbumNavigation nav;
         Fenster() {
             fx(() -> {
-                nav = new AlbumNavigation(alben, bilder, importe, worker, (owner, album) -> dateien);
+                nav = new AlbumNavigation(alben, bilder, importe, worker, hintergrund.importe(), (owner, album) -> dateien);
                 stage = new Stage(); stage.setScene(new Scene(nav, 1280, 800)); stage.show();
                 return null;
             });
@@ -228,6 +297,11 @@ class ImportJavaFxTest {
                     .map(w -> w.getScene().getRoot().lookup("#import-ergebnisse"))
                     .filter(TableView.class::isInstance).map(n -> (TableView<ImportErgebnis>) n).findFirst().orElse(null);
         }
+        boolean ergebnisHatText(String text) {
+            return Window.getWindows().stream().filter(w -> w.isShowing() && w instanceof Stage s && s.getOwner() == stage)
+                    .anyMatch(w -> w.getScene().getRoot().lookupAll(".label").stream()
+                            .anyMatch(n -> n instanceof Label l && l.getText().contains(text)));
+        }
         void berichteSchliessen() {
             for (Window w : List.copyOf(Window.getWindows())) {
                 if (w instanceof Stage s && s.getOwner() == stage) { s.close(); }
@@ -236,8 +310,11 @@ class ImportJavaFxTest {
         @Override public void close() {
             importe.freigabe.countDown();
             fx(() -> { nav.schliessen(); berichteSchliessen(); stage.close(); return null; });
-            worker.shutdownNow();
-            try { assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS)); }
+            hintergrund.close();
+            try {
+                assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS));
+                assertTrue(hintergrund.importe().awaitTermination(5, TimeUnit.SECONDS));
+            }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
         }
     }
@@ -249,6 +326,9 @@ class ImportJavaFxTest {
         volatile List<Path> auswahl;
         volatile boolean fxThread;
         volatile int aufrufe;
+        volatile String thread;
+        volatile boolean voruebergehendGesperrt;
+        volatile RuntimeException fehler;
         VerzoegerterImport(BestandSpeicher speicher, Aenderungskoordinator koordinator) {
             super(speicher, koordinator, pfad -> pfad.toString().endsWith(".txt")
                     ? new BildAnalyse.Abgelehnt(pfad.getFileName().toString(), ImportGrund.KEIN_BILD)
@@ -257,9 +337,16 @@ class ImportJavaFxTest {
         }
         @Override public ImportBericht importiere(AlbumId album, List<Path> dateien) {
             ziel = album; auswahl = List.copyOf(dateien); fxThread = Platform.isFxApplicationThread(); aufrufe++;
+            thread = Thread.currentThread().getName();
             begonnen.countDown();
-            try { assertTrue(freigabe.await(10, TimeUnit.SECONDS)); }
+            try { assertTrue(freigabe.await(30, TimeUnit.SECONDS)); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+            if (fehler != null) { throw fehler; }
+            if (voruebergehendGesperrt) {
+                return ImportBericht.abgebrochen(dateien.stream()
+                        .map(p -> (ImportErgebnis) new ImportErgebnis.NichtBearbeitet(p.getFileName().toString())).toList(),
+                        ImportBericht.Abbruch.GESPERRT);
+            }
             return super.importiere(album, dateien);
         }
     }

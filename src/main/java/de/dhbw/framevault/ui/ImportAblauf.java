@@ -84,8 +84,11 @@ final class ImportAblauf {
         if (ausgabe.bericht() != null) {
             ausgabe.bericht().abbruch().ifPresent(grund -> {
                 switch (grund) {
-                    case BEREINIGUNG_AUSSTEHEND, WIEDERHERSTELLUNG_ERFORDERLICH, GESPERRT ->
+                    case BEREINIGUNG_AUSSTEHEND, WIEDERHERSTELLUNG_ERFORDERLICH ->
                             importSperre = ImportMeldungen.abbruch(grund);
+                    // GESPERRT beendet den Batch, kann aber nur eine kurz belegte Dateisperre sein.
+                    // Ein neuer Versuch läuft wieder vollständig durch den Koordinator.
+                    case GESPERRT -> { }
                     default -> { }
                 }
             });

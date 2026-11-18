@@ -10,8 +10,6 @@ import de.dhbw.framevault.infrastructure.DateiAenderungskoordinator;
 import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
 import de.dhbw.framevault.ui.FrameVaultApp;
 import java.nio.file.Path;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -35,7 +33,7 @@ public final class Main {
         private AlbumService alben;
         private BildAnzeigeService bilder;
         private ImportService importe;
-        private ExecutorService hintergrund;
+        private HintergrundAufgaben hintergrund;
         private FrameVaultApp fenster;
 
         @Override
@@ -51,16 +49,12 @@ public final class Main {
             // Dieselbe Koordinatorinstanz wie beim AlbumService, damit die prozessinterne Sperre
             // für Import und Albumänderungen gemeinsam greift (Tom/Lennart, 17.11.).
             importe = new ImportService(speicher, koordinator, new DateiBildAnalyse());
-            hintergrund = Executors.newSingleThreadExecutor(aufgabe -> {
-                Thread thread = new Thread(aufgabe, "framevault-laden");
-                thread.setDaemon(true);
-                return thread;
-            });
+            hintergrund = new HintergrundAufgaben();
         }
 
         @Override
         public void start(Stage stage) {
-            fenster = new FrameVaultApp(alben, bilder, importe, hintergrund);
+            fenster = new FrameVaultApp(alben, bilder, importe, hintergrund.lesen(), hintergrund.importe());
             fenster.anzeigen(stage);
         }
 
@@ -70,7 +64,7 @@ public final class Main {
                 fenster.schliessen();
             }
             if (hintergrund != null) {
-                hintergrund.shutdownNow();
+                hintergrund.close();
             }
         }
     }

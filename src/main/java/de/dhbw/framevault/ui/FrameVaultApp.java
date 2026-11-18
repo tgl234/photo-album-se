@@ -35,7 +35,13 @@ public final class FrameVaultApp {
     /** Main muss für Album- und Importdienst denselben Änderungskoordinator verwenden. */
     public FrameVaultApp(AlbumService service, BildAnzeigeService bilder, ImportService importe,
                          Executor hintergrund) {
-        navigation = new AlbumNavigation(service, bilder, importe, hintergrund);
+        this(service, bilder, importe, hintergrund, hintergrund);
+    }
+
+    /** Produktiver Übergabepunkt: Lesen und Import haben getrennte Worker, die Main beendet. */
+    public FrameVaultApp(AlbumService service, BildAnzeigeService bilder, ImportService importe,
+                         Executor lesen, Executor importieren) {
+        navigation = new AlbumNavigation(service, bilder, importe, lesen, importieren);
     }
 
     public void anzeigen(Stage stage) {
