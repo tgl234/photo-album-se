@@ -19,6 +19,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 
 | Thema / Zuordnung | Datei | Übernommener Umfang |
 | --- | --- | --- |
+| PL-01 – JaCoCo-Schichtenanalyse | [pl-01-jacoco-schichtenanalyse.md](pl-01-jacoco-schichtenanalyse.md) | Getrennte Standard-/JavaFX-Coverage, Bewertung je Schicht und priorisierte Folgeprüfungen vom 18.11.2026 |
 | PL-01 – Build-Gerüst | [pl-01-build.md](pl-01-build.md) | Kurzangaben vom 21.10.2026; PL-01 aus dem Thema abgeleitet |
 | Datenvertrag | [datenvertrag.md](datenvertrag.md) | Kurzangaben vom 05.11.2026 |
 | PL-02 – Domäne und AlbumService | [pl-02-domain-albumservice.md](pl-02-domain-albumservice.md) | Kurzangaben vom 06.11.2026 |
