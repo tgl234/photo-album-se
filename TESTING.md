@@ -1,5 +1,20 @@
 # FrameVault – Testprotokoll
 
+## 18.11.2026 – Block 2: echte UC-01-/UC-05-Prototypaufnahmen (Teil von #18)
+
+Reiner Dokumentationsbranch `docs/block-2-ui-prototyp` von main `9017bca`.
+[Prototypseite](docs/prototyp/README.md) mit vier unveränderten echten Fensteraufnahmen der
+Main-App auf `c96955f` aus #38. Albumformular, nativer Mehrfachdialog, geordneter Bericht und
+Galerie; evolutionären Produktprototyp, dargestellten Commit und noch offene Übungsnachweise erklärt.
+
+**Tatsächlich geprüft:** alle vier JPEGs mit JDK-21-ImageIO dekodierbar (je 1282 × 830 Pixel),
+SHA-256 identisch zu den Rohaufnahmen; **95 relative Links, zwölf Abschnittsanker**, keine fehlenden
+Ziele, `git diff --check` sauber. Kein Produkt-/Buildcode geändert, keine erneuten Maven-/JavaFX-
+oder Performance-Läufe in diesem Branch. Die native Import-/Abbruch-/Neustartprüfung ist einmalig
+in #38 auf dem dargestellten App-Commit ausgeführt und dort dokumentiert, hier nur verlinkt.
+Die bestehenden TESTING-Blöcke bleiben unverändert. Kein belegtes Peer-Team-Review oder
+„Grill me“-Protokoll aus den Aufnahmen ableiten. [KI-Nachweis](docs/ai-usage/block-2-ui-prototyp.md).
+
 ## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
 
 **Auftrag und Umfang:** ausschließlich Schritt 1 des abgestimmten Folgeplans: Messwerkzeug für die seit #35 beim Main-Start erzeugte `daten/framevault.lock` korrigieren. Basis `db723665f50af0eff361699058e3028780402c0a` (main einschließlich #35/#37), eigener Branch `fix/nfa05-betriebsdateien`. #36 und #38 noch offen; #39 nur im #38-Branch. Keine Produktions-, Requirements-, Build- oder Galerieänderung und keine neue Performance-/Mac-Sichtabnahme.

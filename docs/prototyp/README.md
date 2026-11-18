@@ -1,0 +1,53 @@
+# FrameVault – evolutionärer UI-Prototyp
+
+Teil von Block 2 · aufgenommen am **18.11.2026** · Niklas · Review: Lennart.
+
+Dieser evolutionäre Prototyp besteht aus der laufenden JavaFX-Anwendung und wird im Produkt
+weiterentwickelt. Albumformulare, Navigation, Galerie und Importdienst bilden bereits einen
+durchgängigen Ablauf; als nächste UI-Schritte folgen insbesondere Fototextbearbeitung und weitere
+Bedienprüfungen. Die Aufnahmen dokumentieren den erreichten Zwischenstand, keine historische
+Block-2-Durchführung oder vollständige Produktabnahme.
+
+**Dargestellter App-Commit:** [`c96955f30384f240561970720f36179811d41507`](https://github.com/tgl234/photo-album-se/commit/c96955f30384f240561970720f36179811d41507)
+aus [PR #38](https://github.com/tgl234/photo-album-se/pull/38), einschließlich der Main-Anbindung
+aus #39. Der Import gehört zum gezeigten PR-Stand und ist damit nicht als bereits auf main
+veröffentlicht dargestellt. Dieser Dokumentationsbranch basiert separat auf main `9017bca`.
+
+Echte, unveränderte Fensteraufnahmen unter Windows 11/JDK 21/JavaFX 21.0.6, über Main gestartet;
+JavaFX-Szene 1280 × 800 logische Pixel. Nur künstliche blaue/orange Testbilder und ein eigener
+isolierter FrameVault-Datenordner; keine persönlichen Fotos, keine Mockups.
+
+## UC-01 – Album erstellen
+
+In der Übersicht „Neues Album …“ wählen, `Import-Abnahme A` eingeben und „Erstellen“ betätigen.
+Das neue leere Album erscheint anschließend gespeichert in der Übersicht.
+Bezug: [UC-01 / FA-05](../../REQUIREMENTS.md#uc-01--album-erstellen), AK-05.1.
+
+![Echtes Albumformular mit dem Namen Import-Abnahme A](uc01-album-erstellen.jpg)
+
+## UC-05 – Foto hinzufügen
+
+Im geöffneten Album „Fotos importieren …“ wählen. Die native Windows-Mehrfachauswahl enthält
+ein gültiges JPEG, ein gültiges PNG und ein beschädigtes JPG; „Öffnen“ startet den Import.
+Bezug: [UC-05 / FA-02, FA-04, FA-10](../../REQUIREMENTS.md#uc-05--foto-hinzufügen).
+
+![Native gemeinsame Auswahl der drei künstlichen Importdateien](uc05-native-mehrfachauswahl.jpg)
+
+Der Bericht erhält die Eingabereihenfolge: **2 übernommen, 1 abgelehnt**, mit verständlichem Grund
+für das beschädigte Bild. Anschließend zeigt die Galerie genau die beiden gültigen Vorschauen.
+
+![Echter Importbericht mit zwei Erfolgen und einer Ablehnung](uc05-importbericht.jpg)
+
+![Galerie des Zielalbums mit den zwei übernommenen Fotos](uc05-galerie.jpg)
+
+## Nachweis und offene Übungsaufgaben
+
+Die native Dialog-/Abbruch-/Prozessneustartprüfung wurde einmal im UI-Arbeitspaket ausgeführt;
+[Ablauf und Ergebnis auf demselben App-Commit, anschließend in #38 dokumentiert](https://github.com/tgl234/photo-album-se/blob/c47b6ec8e3c0b19d3157b559e4ad5ad5bc4e137e/docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md)
+bleiben dort. Diese Seite zählt keinen zweiten Testlauf. Für die vier Aufnahmen wurden Dateihashes,
+JPEG-Dekodierung sowie relative Links/Abschnittsanker geprüft; in diesem Doku-Branch kein Appcode geändert.
+
+Ein Peer-Review mit einem anderen Team und ein ausdrücklich protokollierter „Grill me“-Durchlauf
+sind damit nicht belegt. Für Toms Abfrage am 19.11. bleiben diese Nachweise offen; interne PR-Reviews
+und einzelne verworfene KI-Vorschläge werden nicht als diese Übungen ausgegeben.
+[KI-Unterstützung und Prüfumfang](../ai-usage/block-2-ui-prototyp.md).
