@@ -1,5 +1,14 @@
 # FrameVault – Testprotokoll
 
+## 18.11.2026 – Block 2: User-Story-Backlog (Teil von #14)
+
+Reine Dokumentation auf Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` (#40 gemergt), eigener Branch `docs/block-2-user-stories`. [Issues.md](Issues.md) ergänzt neun v1.0-Stories zu UC-01 bis UC-09 mit vollständiger Zuordnung der elf Kern-FA und genauen AK-Verweisen; gemeinsame Qualitätsbedingungen, v1.0-/v1.1-Löschregeln, optionale Aufgaben und ausgeschlossenes TW-01 sind getrennt. README und KI-Nachweisübersicht verlinken die neuen Dokumente. Nachträgliche Dokumentation, keine behauptete historische Backlog-/Review-Durchführung und kein neuer Produktabnahmenachweis.
+
+**Dokumentprüfung:** Story-/UC-/FA-/AK-Kennungen gegen REQUIREMENTS.md v2.3, neun eindeutige Stories samt Nutzerin-/Nutzenformulierung, vollständige Abdeckung FA-01 bis FA-11 und passende UC-Zuordnung geprüft. Story-spezifische v1.0-Abnahmebezüge schließen AK-02.3, AK-08.1, AK-11.1 und AK-07.4 aus; diese stehen nur als klare Abgrenzung im Text. **Neun Stories, alle elf Kern-FA, 91 referenzierte fachliche Kennungen, 146 relative Dateilinks und 64 Abschnittsanker** geprüft, keine fehlenden Ziele. Erhalt des bisherigen TESTING-Inhalts und `git diff --check` ebenfalls geprüft. Keine Änderungen an Quellen, Requirements, Build oder CI. Prüfnachweis unter `target/block2-user-stories-pruefung/`.
+
+**Keine lokalen Anwendungs-/JavaFX-/Performance-Tests ausgeführt:** Deren Ergebnisse würden keine neue fachliche Story-Abnahme belegen. CI des veröffentlichten Dokumentationsheads wird gesondert geprüft. [KI-Nachweis und Entscheidungen](docs/ai-usage/block-2-user-stories.md).
+
+
 ## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
 
 **Auftrag und Umfang:** ausschließlich Schritt 1 des abgestimmten Folgeplans: Messwerkzeug für die seit #35 beim Main-Start erzeugte `daten/framevault.lock` korrigieren. Basis `db723665f50af0eff361699058e3028780402c0a` (main einschließlich #35/#37), eigener Branch `fix/nfa05-betriebsdateien`. #36 und #38 noch offen; #39 nur im #38-Branch. Keine Produktions-, Requirements-, Build- oder Galerieänderung und keine neue Performance-/Mac-Sichtabnahme.
