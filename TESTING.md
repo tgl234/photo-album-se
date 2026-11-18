@@ -1,5 +1,15 @@
 # FrameVault – Testprotokoll
 
+## 18.11.2026 – #38: Robins Doku-Hinweise zur Windows-Abnahme
+
+README und aktuellen Abschnitt der Entwicklungsanleitung gegen den unveränderten
+[Windows-Nachweis vom 18.11.](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md) abgeglichen:
+nativer Mehrfachdialog, Dialogabbruch und Prozessneustart auf `c96955f` bestanden. Überholte
+Offen-/Draft-Aussagen durch Nachweisverweise ersetzt; ergänzende Anleitung vom tatsächlich
+ausgeführten Dreierimport abgegrenzt. Historische TESTING-Blöcke/Protokolle unverändert erhalten.
+Reine Dokumentation, keine Produkt-/Test-/Buildänderung und keine App-Tests erneut ausgeführt.
+Relative Links/Anker und `git diff --check` geprüft; CI und erneutes Review am neuen Head separat.
+
 ## 18.11.2026 – #38: nativer Windows-Import mit echtem Prozessneustart
 
 **Geprüfter App-Commit:** `c96955f30384f240561970720f36179811d41507`, aktueller #38-Head

@@ -1,5 +1,20 @@
 # KI-Nachweis: PL-05 – Import-Oberfläche (17.–18.11.2026, Niklas)
 
+## 18.11.2026 – Robins Doku-Nachreview
+
+- **Auftrag / Werkzeuge:** zwei Doku-Hinweise in #38 mit bestehendem Windows-Protokoll abgleichen,
+  nötige Texte korrigieren, antworten und nur bei Dateiänderungen pushen; CI/Freigabe/Merge-Status
+  prüfen, gegebenenfalls Robin erneut anfragen. Codex, lokale Datei-/Git-/Python-Prüfung und
+  vorhandene `gh`-CLI; keine Subagenten.
+- **Ergebnis / Entscheidung:** Robin hat `c47b6ec` freigegeben und die drei Codepunkte als erledigt
+  bestätigt. README und aktuelle Entwicklungsbeschreibung enthielten trotzdem überholte Offen-/
+  Draft-Aussagen. Durch Verweise auf den unveränderten Nachweis des App-Commits `c96955f` ersetzt;
+  zusätzliche Kontrollalbum-/Albumwechselschritte der Anleitung nicht als nativ ausgeführt ausgegeben.
+  Historische Testbefunde erhalten, keine neue Abnahme oder Codeänderung erfunden.
+- **Prüfung / Grenze:** relative Links/Anker, Diff und Erhalt bisheriger Protokolle geprüft.
+  Keine erneuten App-/JavaFX-Tests für die reine Doku-Änderung. Nach Push CI und erforderliche
+  neue Freigabe gesondert prüfen; nur erledigte Threads abschließen, Merge bleibt bei Niklas.
+
 ## 18.11.2026 – echte Windows-Abnahme und Prototyp-Aufnahmen
 
 - **Auftrag:** aktuellen #38-Stand mit isoliertem Datenordner über Main, nativem Mehrfachdialog,

@@ -32,8 +32,10 @@ Main bindet den Importdienst seit #39 ein: Mehrfachauswahl, Hintergrundimport un
 Ergebnisübersicht sind ausführbar. Import und Navigation verwenden getrennte Worker;
 AlbumService und ImportService behalten denselben Speicher und Koordinator. Der produktive
 Konstruktor ist `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor, Executor)`;
-die bisherigen Aufrufer bleiben funktionsfähig. #38 bleibt Draft, bis der echte Windows-Dateidialog
-und der vollständige Prozessneustart geprüft sind.
+die bisherigen Aufrufer bleiben funktionsfähig. Der echte Windows-Mehrfachdialog, Dialogabbruch
+und vollständige Prozessneustart sind auf `c96955f` bestanden;
+der [Windows-Abnahmenachweis vom 18.11.2026](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md)
+dokumentiert die tatsächlich ausgeführten Schritte und ihre Grenzen.
 [Prüfumfang und nächste Schritte](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
 
 ## Team und Zuständigkeiten

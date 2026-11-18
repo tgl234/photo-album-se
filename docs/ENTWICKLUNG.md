@@ -33,7 +33,7 @@ Stand 18.11.2026: Die Oberfläche liest echte Alben über `AlbumService`, Galeri
 
 `Main.Start` bestimmt den Datenordner einmal. AlbumService und ImportService erhalten exakt dieselben Speicher-/Koordinatorinstanzen; auch der Bilddienst liest denselben Speicher. `HintergrundAufgaben` erzeugt getrennte Einzelthread-Executors für Lesen (`framevault-laden`) und Import (`framevault-import`). Main übergibt beide an `FrameVaultApp(alben, bilder, importe, lesen, importieren)` und beendet sie beim Schließen. Die UI übernimmt keine Koordinator-/Recovery-Aufgaben. Details stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare, Albumlöschung und Import sind angebunden. Fototextbearbeitung bleibt ein eigener UI-Schritt; die echte native Import-/Neustartabnahme bleibt offen.
+Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare, Albumlöschung und Import sind angebunden. Fototextbearbeitung bleibt ein eigener UI-Schritt; die native Windows-Import-/Neustartabnahme ist auf `c96955f` [bestanden und protokolliert](pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
 
 ## PL-02: Albumformulare und Neustart prüfen (I-02)
 
@@ -62,8 +62,9 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 
 **Nachtrag 18.11.2026:** #39 ist als `d58c7e7` im UI-Branch gemergt. Der produktive Start verwendet
 nun den Fünfer-Konstruktor mit getrennten Import-/Lese-Executors und gemeinsamem Koordinator.
-Die früheren Konstruktoren bleiben kompatibel. #38 bleibt bis zur echten Windows-Dialog- und
-Prozessneustartprüfung Draft; die ausführbare Main-Anbindung allein ist keine Abnahme.
+Die früheren Konstruktoren bleiben kompatibel. Die echte Windows-Dialog-/Abbruch-/Prozessneustartprüfung
+ist auf `c96955f` [bestanden](pruefprotokolle/PL-05_Import_Windows_2026-11-18.md); der Nachweis
+belegt den dort beschriebenen Ablauf, keine zusätzliche Mac-/Usability-/Performance-Abnahme.
 
 Die Albumwechselprobe verwendet dieselbe `HintergrundAufgaben`-Konfiguration wie Main. Sie hält
 den Import in A an, lädt B einschließlich Galerie und Einzelansicht und gibt erst dann den Import
@@ -84,7 +85,11 @@ getrennten Worker-/UI-Aufrufen und injizierter Dateiauswahl. Sie bedienen keinen
 Die Galerie-Geometrieprüfung läuft zusätzlich über den Vierer-Konstruktor bei 30 und 1.000 Bildern.
 Die Standard-CI aktiviert diese Fenstertests nicht. Tatsächliche Ergebnisse stehen in [TESTING](../TESTING.md).
 
-**Offene manuelle Integration auf dem korrigierten Stand (Prüfanleitung, noch nicht ausgeführt):**
+**Ergänzende manuelle Prüfanleitung (kein zusätzlicher Testnachweis):**
+
+Nativer Dreierimport, Dialogabbruch und Prozessneustart sind bereits im Windows-Protokoll belegt.
+Das zweite Kontrollalbum und der langsame Import mit gleichzeitigem Albumwechsel waren nicht
+Teil dieser nativen Abnahme; der kontrollierte Albumwechsel ist separat automatisiert geprüft.
 
 1. Einen neuen isolierten Testdatenordner über `JAVA_TOOL_OPTIONS`/`framevault.home` verwenden
    (wie unten beschrieben), Anwendung starten, zwei Alben anlegen. Regulären Benutzerbestand erhalten.
