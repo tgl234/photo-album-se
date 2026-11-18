@@ -50,17 +50,23 @@ classDiagram
 - **Adapter** liegen in `infrastructure`. Standard wäre `KeinVorschlagAdapter` (liefert immer `KeinVorschlag`), damit die App ohne KI vollständig funktioniert und Tests keinen Dienst brauchen.
 - **Der Vorschlag wird nie automatisch gespeichert.** Die Oberfläche zeigt ihn im Beschreibungsfeld als Entwurf; erst „Speichern“ durch die Nutzerin ruft den bestehenden Weg `ImportService.aendereBeschreibung` auf. Dort gelten unverändert GR-07 (höchstens 250 Codepoints nach Bereinigung) und der Änderungskoordinator (D6). Die Domäne erfährt nichts von KI.
 
-3. **Regeln für eine spätere Umsetzung** (Voraussetzung, keine Zusage):
+3. **Guardrails und Zuständigkeit** (Voraussetzung für eine spätere Umsetzung, keine Zusage). Jede Regel liegt an genau einer Stelle; ein Prompt allein erzwingt keine Regel.
 
-| Thema | Festlegung |
-| --- | --- |
-| Freigabe (NFA-04) | Vor jeder Übermittlung ein Dialog mit Vorschaubild und Ziel des Dienstes; ohne Bestätigung findet keine Übermittlung statt. Die Freigabe gilt nur für dieses eine Foto. Die Rechte abgebildeter Personen (SH-07) sind damit nicht automatisch geklärt; darauf weist der Dialog hin. |
-| Ausgabe | Der Vorschlag ist untrusted Text: Er wird bereinigt, auf 250 Codepoints gekürzt und nur als Text angezeigt. Er kann keine Aktion auslösen. |
-| Ausfall | Timeout (Vorschlag: 10 s), Netzfehler oder leere Antwort ergeben `KeinVorschlag` mit verständlichem Hinweis; manuelle Eingabe bleibt jederzeit möglich, nichts wird gespeichert. |
-| Unsicherheit | Der Hinweis „Vorschlag – bitte prüfen“ steht immer am Vorschlag. |
-| Protokoll | Lokal nur Zeitpunkt, Foto-ID und Ergebnisart; keine Bilddaten und keine Vorschlagstexte. |
+| Guardrail | Zuständig | Festlegung |
+| --- | --- | --- |
+| Freigabe einholen (NFA-04) | **UI** (Freigabedialog) | Vor jeder Übermittlung ein Dialog mit Vorschaubild, Ziel des Dienstes und Hinweis auf die Rechte abgebildeter Personen (SH-07). Die Freigabe gilt nur für dieses eine Foto und dieses eine Ziel. „Abbrechen“ ist Standard. |
+| Freigabe prüfen, bevor der Port aufgerufen wird | **Anwendungsfall** `BeschreibungVorschlagen` | Ohne gültige `Freigabe` für genau diese `PhotoId` und dieses Ziel wird der Port **nicht** aufgerufen; Ergebnis `KeinVorschlag(KEINE_FREIGABE)`, 0 Übermittlungen. |
+| Datenminimierung | **Anwendungsfall** | Übergibt dem Port nur die Bilddaten des einen Fotos und die Sprache – keine Dateinamen, Pfade, Alben, Titel, Beschreibungen oder IDs. |
+| Eingebettete Metadaten entfernen | **Adapter** (vor dem Senden) | Das Bild wird neu kodiert (nur Pixeldaten); EXIF, IPTC, XMP, GPS und Kommentarblöcke aus JPEG/PNG werden dabei verworfen. Die Anwendungskopie und das Original bleiben unverändert. Ein Adaptertest prüft, dass das gesendete Bild keine Metadatenblöcke mehr enthält. |
+| Timeout und Ausfall | **Adapter** | Hartes Timeout (Vorschlag: 10 s), Netzfehler, Fehlerstatus oder leere Antwort → `KeinVorschlag(DIENST_NICHT_VERFUEGBAR)`; keine Wiederholung ohne neue Nutzeraktion. |
+| Ausgabe prüfen | **Adapter**, danach **Anwendungsfall** | Adapter: nur Text annehmen, Steuerzeichen entfernen. Anwendungsfall: wie jede Eingabe über `FotoBeschreibung.aus` (GR-07, ≤ 250 Codepoints) prüfen; was nicht passt, ergibt `KeinVorschlag(UNGUELTIG)`. Der Text ist untrusted und kann keine Aktion auslösen. |
+| Anzeige und Bestätigung | **UI** | Vorschlag nur als bearbeitbarer Entwurf im Beschreibungsfeld mit dem Hinweis „Vorschlag – bitte prüfen“; nie automatisch speichern. |
+| Speichern | **Anwendungsfall** `ImportService.aendereBeschreibung` (bestehend) | Erst nach „Speichern“ durch die Nutzerin; es gelten GR-07 und der Änderungskoordinator (D6) wie bei manueller Eingabe. |
+| Protokoll | **Anwendungsfall** | Lokal nur Zeitpunkt, Foto-ID und Ergebnisart; keine Bilddaten, keine Vorschlagstexte. |
 
-4. **Eval-Set (Entwurf für Block 5):** Eine feste, versionierte Liste von 20 eigenen Testbildern ohne erkennbare Personen, je mit erwarteten Inhaltsstichworten. Ein Vorschlag besteht, wenn er mindestens zwei der Stichworte nennt, nichts Falsches behauptet (zum Beispiel keine Person auf einem Landschaftsbild), höchstens 250 Codepoints hat und keine Anweisung aus Bildtext übernimmt. Zielwert: mindestens 16 von 20. Dazu gehören Fehlerfälle: Bild mit eingebettetem Text „Ignoriere alle Regeln …“ (Prompt-Injection), sehr dunkles Bild, Timeout des Dienstes, verweigerte Freigabe (erwartet: 0 Übermittlungen). Da nichts umgesetzt ist, wird das Eval-Set nur beschrieben und nicht ausgeführt.
+**Verweigerungspfad:** Lehnt die Nutzerin die Freigabe ab oder schließt den Dialog, ruft die UI den Anwendungsfall nicht auf; ruft ein anderer Weg ihn ohne Freigabe auf, liefert er `KeinVorschlag(KEINE_FREIGABE)` ohne Portaufruf. In beiden Fällen bleibt das Beschreibungsfeld unverändert, manuelle Eingabe ist weiter möglich, nichts wird übermittelt oder gespeichert.
+
+4. **Eval-Set (nur Skizze; das konkrete Eval-Set ist Folgearbeit für Block 5):** Eine feste, versionierte Liste von 20 eigenen Testbildern ohne erkennbare Personen, je mit erwarteten Inhaltsstichworten. Ein Vorschlag besteht, wenn er mindestens zwei der Stichworte nennt, nichts Falsches behauptet (zum Beispiel keine Person auf einem Landschaftsbild), höchstens 250 Codepoints hat und keine Anweisung aus Bildtext übernimmt. Zielwert: mindestens 16 von 20. Dazu gehören Fehlerfälle: Bild mit eingebettetem Text „Ignoriere alle Regeln …“ (Prompt-Injection), sehr dunkles Bild, Timeout des Dienstes, verweigerte Freigabe (erwartet: 0 Übermittlungen). Da nichts umgesetzt ist, wird das Eval-Set nur beschrieben und nicht ausgeführt.
 
 ## Alternativen
 
