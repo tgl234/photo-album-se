@@ -46,86 +46,9 @@ flowchart TB
 
 ## 2 Klassendiagramm (Domäne und Anwendung)
 
-```mermaid
-classDiagram
-    direction LR
-    class AlbumService {
-        +alle() List~Album~
-        +fotosVon(AlbumId) List~Photo~
-        +erstellen(String) AenderungsErgebnis~NamensErgebnis~
-        +umbenennen(AlbumId, String) AenderungsErgebnis~NamensErgebnis~
-        +loeschInfo(AlbumId) LoeschInfo
-        +loeschen(AlbumId) AenderungsErgebnis~Album~
-        +beimStartPruefen() StartZustand
-        +bearbeitungsZustand() StartZustand
-    }
-    class BestandSpeicher {
-        <<interface>>
-        +laden() Bestand
-        +speichern(Bestand)
-    }
-    class BildAblage {
-        <<interface>>
-        +uebernehmen(Path, PhotoId, Bildformat, Sha256) BildPfad
-        +verwerfen(BildPfad)
-        +existiert(BildPfad) boolean
-        +aufloesen(BildPfad) Path
-    }
-    class NamensErgebnis {
-        +album Album
-        +eingegebenerName String
-        +angepasst() boolean
-        +hinweis() String
-    }
-    class Bestand {
-        +alben List~Album~
-        +fotos List~Photo~
-        +naechsteImportPosition long
-        +albenSortiert() List~Album~
-        +fotosVon(AlbumId) List~Photo~
-        +namensKollision(AlbumName, AlbumId) Optional~Album~
-        +pruefeHinzufuegen(AlbumId, Sha256) Set~HinzufuegenFehler~
-        +mitAlbum(Album) Bestand
-        +mitUmbenanntemAlbum(AlbumId, AlbumName) Bestand
-        +mitFoto(Photo) Bestand
-    }
-    class Album {
-        +id AlbumId
-        +name AlbumName
-        +erstelltAm Instant
-    }
-    class AlbumName {
-        +wert String
-        +vergleichsSchluessel() String
-        +mitAnhangEins() Optional~AlbumName~
-    }
-    class Photo {
-        +id PhotoId
-        +albumId AlbumId
-        +bildDatei BildPfad
-        +format Bildformat
-        +sha256 Sha256
-        +groesseBytes long
-        +originalDateiname String
-        +titel Optional~FotoTitel~
-        +beschreibung Optional~FotoBeschreibung~
-        +importPosition long
-        +importiertAm Instant
-    }
-    AlbumService --> BestandSpeicher : liest
-    AlbumService --> Aenderungskoordinator : schreibt
-    AlbumService ..> NamensErgebnis
-    BestandSpeicher ..> Bestand
-    Bestand "1" *-- "0..*" Album
-    Bestand "1" *-- "0..*" Photo
-    Album --> AlbumName
-    Photo --> "1" Album : albumId
-    JsonBestandSpeicher ..|> BestandSpeicher
-    InMemoryBestandSpeicher ..|> BestandSpeicher
-    DateiBildAblage ..|> BildAblage
-```
+Das [Klassendiagramm unter `docs/design/`](docs/design/klassendiagramm.md) zeigt Domäne, Anwendungsdienste, Ports und Dateiadapter. Die [CRC-Karten](docs/design/crc-karten.md) beschreiben die Verantwortlichkeiten der fünf Kernrollen.
 
-In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt erst mit CR-1 in v1.1.
+In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt mit CR-1 in v1.1.
 
 ## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
 
