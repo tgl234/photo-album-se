@@ -1,5 +1,43 @@
 # FrameVault – Testprotokoll
 
+## 18.11.2026 – #36: Konflikt mit main aufgelöst, Tooltip-Stand erhalten
+
+Mit `gh` aktuellen PR-Head **`2a414eccb686dcd220d0976826e9e8890f7a4f52`**, Branch
+`feature/pl-05-tooltip-bei-bedarf`, Ziel `main` und Reviews/Thread gelesen. Danach beide Branches
+abgerufen und main **`9017bca44a5cbbb3157e7456e186c2805681fe63`** mit #40 integriert.
+**Einziger Konflikt:** additive neue Abschnitte am Anfang von TESTING. Beide Seiten vollständig
+erhalten; alle **36 bisherigen #36-Abschnitte und 32 main-Abschnitte jeweils genau einmal**
+maschinell nachgewiesen. Insbesondere die Windows-Serien, Lennarts fehlgeschlagener nativer
+Mac-Nachweis und die neuen macOS-Nachweise zum NFA-Laufbestand bleiben unverändert.
+
+**Codevergleich:** sämtliche Produktquellen, UI-Tests, Build und CI unverändert zum bisherigen
+#36-Head. `KachelGalerie` und `KachelTooltipJavaFxTest` außerdem exakt unverändert zu Lennarts
+geprüftem `42929d9`; bedarfsgesteuerte Tooltip-Erzeugung/Wiederverwendung und der getrennte native/
+Recycling-Test bleiben erhalten. Drei NFA-Testwerkzeugdateien unverändert aus main übernommen
+(`Nfa05Datensatz`, `Nfa05LaufbestandTest`, `Nfa05WerkzeugTest`). Entwicklungsanleitung automatisch
+additiv kombiniert. Diff geprüft, keine Konfliktmarker, `git diff --check` sauber; historische
+Protokolldateien und fremde Worktree-Heads/Änderungen einschließlich Dateihashes unverändert.
+
+**Tatsächlich ausgeführt auf diesem Integrationsquellstand:** Windows 11 amd64, Oracle JDK
+**21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**; JAVA_HOME/PATH nur prozesslokal.
+`mvnw.cmd -B verify -Dtest=Nfa05DatensatzTest,Nfa05LaufbestandTest,Nfa05SichtpruefungJavaFxTest,Nfa05WerkzeugTest -Dframevault.javafxTests=true -DreuseForks=false`:
+**24 Definitionen, 21 bestanden, 0 Fehler/Fehlschläge, 3 übersprungen**, BUILD SUCCESS,
+**42,205 s**, Ende **18.11.2026, 15:30:36 Europe/Berlin**. Drei Datensatzfälle, zwölf erfolgreiche
+Laufbestandsfälle einschließlich echter Main-Startprüfung und sechs JavaFX-Geometrie-/Bildinhaltfälle.
+Übersprungen: Symlink-Fall mangels Windows-Rechten, gesonderte echte Bildschirmkalibrierung und
+explizites Serienwerkzeug. XMLs der vier ausgewählten Klassen gesondert summiert; alte übrige
+Surefire-Berichte nicht mitgezählt. Vorherige Berichte archiviert, Quellenmanifest gesichert.
+Rohlog und Belege: `.review-artifacts/20261118-pr36-main-integration/` im übergeordneten Arbeitsordner.
+
+**Grenzen / Review:** gezielter Verify, kein neuer vollständiger Verify, keine native Mausserie,
+Mac-Ausführung oder NFA-05-Zeitmessung. Der native Pfad wurde durch die Integration nicht geändert;
+Lennarts bereits dokumentierter Mac-Ereignisfehler ist damit weiterhin nicht behoben. Auf GitHub
+liegt derzeit **keine erfolgreiche Freigabe** vor: letztes maßgebliches Review **Changes requested**
+auf `42929d9`, offener Thread, Lennart bereits angefragt. Ein Push verwirft nach dem aktiven Ruleset
+ohnehin alte Freigaben; ein fremdes Approve und die Threadklärung bleiben vor dem Merge nötig.
+Nach normalem Push Konfliktfreiheit/CI am neuen Head prüfen und Lennart mit diesem Stand anfragen;
+PR offen lassen. Keine Änderung an #38/#45, keine alten Messwerte auf den neuen Stand übertragen.
+
 ## 17.11.2026 – #36 nach erneuter Mac-Gegenprobe: main integriert, Windows erneut geprüft
 
 **GitHub-Abgleich mit gh:** Head weiterhin **`42929d905e06669182fc9cd0633870122e412a94`**,
@@ -107,6 +145,21 @@ Vollständiger Java-v2-Bestandscheck nach allen Läufen **1/1 erfolgreich**, End
 
 [Detailstand, Grenzen und Windows-Befehle](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17.md) · [KI-Nachweis](docs/ai-usage/pl-05-galerie.md#17112026--tooltip-kandidat-und-erneutes-32-review-niklas). #35 bleibt Tom/Lennart; produktive Main-Koordinatoranbindung auf geprüftem main noch offen.
 
+## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
+
+**Auftrag und Umfang:** ausschließlich Schritt 1 des abgestimmten Folgeplans: Messwerkzeug für die seit #35 beim Main-Start erzeugte `daten/framevault.lock` korrigieren. Basis `db723665f50af0eff361699058e3028780402c0a` (main einschließlich #35/#37), eigener Branch `fix/nfa05-betriebsdateien`. #36 und #38 noch offen; #39 nur im #38-Branch. Keine Produktions-, Requirements-, Build- oder Galerieänderung und keine neue Performance-/Mac-Sichtabnahme.
+
+**Verfahren:** Strenge Quelle/Archivprüfung unverändert; vor jeder Mess-JVM neue echte Dateikopie außerhalb der Quelle, ohne Hardlinks und Überschreiben. Nach Prozessende vollständige Kopienprüfung mit exakt einer optionalen Betriebsdatei: `daten/framevault.lock`, regulär, kein Symlink, null Byte. Ursprünglicher Manifest-Hash wird festgehalten und in jeder Laufkopie nachgeprüft. Quelle abschließend wieder streng prüfen. Ungültige Laufkopien zählen nicht als bestanden und machen die gesamte Serie ungültig. Laufbestände bleiben unter `bestand-N/` mit den Belegen erhalten; zusätzliche Integritätsfelder in `serie.json`. Kopieren/Hashprüfung vor der Öffnungsaktion, Erfassungsaufwand weiter enthalten. OS-Dateicache kann durch Kopieren/Prüfen warm werden; kein OS-Cache-Reset.
+
+**Regressionsnachweis:** neue [Nfa05LaufbestandTest](src/test/java/de/dhbw/framevault/performance/Nfa05LaufbestandTest.java), **13 Ausführungen**: zwei getrennte kleine Laufkopien durch echte `Main.Start.init/stop` ohne Fenster; leere Sperrdatei nach Start zulässig, im Ausgangsprüfmodus weiterhin verboten; keine gemeinsamen Dateien/Hardlinks; Quelle unverändert. Zehn negative Varianten für Original-/Kopien-/JSON-/Manifeständerung, fehlende Kopie, Zusatzdatei, Journal, falscher Sperrpfad, nichtleere Sperre und Sperrverzeichnis. Symlink-Sperre abgelehnt (auf Mac tatsächlich ausgeführt, kein Skip; auf Plattformen ohne Symlink-Rechte explizite Annahme). Vorhandene/überlappende Ziele, Miniatur-Abnahmebestand und bereits verschmutzte Quelle abgelehnt, vorhandene Kontrollinhalte erhalten. Bestehende drei Datensatzregressionen bleiben aktiv.
+
+**Tatsächlich ausgeführt:** Maven 3.9.11, JetBrains JDK 21.0.8 prozesslokal, macOS 26.6.2 arm64. Erste gezielte Fassung mit zwölf neuen Fällen plus drei bestehenden: 15/15 bestanden (16:23:02 Europe/Berlin); anschließend Manifest-Hashbindung und deren dreizehnter Fall ergänzt. Erster Standard-Verify der endgültigen Quellen scheiterte vor Testausführung an doppelter generierter Datei `TestDaten 2.class` (wrong name), 0 ausgeführte Tests. Generierte Klassen/Compilerstatus/alte Surefire-/JaCoCo-Berichte unter `target/nfa05-betriebsdateien-pruefung/build-vor-frischlauf/` gesichert, ohne `clean` frisch kompiliert. Abschließend `./mvnw -B verify`: **354 Definitionen, 343 bestanden, 0 Fehler/Fehlschläge, elf Opt-in-/Desktop-Definitionen übersprungen**, BUILD SUCCESS, **4,446 s**, Ende **17.11.2026 16:24:48 Europe/Berlin**. XML-Summe und SHA-256-Manifest der getesteten Javaquellen separat gesichert; danach nur Dokumentation geändert.
+
+**Zusätzliche vollständige Bestandsprobe:** zweimal in je neuer JDK-21-JVM, ohne JavaFX-Fenster oder Zeitmessung, aus demselben v2-Ausgangsbestand mit 1.000 Bildern eine neue vollständige Laufkopie erzeugt/streng geprüft, echte `Main.Start.init/stop` auf dieser Kopie aufgerufen, Nachkontrolle mit gesichertem Manifest-Hash bestanden, Quelle danach weiterhin streng gültig und ohne Sperrdatei. Beide Prozesse Exit 0. ZIP-SHA-256 `553b200fffda20737d89b6857e7b8f0b5eb546024e0a2b88824567366c5502bf` und Manifest-SHA-256 `e756cda90c04331709f384bcf8509f7b262e259d4fb5e01ac4ef9d8aa71e1eaf` vor/nach unverändert. Testprogramm/Logs und beide Laufkopien unter `target/nfa05-betriebsdateien-pruefung/` erhalten.
+
+**Grenzen:** Standard-Verify aktiviert keine Galerie-/Screen-/nativen Maustests. Keine neue vollständige Mess-Launcher-/Fenster-/Kalibrierungs-, Phasen- oder Zehnerserie, keine Windows-Ausführung, manuelle Abnahme oder vollständige Recovery-Prüfung. Quelle, Kopien und Main-Startcheck sind geprüft; eine NFA-05-Erfüllung folgt daraus nicht. Formale Plattformserien erst auf abgestimmtem integriertem Commit mit diesem korrigierten Werkzeug. Historische Messwerte behalten ihren damaligen Werkzeugstand. [Verfahren und Speicherbedarf](docs/NFA-05.md#isolierte-laufbestände-und-betriebsdatei-seit-35), [KI-Nachtrag](docs/ai-usage/pl-01-anzeigeperformance.md#17112026--werkzeugkorrektur-für-die-betriebsdatei-aus-35).
+
+Rohlogs: `target/nfa05-betriebsdateien-pruefung/{gezielte-tests,verify-standard,verify-frisch,v2-startprobe-1,v2-startprobe-2}.log`, Summen-/Quellmanifest im selben Ordner. Fremdes Review und CI des veröffentlichten Heads gesondert prüfen; keine eigenen Änderungen als unabhängig reviewed ausgeben.
 
 ## 17.11.2026 – PL-04: Import-Integrationstest mit Dateikoordinator (Joseph, PR #37, Teil von #17)
 

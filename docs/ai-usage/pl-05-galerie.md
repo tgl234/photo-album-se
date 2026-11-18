@@ -4,6 +4,28 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 18.11.2026 – #36: main-Konflikt auflösen (Niklas)
+
+- **Auftrag:** aktuellen PR-/Zielbranch und Lennarts Review per `gh` lesen, neueste Branchstände
+  holen, bestehenden PR-Branch ohne Force-Push aktualisieren. Konflikte einzeln lösen, Windows-/
+  macOS-/Messnachweise erhalten, Tooltip-Stand vergleichen, betroffene JDK-21-/JavaFX-Tests ausführen.
+  CI/Freigabe prüfen, bei Bedarf Lennart erneut anfragen; Merge übernimmt Niklas.
+- **Werkzeuge / Befund:** Codex (OpenAI), lokale Git-/Datei-/Python-/JDK-21-/Maven-Werkzeuge und
+  vorhandene portable `gh`-CLI; keine Subagenten. GitHub widerspricht der angenommenen erfolgreichen
+  Freigabe: letzter maßgeblicher Reviewstatus Changes requested, Mac-Thread offen. Dies ausdrücklich
+  festgehalten und keine Freigabe erfunden. Main `9017bca` in #36 bei `2a414ec` integriert.
+- **Auflösung / Entscheidung:** nur TESTING konfliktbehaftet, beide additiven Blöcke erhalten;
+  36 #36-/32 main-Abschnitte vollständig/je einmal geprüft. Produkt-, UI-Test- und Builddateien
+  unverändert; Tooltip-Produkt-/Testdatei zusätzlich gegen Lennarts `42929d9` verglichen.
+  NFA-Werkzeugänderungen exakt aus main übernommen. Keine spekulative native Testkorrektur,
+  keine neue Mac-/Zeitfreigabe aus einer Dokumentauflösung abgeleitet.
+- **Prüfung / Grenzen:** gezielter Verify mit JDK 21 und JavaFX-Opt-in: 21 bestanden,
+  drei dokumentierte Skips, keine Fehler. Keine vollständige neue Suite oder native Mausserie.
+  XMLs ausgewählter Klassen separat gezählt, Quellmanifest und alte Berichte gesichert;
+  fremde Worktrees/Änderungen und 87 historische Protokoll-/Änderungsdateien per Hash erhalten.
+  Veröffentlichung nur in demselben PR, CI des neuen Commits und ausstehendes fremdes Review
+  gesondert prüfen. Offener Mac-Befund/Thread bleibt für Lennart sichtbar.
+
 ## 17.11.2026 – #36: erneuten Mac-Befund abgleichen und Nachweise nachziehen (Niklas)
 
 - **Auftrag:** #36 mit `gh` lesen; jüngstes Review/Inline-Thread mit `42929d9` vergleichen,

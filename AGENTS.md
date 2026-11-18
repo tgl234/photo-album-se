@@ -8,6 +8,12 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 18.11.2026 – PR #36: main-Konflikt lösen
+
+- Bestehenden #36-Head `2a414ec` mit Ziel main `9017bca` (#40) zusammengeführt. Einziger Konflikt in TESTING additiv gelöst; alle 36 #36-/32 main-Abschnitte je einmal erhalten. Produkt-, UI-Test- und Builddateien unverändert; Tooltip-Dateien auch unverändert zum von Lennart geprüften `42929d9`. Nur drei NFA-Testwerkzeugdateien exakt aus main übernommen.
+- Gezielter JDK21-/JavaFX-Verify der betroffenen Datensatz-/Laufkopien-/Sichtprüfungen: **21 bestanden, drei begründete Skips, keine Fehler**, Ende 15:30:36 Europe/Berlin. Kein neuer vollständiger Verify oder nativer Maus-/Mac-/NFA-Zeitnachweis. Details und erhaltene historische Nachweise in TESTING.
+- GitHub zeigt entgegen der angenommenen Freigabe weiterhin **Changes requested** und den offenen Mac-Thread; keine erfolgreiche Mac-Freigabe erfinden. Normal in denselben PR pushen, Konfliktfreiheit/CI prüfen und Lennart den neuen Commit zur Gegenprobe/Freigabe geben. PR für Niklas offen lassen; andere Worktrees/Änderungen und Protokolle unverändert.
+
 ## Aktueller Arbeitsstand am 17.11.2026 – PR #36 mit gemergtem #35
 
 - Main lief während der Veröffentlichung durch #35 weiter (`f6e0c4d`, 14:09:50). Im bestehenden #36 integriert, einzigen TESTING-Konflikt additiv mit vollständigem Erhalt beider Eltern gelöst. Prüfcommit `ccd9b8d`, eigener Tooltip-/Testcode unverändert; Main-/Album-Koordinator aus #35 übernommen. Fünf weitere native Windows-JVMs grün; voller JDK21-/JavaFX-Verify **348 bestanden/zwei separate Opt-ins ausgelassen**, Ende 14:21:24, keine Testausschlüsse. [Nachweis](TESTING.md#17112026--pr-36-nach-inzwischen-gemergtem-35-erneut-geprüft).
