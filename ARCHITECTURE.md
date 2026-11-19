@@ -1,6 +1,6 @@
 # FrameVault – Architektur
 
-Stand: 12.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern)
+Stand: 18.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern), [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md) (KI-Komponente, Entwurf, Won't)
 
 Dieses Dokument beschreibt den **implementierten** Stand einschließlich der Main-Anbindung (Teil von #14). Geplante, noch nicht umgesetzte Teile sind ausdrücklich als „geplant“ markiert.
 
@@ -15,9 +15,12 @@ flowchart TB
     end
     subgraph application["application"]
         AS[AlbumService]
+        IS[ImportService]
         BILD[BildAnzeigeService]
         BS{{"«Port» BestandSpeicher"}}
         BA{{"«Port» BildAblage"}}
+        AK{{"«Port» Aenderungskoordinator"}}
+        AN{{"«Port» BildAnalyse"}}
     end
     subgraph domain["domain"]
         Bestand --- Album --- Photo
@@ -25,24 +28,29 @@ flowchart TB
     subgraph infrastructure["infrastructure"]
         JSON[JsonBestandSpeicher]
         DBA[DateiBildAblage]
-        MEM[InMemoryBestandSpeicher]
+        DAK[DateiAenderungskoordinator]
+        DAN[DateiBildAnalyse]
+        MEM[InMemoryBestandSpeicher / InMemoryAenderungskoordinator]
     end
-    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & BILD & JSON & DBA
+    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & BILD & JSON & DBA & DAK
     Modell --> AS & BILD
     BILD --> BS & BA
-    AS --> BS
-    AS --> Bestand
+    AS --> BS & AK
+    IS --> BS & AK & AN
+    AS & IS --> Bestand
     JSON -. implementiert .-> BS
-    MEM -. implementiert .-> BS
+    MEM -. implementiert .-> BS & AK
     DBA -. implementiert .-> BA
+    DAK -. implementiert .-> AK
+    DAN -. implementiert .-> AN
 ```
 
 | Paket | Verantwortung | Wichtige Klassen |
 | --- | --- | --- |
 | `domain` | Regeln und Wertobjekte, unveränderlich | `AlbumName` (1–50 Codepoints, Vergleich ohne Groß-/Kleinschreibung, „1“-Anhang), `Album`, `Photo`, `Bestand` (Integrität, Kapazität 1.000, Duplikate per SHA-256), `TextRegeln`, `FotoTitel`, `FotoBeschreibung`, `BildPfad`, `Sha256`, `RegelVerletzung` |
-| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`), `BildAnzeigeService`, `BildAnzeige`, `BildStatus`, `NamensErgebnis`, `BestandSpeicher`, `BildAblage`, `SpeicherFehler` |
-| `infrastructure` | Adapter für Dateien und JSON | `JsonBestandSpeicher`, `DateiBildAblage`, `Datenordner`, `Hashing`, `InMemoryBestandSpeicher` (Tests) |
-| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell`, `BildVorschau`, `BildVorschauModell` |
+| `application` | Anwendungsfälle und Ports | `AlbumService` (`alle`, `fotosVon`, `erstellen`, `umbenennen`, `loeschInfo`, `loeschen`, `beimStartPruefen`), `ImportService` (`importiere`, `aendereTitel`, `aendereBeschreibung`), `BildAnzeigeService`, `BildAnzeige`, `BildStatus`, `NamensErgebnis`, `ImportBericht`, `ImportErgebnis`; Ports `BestandSpeicher`, `BildAblage`, `Aenderungskoordinator` (mit `Aenderungsplaner`, `Plan`, `AenderungsErgebnis`, `StartZustand`), `BildAnalyse`; `SpeicherFehler` |
+| `infrastructure` | Adapter für Dateien und JSON | `JsonBestandSpeicher`, `DateiBildAblage`, `DateiAenderungskoordinator` (Journal, Recovery, Sperre), `DateiBildAnalyse`, `Datenordner`, `Hashing`, `InMemoryBestandSpeicher` und `InMemoryAenderungskoordinator` (Tests) |
+| `ui` | Anzeige, Eingaben, Meldungen | `FrameVaultApp`, `AlbumNavigation`, `AlbumNavigationModell`, `AlbumFormular`, `AlbumFormularModell`, `AlbumLoeschAblauf`, `AenderungsMeldungen`, `KachelGalerie`, `BildVorschau`, `BildVorschauModell` |
 
 ## 2 Klassendiagramm (Domäne und Anwendung)
 
@@ -70,6 +78,37 @@ classDiagram
         +verwerfen(BildPfad)
         +existiert(BildPfad) boolean
         +aufloesen(BildPfad) Path
+    }
+    class ImportService {
+        +importiere(AlbumId, List~Path~) ImportBericht
+        +aendereTitel(PhotoId, String) AenderungsErgebnis~Photo~
+        +aendereBeschreibung(PhotoId, String) AenderungsErgebnis~Photo~
+    }
+    class Aenderungskoordinator {
+        <<interface>>
+        +ausfuehren(Aenderungsplaner~T~) AenderungsErgebnis~T~
+        +beimStartPruefen() StartZustand
+    }
+    class Aenderungsplaner {
+        <<interface>>
+        +planen(Bestand) Plan~T~
+    }
+    class Plan {
+        +neu Bestand
+        +neueKopien List~NeueKopie~
+        +zuEntfernen List~BildPfad~
+        +wert T
+    }
+    class AenderungsErgebnis {
+        <<sealed>>
+        Abgeschlossen
+        BereinigungAusstehend
+        NichtUebernommen
+        WiederherstellungErforderlich
+    }
+    class BildAnalyse {
+        <<interface>>
+        +analysiere(Path) Ergebnis
     }
     class NamensErgebnis {
         +album Album
@@ -114,6 +153,15 @@ classDiagram
     }
     AlbumService --> BestandSpeicher : liest
     AlbumService --> Aenderungskoordinator : schreibt
+    ImportService --> BestandSpeicher : liest
+    ImportService --> Aenderungskoordinator : schreibt
+    ImportService --> BildAnalyse : prüft Datei
+    Aenderungskoordinator ..> Aenderungsplaner : ruft unter Sperre
+    Aenderungsplaner ..> Plan : liefert
+    Aenderungskoordinator ..> AenderungsErgebnis : liefert
+    DateiAenderungskoordinator ..|> Aenderungskoordinator
+    InMemoryAenderungskoordinator ..|> Aenderungskoordinator
+    DateiBildAnalyse ..|> BildAnalyse
     AlbumService ..> NamensErgebnis
     BestandSpeicher ..> Bestand
     Bestand "1" *-- "0..*" Album
@@ -127,42 +175,50 @@ classDiagram
 
 In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt erst mit CR-1 in v1.1.
 
+Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Geplante Folgearbeit (Block 3, #42):** CRC-Karten und Klassendiagramm (Robin) sowie die Sequenz „Foto hinzufügen“ mit Duplikat-Fehlerpfad (Joseph) kommen in eigenen PRs unter `docs/design/`; der Ordner existiert noch nicht.
+
 ## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
 
-Der Dienst lädt den aktuellen Bestand, prüft den Namen in der Domäne und speichert einen **neuen** Bestand. Schlägt das Speichern fehl, bleibt der alte Bestand unverändert (AK-NFA-02.1). In der Oberfläche ruft der Dialog `AlbumFormular` über `AlbumFormularModell` den Dienst im Hintergrund auf; bei einem Fehler bleibt der Dialog mit der Eingabe offen.
+Seit #35 schreibt `AlbumService` ausschließlich über den Änderungskoordinator (D6). Namensprüfung und neuer Bestand entstehen im `Aenderungsplaner`, den der Koordinator **unter der Bearbeitungssperre** mit dem aktuell geladenen Bestand aufruft; einen direkten Schreibweg über `BestandSpeicher.speichern` gibt es im Dienst nicht. Rückgabe ist `AenderungsErgebnis<NamensErgebnis>`. In der Oberfläche ruft `AlbumFormular` über `AlbumFormularModell` den Dienst im Hintergrund auf; bei Regelverletzung oder „nicht übernommen“ bleibt der Dialog mit der Eingabe offen.
 
 ```mermaid
 sequenceDiagram
     actor N as Nutzer:in
     participant UI as AlbumFormular
     participant S as AlbumService
+    participant K as Aenderungskoordinator
     participant D as Bestand / AlbumName
-    participant P as JsonBestandSpeicher
     N->>UI: Name „Urlaub“ eingeben
     UI->>S: erstellen("Urlaub")
     S->>D: new AlbumName("Urlaub") – bereinigen, Länge prüfen
-    S->>P: laden()
-    P-->>S: Bestand
-    S->>D: namensKollision("Urlaub")
-    D-->>S: „urlaub“ existiert
+    S->>K: ausfuehren(planer)
+    K->>K: Bearbeitungssperre holen, aktuellen Bestand laden
+    K->>S: planer.planen(aktuell)
+    S->>D: namensKollision("Urlaub") → „urlaub“ existiert
     S->>D: mitAnhangEins() → „Urlaub1“, erneut prüfen
     alt „Urlaub1“ frei
-        S->>P: speichern(bestand.mitAlbum(neu))
-        P-->>S: ok (temporäre Datei, Kontrolle, atomarer Austausch)
-        S-->>UI: NamensErgebnis(angepasst = true)
+        S-->>K: Plan.nurBestand(aktuell.mitAlbum(neu), NamensErgebnis)
+        K->>K: Bestandsdatei atomar ersetzen (Commitpunkt)
+        K-->>S: Abgeschlossen(NamensErgebnis angepasst = true)
+        S-->>UI: AenderungsErgebnis
         UI-->>N: Hinweis: gespeichert als „Urlaub1“
     else auch „Urlaub1“ vergeben oder zu lang
-        S-->>UI: RegelVerletzung NAME_VERGEBEN
+        S-->>K: RegelVerletzung NAME_VERGEBEN
+        K-->>S: Ausnahme weitergegeben, nichts geändert
+        S-->>UI: RegelVerletzung
         UI-->>N: bitte anderen Namen eingeben (nichts gespeichert)
-    else Speichern scheitert
-        P-->>S: SpeicherFehler
-        S-->>UI: SpeicherFehler (Bestand unverändert)
+    else Sperre belegt oder Speichern scheitert
+        K-->>S: NichtUebernommen(GESPERRT / SPEICHERN_FEHLGESCHLAGEN), alter Bestand erhalten
+        S-->>UI: AenderungsErgebnis
+        UI-->>N: Grund anzeigen (AenderungsMeldungen)
     end
 ```
 
+Kann schon der aktuelle Bestand nicht geladen werden, wirft der Koordinator `SpeicherFehler`, bevor geplant wird (nichts verändert). Ein unklarer Commit ergibt `WiederherstellungErforderlich`; der Dienst sperrt dann weitere Änderungen.
+
 ## 4 Sequenz: Album löschen mit Commitpunkt (UC-04, D6)
 
-Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3. Umgesetzt: Koordinator `DateiAenderungskoordinator` (PL-03, #34), `AlbumService.loeschen` mit Bestätigung in der Übersicht (PL-02). Alle Schreibvorgänge des `AlbumService` (Erstellen, Umbenennen, Löschen) laufen über den Koordinator; `Main` ruft vor jeder Änderung `beimStartPruefen()` auf. Meldet der Koordinator „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“, sperrt die Übersicht „Neues Album“, „Umbenennen“ und „Löschen“ und zeigt einen Hinweis.
+Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3. Umgesetzt: Koordinator `DateiAenderungskoordinator` (PL-03, #34), `AlbumService.loeschen` mit Bestätigung in der Übersicht (PL-02). Alle Schreibvorgänge des `AlbumService` (Erstellen, Umbenennen, Löschen) laufen über den Koordinator; `Main.Start.init()` ruft beim Start **einmal** `AlbumService.beimStartPruefen()` auf, bevor die Oberfläche Änderungen anbietet; danach merkt sich der Dienst den Zustand aus jedem Ergebnis (`bearbeitungsZustand()`). Meldet der Koordinator „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“, sperrt die Übersicht „Neues Album“, „Umbenennen“ und „Löschen“ und zeigt einen Hinweis.
 
 ```mermaid
 sequenceDiagram
@@ -171,7 +227,8 @@ sequenceDiagram
     participant J as Journal
     participant B as Bildkopien
     participant P as JSON-Datei
-    S->>K: albumLoeschen(id) nach Bestätigung
+    S->>K: ausfuehren(planer) nach Bestätigung
+    K->>S: planer.planen(aktuell) → Plan.mitEntfernen(ohneAlbum, Kopien, Album)
     K->>J: alten und neuen Bestand sichern
     K->>B: Kopien des Albums reversibel in Recovery-Ordner verschieben
     alt Fehler vor dem Commit
@@ -211,10 +268,14 @@ Stand: 16.11.2026. Dieser Abschnitt dokumentiert die Navigation und den Galerie-
 
 PL-03 ist vorhanden und für das Lesen eingebunden. `JsonBestandSpeicher` verwendet `framevault-data.json` im bestehenden plattformspezifischen Datenordner (Windows: `%LOCALAPPDATA%\FrameVault`, macOS: `~/Library/Application Support/FrameVault`). `framevault.home` kann den Ort für Tests überschreiben. Ein fehlender Erstbestand ist leer; unlesbare, beschädigte, unbekannte oder unklare Bestände werden als Fehler gemeldet. Auch JSON `null` und eine Datei im Datenordnerpfad gelten nicht als leer. Die UI übersetzt Fehlerarten in verständliche Meldungen und bietet Wiederholen an, ohne technische Ausnahmeinhalte anzuzeigen. Die Navigation liest ausschließlich.
 
-Die Schichtengrenzen bleiben: UI → Anwendung → Domäne; Infrastruktur implementiert Anwendungsports. Nur der Startpunkt setzt die konkreten Komponenten zusammen. Der einzelne Executor serialisiert die Leseaufträge dieser Oberfläche; er ist kein Ersatz für den noch offenen Änderungskoordinator oder eine Instanzsperre.
+Die Schichtengrenzen bleiben: UI → Anwendung → Domäne; Infrastruktur implementiert Anwendungsports. Nur der Startpunkt setzt die konkreten Komponenten zusammen. Der einzelne Executor serialisiert die Aufträge dieser Oberfläche; Schreibschutz und Instanzsperre liefert der Änderungskoordinator (§4).
 
 Integrationsstand und offene Nachweise:
 
 - **Albumformulare:** integriert; gemeinsame Formular-/Galerietests prüfen Neuladen und ID-Auswahl. Der bestehende Windows-Neustartnachweis und die automatisierten Prüfungen sind in TESTING.md getrennt dokumentiert.
 - **Main/Bildanzeige (12.11.):** Verdrahtung implementiert; `MainJavaFxTest` prüft Main.Start, dekodiertes Einzelbild, Metadaten und Executor-Ende. Lennart bestätigt die Mac-Sichtprüfung von Galerie/Einzelansicht, fehlender Kopie nach echtem Neustart und Dekodierfehler. Fremdes Review/CI des Main-Pakets, weitere Plattformen und NFA-05 bleiben offen. Import- und Fotometadatendienste sind nicht an den Start/UI angebunden. [Vertrag und Nachweise](docs/BILDANZEIGE.md).
-- **Robin/Tom/Lennart:** D6 mit koordinierten Änderungen, Löschung und Wiederanlauf bleibt offen. Dieser Schritt implementiert keine Löschfunktion. Tags, Mehrfachzuordnung und NFA-05-Abnahme gehören nicht zu dieser Änderung.
+- **D6 (Stand 18.11.):** integriert. `DateiAenderungskoordinator` mit Journal, Recovery und Sperre (#34); `AlbumService` schreibt nur noch über ihn, Album löschen mit Bestätigung und Sperrhinweis in der Übersicht (#35, siehe §3/§4). Die Abschnitte oben vom 12.11. zu „nur lesender Navigation“ beziehen sich auf die Navigation; Formulare und Löschen schreiben über den Koordinator. Offen bleiben die Anbindung von Import und Fototexten an Start/UI (#38/#39), Mehrfachzuordnung (CR-1) und die NFA-05-Abnahme.
+
+## 7 KI-Komponente (Entwurf, nicht umgesetzt)
+
+Nach UD-08 enthält die App keine KI-Funktion. Der im Kurs verlangte Entwurf steht in [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md): ein Port `DescriptionSuggester` in `application`, ein Adapter in `infrastructure` und ein Anwendungsfall, der Vorschläge nur nach Bestätigung über `ImportService.aendereBeschreibung` speichert. Priorität **Won't (diese Version)**. Im Code existieren weder Port noch Adapter.
