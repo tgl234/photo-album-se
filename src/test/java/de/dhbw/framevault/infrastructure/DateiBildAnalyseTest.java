@@ -2,7 +2,9 @@ package de.dhbw.framevault.infrastructure;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.dhbw.framevault.application.BildAnalyse.Abgelehnt;
 import de.dhbw.framevault.application.BildAnalyse.Ergebnis;
@@ -22,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Arrays;
+import java.util.zip.CRC32;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -233,6 +236,76 @@ class DateiBildAnalyseTest {
         assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(datei)).grund());
     }
 
+    // COV-06 (docs/COVERAGE.md): Längenabwehr mit gültiger Prüfsumme bzw. erhaltener Marke.
+    // Jeweils gültige Vergleichsdatei akzeptiert, Variante abgelehnt, beide Dateien bytegleich.
+
+    @Test
+    void pngMitZwoelfByteIhdrUndGueltigerPruefsummeIstKeinBild() throws IOException {
+        byte[] gueltig = bild("png");
+        assertEquals(13, leseUInt32(gueltig, 8), "Vergleichsdatei beginnt mit 13-Byte-IHDR");
+        // IHDR mit 12 statt 13 Datenbytes, CRC-32 über Typ und gekürzte Daten neu berechnet;
+        // der Rest der Datei folgt unverändert ab dem ursprünglichen nächsten Block.
+        ByteArrayOutputStream variante = new ByteArrayOutputStream();
+        variante.write(gueltig, 0, 8);
+        schreibeUInt32(variante, 12);
+        variante.write(gueltig, 12, 4 + 12);
+        CRC32 crc = new CRC32();
+        crc.update(gueltig, 12, 4 + 12);
+        schreibeUInt32(variante, crc.getValue());
+        variante.write(gueltig, 33, gueltig.length - 33);
+
+        pruefeVergleichUndVariante("ihdr12.png", gueltig, variante.toByteArray());
+    }
+
+    @Test
+    void pngOhneIhdrAlsErstenBlockIstKeinBild() throws IOException {
+        byte[] gueltig = bild("png");
+        byte[] variante = gueltig.clone();
+        // Typ des ersten Blocks auf „IHDX“ ändern, Länge 13 behalten, CRC-32 passend neu setzen
+        variante[15] = 'X';
+        CRC32 crc = new CRC32();
+        crc.update(variante, 12, 4 + 13);
+        ByteArrayOutputStream pruefsumme = new ByteArrayOutputStream();
+        schreibeUInt32(pruefsumme, crc.getValue());
+        System.arraycopy(pruefsumme.toByteArray(), 0, variante, 29, 4);
+
+        pruefeVergleichUndVariante("ihdx.png", gueltig, variante);
+    }
+
+    @Test
+    void pngMitBlocklaengeUeberDateiendeIstKeinBild() throws IOException {
+        byte[] gueltig = bild("png");
+        byte[] variante = gueltig.clone();
+        // IHDR-Länge = Dateilänge: liegt hinter dem Dateiende, bleibt aber im int-Bereich, damit
+        // ohne Längenabwehr ein Lesen über das Array hinaus versucht würde.
+        ByteArrayOutputStream laenge = new ByteArrayOutputStream();
+        schreibeUInt32(laenge, gueltig.length);
+        System.arraycopy(laenge.toByteArray(), 0, variante, 8, 4);
+
+        pruefeVergleichUndVariante("ihdr_lang.png", gueltig, variante);
+    }
+
+    @Test
+    void jpegMitApp0SegmentlaengeEinsIstKeinBild() throws IOException {
+        byte[] gueltig = jpegMitApp0();
+        byte[] variante = gueltig.clone();
+        variante[4] = 0x00;
+        variante[5] = 0x01; // kleiner als die Mindestlänge 2 (Längenfeld selbst)
+
+        pruefeVergleichUndVariante("app0_1.jpg", gueltig, variante);
+    }
+
+    @Test
+    void jpegMitApp0SegmentlaengeUeberDateiendeIstKeinBild() throws IOException {
+        byte[] gueltig = jpegMitApp0();
+        assertTrue(gueltig.length < 65_535, "Vergleichsdatei kürzer als die gesetzte Segmentlänge");
+        byte[] variante = gueltig.clone();
+        variante[4] = (byte) 0xFF;
+        variante[5] = (byte) 0xFF; // 65.535 Byte, über die Restlänge hinaus
+
+        pruefeVergleichUndVariante("app0_65535.jpg", gueltig, variante);
+    }
+
     // ---------------------------------------------------------------- Lesbarkeit
 
     @Test
@@ -304,6 +377,46 @@ class DateiBildAnalyseTest {
             throw new IllegalStateException("Kein Writer für " + format);
         }
         return ausgabe.toByteArray();
+    }
+
+    /**
+     * Vergleichsdatei wird akzeptiert, Variante als KEIN_BILD abgelehnt; beide Dateien bleiben
+     * bytegleich. Zusätzlich muss schon die Strukturprüfung die Variante ablehnen: Diese Varianten
+     * würde auch der nachgelagerte Decoder zurückweisen, über {@code analysiere} allein bliebe ein
+     * Wegfall der Längenabwehr unbemerkt (Gegenprobe COV-06, 19.11.2026).
+     */
+    private void pruefeVergleichUndVariante(String name, byte[] gueltig, byte[] variante) throws IOException {
+        Path vergleich = schreibe("vergleich_" + name, gueltig);
+        Path manipuliert = schreibe(name, variante);
+        Bildformat format = DateiBildAnalyse.erkenneFormat(gueltig).orElseThrow();
+
+        assertTrue(DateiBildAnalyse.istVollstaendig(gueltig, format), "Vergleichsdatei strukturell vollständig");
+        assertFalse(DateiBildAnalyse.istVollstaendig(variante, format), "Strukturprüfung lehnt Variante ab");
+        geprueft(analyse.analysiere(vergleich));
+        assertEquals(ImportGrund.KEIN_BILD, abgelehnt(analyse.analysiere(manipuliert)).grund());
+
+        assertArrayEquals(gueltig, Files.readAllBytes(vergleich));
+        assertArrayEquals(variante, Files.readAllBytes(manipuliert));
+    }
+
+    /** Kleines JPEG, das direkt nach SOI mit dem APP0-Segment (FF E0) beginnt. */
+    private static byte[] jpegMitApp0() throws IOException {
+        byte[] jpeg = bild("jpg");
+        assertEquals(0xFF, jpeg[2] & 0xFF, "APP0-Marke erwartet");
+        assertEquals(0xE0, jpeg[3] & 0xFF, "APP0-Marke erwartet");
+        return jpeg;
+    }
+
+    private static long leseUInt32(byte[] inhalt, int pos) {
+        return ((long) (inhalt[pos] & 0xFF) << 24) | ((inhalt[pos + 1] & 0xFF) << 16)
+                | ((inhalt[pos + 2] & 0xFF) << 8) | (inhalt[pos + 3] & 0xFF);
+    }
+
+    private static void schreibeUInt32(ByteArrayOutputStream ziel, long wert) {
+        ziel.write((int) (wert >>> 24) & 0xFF);
+        ziel.write((int) (wert >>> 16) & 0xFF);
+        ziel.write((int) (wert >>> 8) & 0xFF);
+        ziel.write((int) wert & 0xFF);
     }
 
     private static Geprueft geprueft(Ergebnis ergebnis) {
