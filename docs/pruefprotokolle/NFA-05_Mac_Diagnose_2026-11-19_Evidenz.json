@@ -1,0 +1,184 @@
+{
+  "stand": "2026-11-19",
+  "diagnoseKeineAbnahme": true,
+  "commit": "2fbf5f222ebaf81e14d9403a89c377a6788480d5",
+  "archivSha256": "553b200fffda20737d89b6857e7b8f0b5eb546024e0a2b88824567366c5502bf",
+  "manifestSha256": "e756cda90c04331709f384bcf8509f7b262e259d4fb5e01ac4ef9d8aa71e1eaf",
+  "bildschirmkalibrierung": {
+    "tests": 1,
+    "fehler": 0,
+    "fehlschlaege": 0,
+    "skips": 0,
+    "rohLogSha256": "f4d145ab7685673a40c0a76681a30bfe8be06d89417c556de30e638f280dd56c"
+  },
+  "umgebung": {
+    "rechner": "MacBook Air Mac16,13",
+    "prozessor": "Apple M4, 10 Kerne",
+    "ramGB": 16,
+    "os": "macOS 26.6.2 (25G83), arm64",
+    "java": "JetBrains JBR 21.0.8+9-b1038.72",
+    "javafx": "21.0.6+3",
+    "maven": "3.9.11",
+    "stromversorgung": "Akku",
+    "lowPowerMode": false,
+    "panelAufloesungPixel": [
+      2880,
+      1864
+    ],
+    "javaFxBildschirmLogisch": [
+      1710,
+      1107
+    ],
+    "skalierung": [
+      2.0,
+      2.0
+    ],
+    "sceneLogisch": [
+      1280,
+      800
+    ],
+    "bildnachweisPixel": [
+      1280,
+      800
+    ]
+  },
+  "laeufe": [
+    {
+      "lauf": "basis",
+      "instrumentiert": false,
+      "serieEndeUtc": "2026-11-19T22:34:11.628616Z",
+      "akkuProzent": 46,
+      "prozessId": 37614,
+      "dauerNanos": 551150667,
+      "status": "INNERHALB_2000_MS",
+      "maximalVollstaendigSichtbar": 30,
+      "bildschirmaufnahmen": 2,
+      "prozessBeendet": true,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "ausgangsbestandUnveraendert": true,
+      "rohSerieSha256": "5d275efc6a514efb98968ddb17a635b716353250604a21d0aab14f20664fdcb0",
+      "rohLaufSha256": "34b5d89aa2c032ce63e09c374dd2e136d2fe83b1ad4bd61f6d72b41b7dc4b258",
+      "bildnachweisSha256": "8bc669a09911ab67915ecfb1341446b2be35112dfe7bb047f1ac908579db453d"
+    },
+    {
+      "lauf": "phasen",
+      "instrumentiert": true,
+      "serieEndeUtc": "2026-11-19T22:36:22.101454Z",
+      "akkuProzent": 46,
+      "prozessId": 38539,
+      "dauerNanos": 512515833,
+      "status": "INNERHALB_2000_MS",
+      "maximalVollstaendigSichtbar": 30,
+      "bildschirmaufnahmen": 2,
+      "prozessBeendet": true,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "ausgangsbestandUnveraendert": true,
+      "rohSerieSha256": "b3556c246318d287e8c040288fb595343ef4edcd6967c835ab9b51e67400e8b6",
+      "rohLaufSha256": "adb3dae5f7f78f7c0b1709e72181aeb23a484f0ae14218cb64111456a8bc4fd1",
+      "bildnachweisSha256": "8bc669a09911ab67915ecfb1341446b2be35112dfe7bb047f1ac908579db453d"
+    },
+    {
+      "lauf": "kontrolle",
+      "instrumentiert": false,
+      "serieEndeUtc": "2026-11-19T22:37:28.554442Z",
+      "akkuProzent": 45,
+      "prozessId": 39199,
+      "dauerNanos": 535561792,
+      "status": "INNERHALB_2000_MS",
+      "maximalVollstaendigSichtbar": 30,
+      "bildschirmaufnahmen": 2,
+      "prozessBeendet": true,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "ausgangsbestandUnveraendert": true,
+      "rohSerieSha256": "ab5b2113ad1e2a8771f75211392330c4bbccb47eeed4411b15c9c156c193d650",
+      "rohLaufSha256": "d89b909769e82040974493c2665cab4a456fb807c23114d908c42f97075a68e3",
+      "bildnachweisSha256": "8bc669a09911ab67915ecfb1341446b2be35112dfe7bb047f1ac908579db453d"
+    }
+  ],
+  "phasenprobe": {
+    "endeZuEnde_ms": 512.515833,
+    "phasen": {
+      "bilddienst": {
+        "n": 1,
+        "start_ms": 1.505,
+        "ende_ms": 59.315541,
+        "summe_ms": 57.810541,
+        "max_ms": 57.810541
+      },
+      "json_bestand": {
+        "n": 1,
+        "start_ms": 1.508291,
+        "ende_ms": 9.097625,
+        "summe_ms": 7.589334,
+        "max_ms": 7.589334
+      },
+      "dateistatus": {
+        "n": 1000,
+        "start_ms": 9.723708,
+        "ende_ms": 59.306708,
+        "summe_ms": 46.192695,
+        "max_ms": 1.377541
+      },
+      "galerie_einbau": {
+        "n": 1,
+        "start_ms": 95.7705,
+        "ende_ms": 100.538,
+        "summe_ms": 4.7675,
+        "max_ms": 4.7675
+      },
+      "scene_css": {
+        "n": 13,
+        "start_ms": 1.531583,
+        "ende_ms": 459.235666,
+        "summe_ms": 9.291667,
+        "max_ms": 4.865042
+      },
+      "scene_layout": {
+        "n": 13,
+        "start_ms": 5.580041,
+        "ende_ms": 460.296,
+        "summe_ms": 71.648251,
+        "max_ms": 53.024833
+      },
+      "geometriepruefung": {
+        "n": 12,
+        "start_ms": 102.649208,
+        "ende_ms": 464.620958,
+        "summe_ms": 8.420541,
+        "max_ms": 1.113292
+      }
+    },
+    "erste_30": {
+      "anfrage_fruehester_start_ms": 170.473416,
+      "anfrage_letztes_ende_ms": 182.270333,
+      "lesen_decode_fruehester_start_ms": 172.234291,
+      "lesen_decode_letztes_ende_ms": 363.283208,
+      "lesen_decode_summe_worker_ms": 657.181961,
+      "lesen_decode_einzel_median_ms": 14.0186465,
+      "fx_fertig_letztes_ende_ms": 366.240291,
+      "decoder_zu_fx_warte_median_ms": 0.134021,
+      "decoder_zu_fx_warte_max_ms": 30.536167
+    },
+    "aufnahmen": [
+      {
+        "nummer": 1,
+        "geometrie_ende_ms": 381.482416,
+        "aufnahme_start_ms": 381.488833,
+        "aufnahme_ms": 76.783958,
+        "farbpruefung_ms": 0.917375,
+        "farbpruefung_ende_ms": 459.198375
+      },
+      {
+        "nummer": 2,
+        "geometrie_ende_ms": 464.620958,
+        "aufnahme_start_ms": 464.6245,
+        "aufnahme_ms": 47.64675,
+        "farbpruefung_ms": 0.240042,
+        "farbpruefung_ende_ms": 512.512583
+      }
+    ]
+  }
+}

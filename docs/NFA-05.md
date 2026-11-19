@@ -90,6 +90,11 @@ Abnahme: mindestens **9 von 10** Läufen mit bestätigter Sicht innerhalb von **
 
 **Bisherige Vorabwerte, keine Freigabe:** Laut Niklas beträgt seine Windows-Akkuserie **3,90–4,26 s, 0/10 innerhalb von 2 s**. Diese über #33 dokumentierte Vorabserie wurde hier nicht selbst gemessen. Eine Mac-Einzelprobe ist ebenfalls kein formaler Zehnernachweis. Die Zeitüberschreitung ist offen; Erfassungskosten werden nicht vom formalen Ende-zu-Ende-Wert abgezogen. Kein Grenzwertwechsel ohne Auftraggeberfreigabe. [Einordnung der Vorabserie und vorgesehene Phasendiagnose](../TESTING.md#16112026--reviewkorrektur-der-kachelgalerie-in-pr-33).
 
+Die [Mac-Diagnose vom 19.11.2026](pruefprotokolle/NFA-05_Mac_Diagnose_2026-11-19.md)
+dokumentiert zwei unveränderte Einzelproben und eine separate Phasenprobe auf
+`2fbf5f2` mit dem gemeinsamen v2-Archiv. Der entsprechende Windows-Probelauf
+und die formalen Zehnerserien stehen aus.
+
 ## Übergabepunkte für Niklas
 
 - UI-Kachelgalerie und Kontrastkorrektur stammen von Niklas und sind mit #33 integriert. Der Messcode setzt weiterhin `#alben`, `#album-oeffnen` und einen Parent mit `#galerie` voraus. Die Vorschauen verwenden wie bisher echte `Image`-Datei-URLs; es werden keine zusätzlichen IDs an Kacheln verlangt. Änderungen dieser vorhandenen Einstiegspunkte vor Integration abgleichen.
