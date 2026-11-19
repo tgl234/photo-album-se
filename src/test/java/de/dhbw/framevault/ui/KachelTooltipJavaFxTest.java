@@ -145,6 +145,17 @@ class KachelTooltipJavaFxTest {
         }
     }
 
+    @Test
+    @EnabledIfSystemProperty(named = "framevault.tooltipMausdiagnose", matches = "true")
+    void physischeUndRobotMausImSelbenFensterVergleichen() throws Exception {
+        // Eigenständige, manuell unterstützte Diagnose; nie Teil der nativen Abnahme.
+        try (Fenster f = new Fenster(true)) {
+            warteFx("Diagnosefenster hat Fokus", f.stage::isFocused, () -> "Fokus=" + f.stage.isFocused());
+            Button kachel = fx(() -> sichtbareKachel(f, f.fotos.getFirst()));
+            KachelMausVergleichDiagnose.ausfuehren(f.stage, f.galerie, kachel);
+        }
+    }
+
     @Test void programmgesteuertesRecyclingSchliesstAktualisiertUndVerwendetHinweisWieder() throws Exception {
         try (Fenster f = new Fenster()) {
             Button kachel = fx(() -> sichtbareKachel(f, f.fotos.getFirst()));
@@ -328,7 +339,7 @@ class KachelTooltipJavaFxTest {
             fx(() -> { galerie.schliessen(); stage.close(); return null; });
         }
     }
-    private static <T> T fx(Callable<T> aufgabe) {
+    static <T> T fx(Callable<T> aufgabe) {
         assertFalse(Platform.isFxApplicationThread(), "FutureTask.get darf den FX-Thread nicht blockieren");
         FutureTask<T> task = new FutureTask<>(aufgabe);
         Platform.runLater(task);
