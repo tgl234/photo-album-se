@@ -20,6 +20,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.event.EventHandler;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -65,7 +66,10 @@ class KachelTooltipJavaFxTest {
 
     @Test void nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten() throws Exception {
         try (Fenster f = new Fenster(true)) {
-            warteFx("Testfenster hat Fokus", f.stage::isFocused, () -> "Fokus=" + f.stage.isFocused());
+            warteFx("Testfenster ist sichtbar, aktiv und nicht minimiert",
+                    () -> f.stage.isShowing() && !f.stage.isIconified() && f.stage.isFocused(),
+                    () -> "Fokus=" + f.stage.isFocused() + ", sichtbar=" + f.stage.isShowing()
+                            + ", minimiert=" + f.stage.isIconified());
             Tooltip vorherigerHinweis = null;
             // Kein Event.fireEvent und kein Tooltip.show in dieser nativen Probe.
             for (Photo foto : f.fotos.subList(0, 2)) {
@@ -78,30 +82,32 @@ class KachelTooltipJavaFxTest {
                     Bounds b = f.galerie.localToScreen(f.galerie.getLayoutBounds());
                     return new Point2D(b.getMinX() + 1, b.getMinY() + 1);
                 });
-                fx(() -> { maus.robot.mouseMove(aussen); return null; });
-                warteFx("Maus hat die Kachel verlassen und alter Popup ist geschlossen",
-                        () -> !kachel.isHover() && amZiel(maus, aussen)
+                fx(() -> { maus.bewegen(aussen); return null; });
+                warteFx("Austritt: Bewegung in Szene zugestellt, Kachel verlassen, alter Popup geschlossen",
+                        () -> maus.inSzeneAngekommen() && !kachel.isHover() && amZiel(maus, aussen)
                                 && (alterHinweis == null || !alterHinweis.isShowing()),
                         () -> diagnose(f, kachel, maus));
                 Point2D eintritt = fx(() -> punktIn(kachel, 0.35));
-                fx(() -> { maus.robot.mouseMove(eintritt); return null; });
-                warteFx("Zeiger erreicht die Bildschirmposition der Kachel bei " + eintritt,
-                        () -> amZiel(maus, eintritt),
+                fx(() -> { maus.bewegen(eintritt); return null; });
+                warteFx("Eintritt: Bewegung erreicht Szene und richtige Kachel bei " + eintritt,
+                        () -> maus.inSzeneAngekommen() && maus.szeneTrifftKachel && amZiel(maus, eintritt),
                         () -> diagnose(f, kachel, maus));
 
                 // Die erste Position garantiert noch kein ausgeliefertes Maus-
                 // ereignis. Eine weitere reale Bewegung innerhalb sichert den
                 // Eintritt; erst nach bestätigtem Hover die Tooltip-Bewegung senden.
                 Point2D mitte = fx(() -> punktIn(kachel, 0.5));
-                fx(() -> { maus.robot.mouseMove(mitte); return null; });
+                fx(() -> { maus.bewegen(mitte); return null; });
                 warteFx("Native Maus löst Hover an der richtigen Kachel aus bei " + mitte,
-                        () -> kachel.isHover() && amZiel(maus, mitte) && kachel.getTooltip() != null,
+                        () -> maus.inSzeneAngekommen() && maus.szeneTrifftKachel
+                                && kachel.isHover() && amZiel(maus, mitte) && kachel.getTooltip() != null,
                         () -> diagnose(f, kachel, maus));
                 Point2D innen = fx(() -> punktIn(kachel, 0.65));
                 int vorher = fx(() -> maus.bewegt);
-                fx(() -> { maus.robot.mouseMove(innen); return null; });
+                fx(() -> { maus.bewegen(innen); return null; });
                 warteFx("MOUSE_MOVED innerhalb der richtigen Kachel bei " + innen,
-                        () -> maus.bewegt > vorher && kachel.isHover() && amZiel(maus, innen)
+                        () -> maus.inSzeneAngekommen() && maus.szeneTrifftKachel
+                                && maus.bewegt > vorher && kachel.isHover() && amZiel(maus, innen)
                                 && kachel.localToScreen(kachel.getBoundsInLocal()).contains(maus.letzteBewegung),
                         () -> diagnose(f, kachel, maus));
                 warteFx("Tooltip ist mit den erwarteten Fotodaten erschienen",
@@ -120,7 +126,7 @@ class KachelTooltipJavaFxTest {
                 });
                 vorherigerHinweis = fx(kachel::getTooltip);
                 fx(() -> { System.out.println("NATIVE_TOOLTIP_OK Foto=" + foto.id() + ", "
-                        + diagnose(f, kachel, maus)); return null; });
+                        + diagnose(f, kachel, maus)); maus.schliessen(); return null; });
             }
         }
     }
@@ -199,22 +205,75 @@ class KachelTooltipJavaFxTest {
     }
     private static String diagnose(Fenster f, Button kachel, Mausbeobachtung maus) {
         Tooltip t = kachel.getTooltip();
-        return "Fokus=" + f.stage.isFocused() + ", Hover=" + kachel.isHover()
+        return "Fenster[sichtbar=" + f.stage.isShowing() + ", minimiert=" + f.stage.isIconified()
+                + ", Fokus=" + f.stage.isFocused() + ", Szenenfokus=" + f.stage.getScene().getFocusOwner()
+                + "], Hover=" + kachel.isHover() + ", Soll=" + maus.ziel
                 + ", Maus=" + maus.robot.getMousePosition() + ", Kachel="
                 + kachel.localToScreen(kachel.getBoundsInLocal()) + ", MOUSE_MOVED=" + maus.bewegt
-                + ", Ereignisposition=" + maus.letzteBewegung + ", Tooltip="
+                + ", Kachel[ENTERED=" + maus.eingetreten + ", EXITED=" + maus.ausgetreten
+                + ", Ereignisposition=" + maus.letzteBewegung + "]"
+                + ", Szene[MOVED=" + maus.szeneBewegt + ", ENTERED=" + maus.szeneEintritt
+                + ", EXITED=" + maus.szeneAustritt + ", Position=" + maus.szenePosition
+                + ", Ziel=" + maus.szeneZiel + ", Pick=" + maus.szenePick
+                + ", richtigeKachel=" + maus.szeneTrifftKachel + "]" + ", Tooltip="
                 + (t == null ? "fehlt" : "aktiv=" + t.isActivated() + ", sichtbar=" + t.isShowing())
                 + ", outputScale=" + f.stage.getOutputScaleX() + "x" + f.stage.getOutputScaleY();
     }
     private static final class Mausbeobachtung {
         final Robot robot = new Robot();
-        int bewegt;
+        final Button kachel;
+        final EventHandler<MouseEvent> kachelFilter;
+        final EventHandler<MouseEvent> szeneFilter;
+        int bewegt, eingetreten, ausgetreten, szeneBewegt, szeneEintritt, szeneAustritt, vorBewegung;
         Point2D letzteBewegung;
+        Point2D ziel, szenePosition;
+        String szeneZiel, szenePick;
+        boolean szeneTrifftKachel;
         Mausbeobachtung(Button kachel) {
-            kachel.addEventFilter(MouseEvent.MOUSE_MOVED, e -> {
-                bewegt++;
-                letzteBewegung = new Point2D(e.getScreenX(), e.getScreenY());
-            });
+            this.kachel = kachel;
+            kachelFilter = e -> {
+                if (e.getEventType() == MouseEvent.MOUSE_MOVED) {
+                    bewegt++;
+                    letzteBewegung = new Point2D(e.getScreenX(), e.getScreenY());
+                } else if (e.getEventType() == MouseEvent.MOUSE_ENTERED_TARGET
+                        || e.getEventType() == MouseEvent.MOUSE_ENTERED) { eingetreten++; }
+                else if (e.getEventType() == MouseEvent.MOUSE_EXITED_TARGET
+                        || e.getEventType() == MouseEvent.MOUSE_EXITED) { ausgetreten++; }
+            };
+            szeneFilter = e -> {
+                if (e.getEventType() == MouseEvent.MOUSE_ENTERED_TARGET) { szeneEintritt++; }
+                else if (e.getEventType() == MouseEvent.MOUSE_EXITED_TARGET) { szeneAustritt++; }
+                if (e.getEventType() != MouseEvent.MOUSE_MOVED) { return; }
+                szeneBewegt++;
+                szenePosition = new Point2D(e.getScreenX(), e.getScreenY());
+                szeneZiel = beschreiben(e.getTarget());
+                szenePick = beschreiben(e.getPickResult().getIntersectedNode());
+                szeneTrifftKachel = trifft(e.getTarget());
+            };
+            kachel.addEventFilter(MouseEvent.ANY, kachelFilter);
+            kachel.getScene().addEventFilter(MouseEvent.ANY, szeneFilter);
+        }
+        void bewegen(Point2D punkt) {
+            ziel = punkt;
+            vorBewegung = szeneBewegt;
+            robot.mouseMove(punkt);
+        }
+        boolean inSzeneAngekommen() {
+            // getMousePosition kann schon stimmen, obwohl noch kein Ereignis zugestellt wurde.
+            return szeneBewegt > vorBewegung && szenePosition.distance(ziel) <= 1.5;
+        }
+        private boolean trifft(Object ziel) {
+            if (ziel instanceof Node node) {
+                for (Node n = node; n != null; n = n.getParent()) { if (n == kachel) { return true; } }
+            }
+            return false;
+        }
+        private static String beschreiben(Object ziel) {
+            return ziel instanceof Node n ? n.getClass().getSimpleName() + "#" + n.getId() : String.valueOf(ziel);
+        }
+        void schliessen() {
+            kachel.removeEventFilter(MouseEvent.ANY, kachelFilter);
+            kachel.getScene().removeEventFilter(MouseEvent.ANY, szeneFilter);
         }
     }
     private static final class Fenster implements AutoCloseable {
@@ -251,6 +310,7 @@ class KachelTooltipJavaFxTest {
         }
     }
     private static <T> T fx(Callable<T> aufgabe) {
+        assertFalse(Platform.isFxApplicationThread(), "FutureTask.get darf den FX-Thread nicht blockieren");
         FutureTask<T> task = new FutureTask<>(aufgabe);
         Platform.runLater(task);
         try { return task.get(10, TimeUnit.SECONDS); }
@@ -258,15 +318,40 @@ class KachelTooltipJavaFxTest {
     }
     private static void warteFx(String erwartet, BooleanSupplier bedingung, Supplier<String> diagnose)
             throws Exception {
+        assertFalse(Platform.isFxApplicationThread(), "Zustandswartezeit gehört auf den JUnit-Thread");
         CompletableFuture<Void> fertig = new CompletableFuture<>();
         fx(() -> {
             new AnimationTimer() {
                 final long frist = System.nanoTime() + TimeUnit.SECONDS.toNanos(6);
+                int pulse, queueAntworten;
+                boolean queueOffen;
+                long vorher, groesstePulsluecke, laengsteBedingung;
+                String fortschritt() {
+                    return "FX[pulse=" + pulse + ", runLater=" + queueAntworten
+                            + ", maxPulslueckeMs=" + groesstePulsluecke / 1_000_000.0
+                            + ", maxBedingungMs=" + laengsteBedingung / 1_000_000.0 + "]";
+                }
                 @Override public void handle(long jetzt) {
                     try {
-                        if (bedingung.getAsBoolean()) { stop(); fertig.complete(null); }
+                        pulse++;
+                        if (vorher != 0) { groesstePulsluecke = Math.max(groesstePulsluecke, jetzt - vorher); }
+                        vorher = jetzt;
+                        // Höchstens ein nicht blockierender Queue-Marker gleichzeitig.
+                        if (!queueOffen) {
+                            queueOffen = true;
+                            Platform.runLater(() -> { queueAntworten++; queueOffen = false; });
+                        }
+                        long start = System.nanoTime();
+                        boolean erreicht = bedingung.getAsBoolean();
+                        laengsteBedingung = Math.max(laengsteBedingung, System.nanoTime() - start);
+                        if (erreicht && queueAntworten > 0) {
+                            stop();
+                            System.out.println("FX_WAIT_OK " + erwartet + ": " + fortschritt());
+                            fertig.complete(null);
+                        }
                         else if (System.nanoTime() >= frist) {
-                            stop(); fertig.completeExceptionally(new AssertionError(erwartet + ": " + diagnose.get()));
+                            stop(); fertig.completeExceptionally(new AssertionError(erwartet + ": "
+                                    + diagnose.get() + ", " + fortschritt()));
                         }
                     } catch (Throwable fehler) { stop(); fertig.completeExceptionally(fehler); }
                 }
@@ -274,6 +359,15 @@ class KachelTooltipJavaFxTest {
             return null;
         });
         try { fertig.get(8, TimeUnit.SECONDS); }
-        catch (ExecutionException e) { throw new AssertionError(e.getCause()); }
+        catch (ExecutionException | TimeoutException e) {
+            // Auch bei blockiertem FX-Thread vom JUnit-Thread aus auswertbar.
+            Thread.getAllStackTraces().forEach((thread, stack) -> {
+                if (thread.getName().equals("JavaFX Application Thread")) {
+                    System.err.println("FX_THREAD " + thread.getState());
+                    for (StackTraceElement element : stack) { System.err.println("  at " + element); }
+                }
+            });
+            throw new AssertionError(erwartet, e instanceof ExecutionException ? e.getCause() : e);
+        }
     }
 }
