@@ -19,6 +19,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 
 | Thema / Zuordnung | Datei | Übernommener Umfang |
 | --- | --- | --- |
+| PL-01 – JaCoCo-Schichtenanalyse | [pl-01-jacoco-schichtenanalyse.md](pl-01-jacoco-schichtenanalyse.md) | Getrennte Standard-/JavaFX-Coverage, Bewertung je Schicht und priorisierte Folgeprüfungen vom 18.11.2026 |
 | Block 2 – User-Story-Backlog (Lennart) | [block-2-user-stories.md](block-2-user-stories.md) | Nachträgliche Ableitung der neun v1.0-Stories aus Requirements v2.3, UC-/FA-/AK-Zuordnung und Versionsabgrenzung vom 18.11.2026 |
 | PL-01 – Build-Gerüst | [pl-01-build.md](pl-01-build.md) | Kurzangaben vom 21.10.2026; PL-01 aus dem Thema abgeleitet |
 | Datenvertrag | [datenvertrag.md](datenvertrag.md) | Kurzangaben vom 05.11.2026 |
