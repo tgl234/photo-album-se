@@ -222,6 +222,7 @@ class KachelTooltipJavaFxTest {
         return "Fenster[sichtbar=" + f.stage.isShowing() + ", minimiert=" + f.stage.isIconified()
                 + ", Fokus=" + f.stage.isFocused() + ", Szenenfokus=" + f.stage.getScene().getFocusOwner()
                 + "], Hover=" + kachel.isHover() + ", Soll=" + maus.ziel
+                + ", vorAufruf=" + maus.vorAufruf + ", direktNachAufruf=" + maus.nachAufruf
                 + ", Maus=" + maus.robot.getMousePosition() + ", Kachel="
                 + kachel.localToScreen(kachel.getBoundsInLocal()) + ", MOUSE_MOVED=" + maus.bewegt
                 + ", Kachel[ENTERED=" + maus.eingetreten + ", EXITED=" + maus.ausgetreten
@@ -240,7 +241,7 @@ class KachelTooltipJavaFxTest {
         final EventHandler<MouseEvent> szeneFilter;
         int bewegt, eingetreten, ausgetreten, szeneBewegt, szeneEintritt, szeneAustritt, vorBewegung;
         Point2D letzteBewegung;
-        Point2D ziel, szenePosition;
+        Point2D ziel, szenePosition, vorAufruf, nachAufruf;
         String szeneZiel, szenePick;
         boolean szeneTrifftKachel;
         Mausbeobachtung(Button kachel) {
@@ -270,7 +271,11 @@ class KachelTooltipJavaFxTest {
         void bewegen(Point2D punkt) {
             ziel = punkt;
             vorBewegung = szeneBewegt;
+            vorAufruf = robot.getMousePosition();
             robot.mouseMove(punkt);
+            nachAufruf = robot.getMousePosition();
+            System.out.println("NATIVE_MOVE Soll=" + ziel + ", vorher=" + vorAufruf
+                    + ", direktDanach=" + nachAufruf + ", SzeneVorher=" + vorBewegung);
         }
         boolean inSzeneAngekommen() {
             // getMousePosition kann schon stimmen, obwohl noch kein Ereignis zugestellt wurde.
