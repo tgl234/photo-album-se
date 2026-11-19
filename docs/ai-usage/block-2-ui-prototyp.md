@@ -34,4 +34,15 @@ für die reine Doku-Änderung. Fremdes Review, CI und Merge bleiben erforderlich
 Peer-Team-Übung oder „Grill me“-Durchführung gefunden; einzelne verworfene Vorschläge werden nicht
 zu einem solchen Protokoll umgedeutet.
 
+## 19.11.2026 – Lennarts Review und main-Konflikte
+
+Mit Codex/gh die offenen Hinweise gelesen und main `5fd5596` in #45 integriert. README,
+TESTING und die KI-Übersicht additiv aufgelöst: Prototyp-, User-Story- (#43) und Coverage-Einträge
+bleiben erhalten. Auf der Prototypseite einen separaten, auf `c96955f30384f240561970720f36179811d41507`
+festgelegten Checkout samt PR-Fetch, JDK-21-/Wrapper-Start, isoliertem Datenordner und konkreten
+UC-01-/UC-05-Schritten ergänzt. AK-05.1 als fachlichen Bezug mit ungeprüfter Leerraumbereinigung
+präzisiert. Gegen genau diesen Quellstand Main, Datenordner-Eigenschaft, Build und UI-Aktionen
+abgeglichen; Links/Anker, Erhalt der Nachweisblöcke und Diff geprüft. Keine neue App-/Mac-Abnahme
+oder Performance-Messung; vorhandenen Windows-Lauf nur verlinkt.
+
 [Gemeinsame Regeln](../../AI_USAGE.md) · [Nachweisübersicht](README.md).

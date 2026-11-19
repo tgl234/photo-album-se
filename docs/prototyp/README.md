@@ -17,11 +17,75 @@ Echte, unveränderte Fensteraufnahmen unter Windows 11/JDK 21/JavaFX 21.0.6, üb
 JavaFX-Szene 1280 × 800 logische Pixel. Nur künstliche blaue/orange Testbilder und ein eigener
 isolierter FrameVault-Datenordner; keine persönlichen Fotos, keine Mockups.
 
+## Prototyp selbst ausprobieren
+
+Voraussetzungen: Git, **JDK 21**, ein Desktop mit Fenstersystem und beim ersten Build Internet
+für den Maven-Wrapper. Die [Start-/Prüfanleitung auf dem gezeigten App-Stand](https://github.com/tgl234/photo-album-se/blob/c96955f30384f240561970720f36179811d41507/docs/ENTWICKLUNG.md)
+erklärt JDK-Auswahl, Maven-Start und `framevault.home`; die folgenden Schritte ergänzen den Import.
+In einem **neuen, noch nicht existierenden** Checkout arbeiten. Der explizite PR-Fetch macht den
+App-Commit auch erreichbar, solange #38 noch offen ist; ein Checkout von main allein genügt nicht.
+
+```text
+git clone --no-checkout https://github.com/tgl234/photo-album-se.git FrameVault-Prototyp
+cd FrameVault-Prototyp
+git fetch origin refs/pull/38/head
+git checkout --detach c96955f30384f240561970720f36179811d41507
+git rev-parse HEAD
+```
+
+**Windows / PowerShell:** JDK 21 nach der verlinkten Anleitung auswählen. Der Wrapper muss bei
+`-version` Java 21 melden. Diesen Block in derselben Sitzung ausführen; die zweite Startzeile erst
+nach dem vollständigen Schließen der ersten App erreichen lassen. Beide Starts nutzen denselben
+neuen Testdatenordner; der reguläre FrameVault-Bestand wird nicht geöffnet.
+
+```powershell
+.\mvnw.cmd -version
+$prototypDaten = Join-Path ([IO.Path]::GetTempPath()) ('framevault-prototyp-' + [guid]::NewGuid())
+$prototypOptionenVorher = $env:JAVA_TOOL_OPTIONS
+try {
+    $env:JAVA_TOOL_OPTIONS = ($prototypOptionenVorher + ' -Dframevault.home="' + $prototypDaten + '"').Trim()
+    .\mvnw.cmd javafx:run
+    .\mvnw.cmd javafx:run
+} finally {
+    $env:JAVA_TOOL_OPTIONS = $prototypOptionenVorher
+}
+```
+
+**macOS / Terminal:** ein installiertes JDK 21 auswählen und dieselben zwei Starts ausführen.
+Der temporäre Ordner bleibt für die Kontrolle erhalten.
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+./mvnw -version
+prototyp_daten=$(mktemp -d -t framevault-prototyp)
+JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dframevault.home=\"$prototyp_daten\"" ./mvnw javafx:run
+JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dframevault.home=\"$prototyp_daten\"" ./mvnw javafx:run
+```
+
+1. Außerhalb dieses Datenordners in einem eigenen Testbildordner mit einem Bildeditor zwei
+   kleine künstliche Bilder als `01-gueltig.jpg` und `02-gueltig.png` speichern (verschiedene
+   Bildinhalte, zusammen deutlich unter 20 MiB je Datei). Mit einem Texteditor als reinen Text
+   `03-beschaedigt.jpg` anlegen; tatsächliche Endung `.jpg`, nicht `.jpg.txt`. Keine privaten Fotos.
+2. **UC-01:** „Neues Album …“, `Prototyp A`, „Erstellen“. Erwartet: das neue Album ist in der
+   Übersicht auswählbar. Mit „Album öffnen“ öffnen; es ist zunächst leer.
+3. **UC-05:** „Fotos importieren …“, den Testbildordner öffnen und alle drei Dateien gemeinsam
+   auswählen (Strg bzw. Cmd für Mehrfachauswahl), „Öffnen“. Erwartet: Bericht **2 übernommen,
+   1 abgelehnt** mit Grund zum beschädigten Inhalt; nach Schließen des Berichts zwei Vorschauen
+   in `Prototyp A`, kein Eintrag für die beschädigte Datei. Die Zeilen folgen der vom nativen
+   Dialog gelieferten Reihenfolge; diese kann zwischen Plattformen abweichen.
+4. Dateidialog nochmals öffnen und „Abbrechen“: keine neuen Fotos und kein neuer Bericht.
+   App vollständig schließen. Beim zweiten Start `Prototyp A` öffnen: beide gültigen Bilder
+   bleiben sichtbar. Die externen Testbilder bleiben unverändert.
+
+Dies ist eine **Anleitung**, kein neu ausgeführter Abnahmelauf. Der tatsächliche Windows-Nachweis
+auf diesem App-Commit ist unten verlinkt; eine native Mac-Abnahme wird hier nicht behauptet.
+
 ## UC-01 – Album erstellen
 
 In der Übersicht „Neues Album …“ wählen, `Import-Abnahme A` eingeben und „Erstellen“ betätigen.
 Das neue leere Album erscheint anschließend gespeichert in der Übersicht.
-Bezug: [UC-01 / FA-05](../../REQUIREMENTS.md#uc-01--album-erstellen), AK-05.1.
+Fachlicher Bezug: [UC-01 / FA-05](../../REQUIREMENTS.md#uc-01--album-erstellen), AK-05.1.
+Die Aufnahme prüft die in AK-05.1 verlangte Rand-Leerraumbereinigung nicht.
 
 ![Echtes Albumformular mit dem Namen Import-Abnahme A](uc01-album-erstellen.jpg)
 

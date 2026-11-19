@@ -54,10 +54,12 @@ Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine 
 | --- | --- |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | Anforderungen, Use Cases, Geschäftsregeln, Akzeptanzkriterien |
 | [docs/prototyp/](docs/prototyp/README.md) | Aktueller evolutionärer UI-Prototyp: echte UC-01-/UC-05-Fensteraufnahmen mit App-Commit |
+| [Issues.md](Issues.md) | User-Story-Backlog für v1.0 mit UC-/FA-/AK-Bezügen und Versionsgrenzen |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Schichten, Klassen- und Sequenzdiagramme |
-| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter) |
+| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter, ADR-004 KI-Komponente als Entwurf/Won't) |
 | [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) | Datenformat, Schnittstellen, Lösch- und Recovery-Regeln (D1–D6) |
 | [TESTING.md](TESTING.md) | ausgeführte Tests und Prüfprotokolle |
+| [docs/COVERAGE.md](docs/COVERAGE.md) | JaCoCo je Schicht, Vergleich Standard/JavaFX und priorisierte Testlücken |
 | [CHANGE_REQUEST.md](CHANGE_REQUEST.md) | CR-1 für v1.1.0 |
 | [AI_USAGE.md](AI_USAGE.md) | Gemeinsame Regeln und [KI-Nachweise pro Arbeitspaket](docs/ai-usage/) |
 | [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
