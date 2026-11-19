@@ -1,5 +1,23 @@
 # PL-01 – Main-Anbindung der Bildanzeige
 
+## 19.11.2026 – Mac-Gegenprobe zum integrierten Fotoimport
+
+- **Auftrag und Werkzeuge:** Lennart beauftragte die Planung, Durchführung und
+  Nachkontrolle der Mac-Gegenprobe zu #38. Codex, Git/GitHub, Maven/JavaFX und
+  lokale Prüfskripte für künstliche Testbilder sowie Hash-, Zeit- und JSON-Vergleiche;
+  CUA zur Fenstererfassung versucht.
+- **Übernommen und verworfen:** Drei echte Main-Starts in einem isolierten Checkout
+  und mit eigenen synthetischen Dateien. CUA konnte das Java-Fenster nicht erfassen.
+  Lennart bediente und bestätigte die sichtbaren Schritte im nativen Fenster;
+  Rechnerprüfungen und Nutzerbeobachtungen sind getrennt dokumentiert. Keine
+  Anwendungskorrektur aus der beobachteten Abweichung abgeleitet.
+- **Prüfung und Bewertung:** Unabhängiger Abgleich von Originalen, Bestand und
+  Kopien je Phase. Nach Rückgabe der Testkopie stimmt der Dateibestand wieder mit
+  dem Importstand überein. JavaFX-Verify mit JDK 21: 388 bestanden, zwei
+  Mess-Opt-ins, keine Fehler. Die sichtbare Dialogreihenfolge weicht vom Bericht ab
+  und bleibt als konkreter UC-05-Befund festgehalten.
+  [Mac-Prüfprotokoll](../pruefprotokolle/PL-01_Import_macOS_2026-11-19.md).
+
 ## 12.11.2026 – Umsetzung und Prüfung, Teil von #14
 
 **Verantwortung:** Lennart. **Werkzeug:** Codex; genaue Modellversion nicht separat ermittelt. Verwendet: lokale Datei-/Codeprüfung, Patch-/Shellwerkzeuge, Maven/JUnit/JavaFX; CUA-Erfassungsversuch für das Main-Fenster. Keine Skill-Nutzung für dieses Implementierungspaket. [Gemeinsame Regeln](../../AI_USAGE.md).

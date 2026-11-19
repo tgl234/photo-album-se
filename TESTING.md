@@ -67,6 +67,20 @@ für ihr fachliches Review zuständig. Echte Screenshots werden im getrennten Bl
 verwendet, dieser App-Test dort nur referenziert. Rohdaten/Logs lokal unter
 `.review-artifacts/20261118-abnahme-block2/`; #36 und bestehende Messprotokolle unverändert.
 
+## 19.11.2026 – Mac-Gegenprobe zum integrierten Fotoimport (Teil von #14)
+
+Auf Merge-Commit `19660ff` aus #38 drei echte Main-JVMs mit getrenntem synthetischem
+Bestand gestartet. Lennart bestätigte den nativen Mischimport (3 übernommen, 2 begründet
+abgelehnt), die drei Vorschauen nach Abbruch und Neustart sowie den AK-IMG-01-Platzhalter
+in Galerie und Einzelansicht. Hash-, Größen- und Zeitvergleich belegen unveränderte
+Originale und unveränderte Bestandsdateien bei Abbruch und Neustart. Im Fehlerfall fehlte
+nur die testweise beiseitegelegte Anwendungskopie.
+
+**Offener Befund zu UC-05:** Sichtbare Dateiauswahl 01–02–03–04–05, Importbericht
+01–05–04–03–02. Die erfolgreichen Importpositionen entsprechen der Berichtsreihenfolge.
+Vollständiger JDK-21-Verify mit JavaFX-Opt-in: **388 bestanden, 0 Fehler/Fehlschläge,
+2 Mess-Opt-ins übersprungen**. [Mac-Prüfprotokoll](docs/pruefprotokolle/PL-01_Import_macOS_2026-11-19.md).
+
 ## 18.11.2026 – #38: Robins Executor-, Sperr- und Neustarthinweise bearbeitet
 
 **Ausgangsstand:** Robins drei offene Inline-Punkte auf `41bd09f` gelesen. #39 ist inzwischen
