@@ -46,3 +46,15 @@ abgeglichen; Links/Anker, Erhalt der Nachweisblöcke und Diff geprüft. Keine ne
 oder Performance-Messung; vorhandenen Windows-Lauf nur verlinkt.
 
 [Gemeinsame Regeln](../../AI_USAGE.md) · [Nachweisübersicht](README.md).
+
+## 19.11.2026 – Nachreview: verbindliche Mac-JDK-Auswahl
+
+Lennarts Nachreview zu `f406053` mit Codex/gh gelesen: die bisherige Auswahl konnte Java 26
+liefern. Failfast-Auswahl mit `java_home -F -v 21`, ausführbarem bin/java und dessen tatsächlicher
+Hauptversion vor jedem Wrapperstart ergänzt; Umgebungsänderungen erst nach erfolgreicher Prüfung,
+im Unterprozess. Fester App-Commit und isolierter Bestand erhalten. Die bloße erfolgreiche
+Pfadausgabe beziehungsweise nachträgliche Versionsanzeige ohne Abbruchbedingung verworfen.
+Unveränderten Doku-Shellblock unter Windows/Git Bash mit simulierten Rückgaben in sechs Positiv-/
+Negativfällen ausgeführt, Kontrollfluss/Flags/Umgebung/Wrapperaufrufe geprüft; Links/Anker und
+Diff-Check erfolgreich. Kein Mac verfügbar: reale Gegenprobe bleibt bei Lennart, keine
+Mac-Abnahme oder erneute Produktprüfung behauptet. Details im datierten TESTING-Nachtrag.

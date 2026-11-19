@@ -51,16 +51,44 @@ try {
 }
 ```
 
-**macOS / Terminal:** ein installiertes JDK 21 auswählen und dieselben zwei Starts ausführen.
-Der temporäre Ordner bleibt für die Kontrolle erhalten.
+**macOS / Terminal:** den vollständigen Block ausführen. Er wählt ausschließlich ein registriertes
+JDK 21 und prüft dessen `bin/java`; fehlt es oder meldet es eine andere Hauptversion, bricht der
+Block vor dem Wrapper ab. `JAVA_HOME`/`PATH` werden erst nach erfolgreicher Prüfung im geklammerten
+Unterprozess gesetzt; die Terminal-Sitzung behält ihre bisherigen Werte. Der temporäre Datenordner
+bleibt für die Kontrolle erhalten, beide Starts verwenden denselben Ordner.
 
 ```sh
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)
-./mvnw -version
-prototyp_daten=$(mktemp -d -t framevault-prototyp)
-JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dframevault.home=\"$prototyp_daten\"" ./mvnw javafx:run
-JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dframevault.home=\"$prototyp_daten\"" ./mvnw javafx:run
+(
+    if ! prototyp_jdk=$(/usr/libexec/java_home -F -v 21); then
+        printf '%s\n' 'Start abgebrochen: Kein registriertes JDK 21 gefunden. Bitte JDK 21 installieren.' >&2
+        exit 1
+    fi
+    if [ -z "$prototyp_jdk" ] || [ ! -x "$prototyp_jdk/bin/java" ]; then
+        printf '%s\n' 'Start abgebrochen: Die JDK-Auswahl liefert keinen gültigen Pfad mit bin/java.' >&2
+        exit 1
+    fi
+    if ! prototyp_java_info=$("$prototyp_jdk/bin/java" -XshowSettings:properties -version 2>&1); then
+        printf '%s\n' 'Start abgebrochen: bin/java des ausgewählten JDK lässt sich nicht prüfen.' >&2
+        exit 1
+    fi
+    prototyp_hauptversion=$(printf '%s\n' "$prototyp_java_info" |
+        awk '$1 == "java.specification.version" && $2 == "=" { print $3 }')
+    if [ "$prototyp_hauptversion" != '21' ]; then
+        printf 'Start abgebrochen: JDK 21 erforderlich; ausgewähltes bin/java meldet Hauptversion "%s".\n' \
+            "$prototyp_hauptversion" >&2
+        exit 1
+    fi
+    export JAVA_HOME="$prototyp_jdk"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    ./mvnw -version || exit 1
+    prototyp_daten=$(mktemp -d -t framevault-prototyp) || exit 1
+    JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dframevault.home=\"$prototyp_daten\"" ./mvnw javafx:run || exit 1
+    JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dframevault.home=\"$prototyp_daten\"" ./mvnw javafx:run
+)
 ```
+
+Shell-Ablauf mit simulierten JDK-Rückgaben unter Windows geprüft; die echte Mac-Gegenprobe dieses
+abgesicherten Blocks bleibt offen. Der feste App-Commit oben wird dadurch nicht verändert.
 
 1. Außerhalb dieses Datenordners in einem eigenen Testbildordner mit einem Bildeditor zwei
    kleine künstliche Bilder als `01-gueltig.jpg` und `02-gueltig.png` speichern (verschiedene

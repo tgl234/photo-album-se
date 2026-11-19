@@ -1,5 +1,26 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #45: JDK-21-Auswahl vor dem macOS-Prototypstart absichern
+
+Nachreview auf `f406053`: Lennarts Mac wählte mit `java_home -v 21` Java 26. Den macOS-Block
+auf `/usr/libexec/java_home -F -v 21` und die Prüfung von `java.specification.version` durch
+das zurückgegebene **`bin/java`** umgestellt; nur exakt `21` zulassen. Bei Auswahl-/Pfad-/Java-/
+Versionsfehler verständlich abbrechen, bevor JAVA_HOME/PATH gesetzt oder Maven gestartet werden.
+Geklammerter Unterprozess erhält die Terminalumgebung. App-Commit `c96955f`, isolierter Datenordner
+und beide Starts desselben Bestands bleiben erhalten.
+
+**Tatsächlich geprüft unter Windows/Git Bash:** unveränderten Shellblock aus der Prototypseite
+extrahiert; absolute java_home-Funktion, bin/java, mktemp und Wrapper mit kontrollierten Rückgaben
+simuliert. **Sechs Fälle bestanden:** JDK 21 → drei Wrapperaufrufe (Version, Start, Neustart),
+beide Starts mit demselben isolierten Datenordner; kein JDK 21, Java 26 trotz erfolgreicher Auswahl,
+defektes Java, fehlende Versionsangabe und leerer Auswahlpfad → jeweils Exit 1 und **kein** Wrapper-/
+mktemp-Aufruf. Flags `-F -v 21`, verzögerte Umgebungsänderung, Rückkehr mit unveränderter
+Terminalumgebung und ein JDK-Pfad mit Leerzeichen zusätzlich geprüft. Bash-Syntax und Links/Anker/
+Diff-Check erfolgreich; keine Anwendungs-/Buildquellen verändert. Lokale Rohdaten/Skript unter
+`.review-artifacts/20261119-nachreviews/mac-start-simulation-final/` und `check_mac_start.py`.
+**Keine echte Mac-Ausführung:** Lennarts Gegenprobe des abgesicherten Blocks und erneutes Review
+auf dem veröffentlichten Head bleiben offen. Keine neue UC-/Windows-Abnahme aus der Simulation.
+
 ## 19.11.2026 – #45: Prototyp-Startanleitung und Doku-Integration
 
 Ausgangshead `25ddde452ea124ff133b9b7f5fe60da9db4f8516`, integrierter main
