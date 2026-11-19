@@ -1,5 +1,59 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #36-Nachreview: physische Maus gegen Robot vorbereiten
+
+Lennarts [veröffentlichtes Nachreview](https://github.com/tgl234/photo-album-se/pull/36#pullrequestreview-5975446238)
+auf **`87a147b`** bestätigt **0/5** frische native Mac-Läufe: einmal Foto-1-Tooltip erschienen,
+dann Austritt vor Foto 2 fehlgeschlagen, viermal schon erster Austritt. Vollständiger Verify:
+**363 Erfolge, ein nativer Fehlschlag, zwei Mess-Opt-ins ausgelassen**; Mac 26.6.2 arm64,
+JBR 21.0.8, JavaFX 21.0.6, 2×. Scrollbalkenposition/Fokus stimmen, Szene ohne `MOUSE_MOVED`,
+FX-Pulse/Queue laufen. Kein belegter Produktregressionsfehler. Deshalb **keine weitere
+Korrektur der nativen Assertions/Tooltip-Logik auf Verdacht**.
+
+Nach Integration von main/#38 in **`f99e363c1791633814670900ef51a20e25f8bc33`** (Merge-Eltern
+`87a147b`/`19660ff`) neuen Diagnosequellstand **`f1a67e0a4234cac03b7ce10ed7fce784e74ce1eb`**
+festgehalten. Separater manueller Opt-in
+`KachelTooltipJavaFxTest#physischeUndRobotMausImSelbenFensterVergleichen` verwendet dasselbe
+native Testfenster/1.000 künstliche Fotodatensätze, dieselbe Kachel und denselben Balken.
+Vier Phasen vergleichen beide Eingabearten in beiden Richtungen, von physisch vorbereiteter
+Startposition mit Enter-Quittierung; transparente Markierungen, getrennte Szene-/Kachel-/Balken-
+Zähler, Positionen/Ziele/Pick, Fokuswechsel/Skalierung/Geometrie und FX-Verarbeitung. Zustands-
+bedingungen mit begrenzten Fristen, kein Sleep. Mögliche Beeinflussung durch manuelle Vorbereitung
+explizit genannt. **Keine physische Mac-/Windows-Vergleichsprobe ausgeführt:** Anleitung/Datenerfassung
+vorbereitet, daraus kein neuer Ursachen- oder nativer Abnahmebefund abgeleitet.
+
+**Bereits tatsächlich geprüft, Windows 11/Oracle JDK 21.0.12.1/JavaFX 21.0.6:**
+
+- `test-compile` auf dem finalen Diagnosequellstand erfolgreich (62 Produkt-/43 Testquellen
+  insgesamt; letzter geänderter Testteil frisch kompiliert), Ende **14:33:24 Europe/Berlin**.
+- Gezielter `verify -Dtest=GalerieJavaFxTest,MainJavaFxTest,ImportJavaFxTest
+  -Dframevault.javafxTests=true -DreuseForks=false`: **22/22 bestanden**, keine Fehler/Skips,
+  Ende **14:38:22**. Echter Main-/Importaufbau und Galerie nach #38-Integration automatisiert;
+  keine Wiederholung der historischen nativen Dateidialog-/Neustartabnahme.
+- Separate frische native **Vorprobe 1/1 bestanden**, beide richtigen Tooltips und tatsächliche
+  Szene-/Kachelzustellung, 2×2 Skalierung; Ende **14:39:05**. Keine bestätigte ungestörte
+  Fünferserie, diesen Einzelaufruf nicht als solche zählen.
+- Vollständiger `verify -Dframevault.javafxTests=true -DreuseForks=false
+  -Dsurefire.runOrder=reversealphabetical` auf **`f1a67e0`**: **390 bestanden, null Fehler/
+  Fehlschläge, vier begründete Skips (394 Definitionen)**, BUILD SUCCESS, Ende **14:44:29**.
+  Bestehender nativer Test erneut mit beiden richtigen Tooltips erfolgreich, Accessibility und
+  Recycling bestanden; neue **manuelle Vergleichsdiagnose explizit deaktiviert**, zusätzlich zwei
+  Mess-Opt-ins und Windows-Symlink-Annahme ausgelassen. Kein nativer Test übersprungen. Nach
+  diesem Quellstand ausschließlich Dokumentation ergänzt; Quell-/Buildmanifest bytegleich geprüft.
+
+Quellvergleich: bestehender nativer Test, Recyclingtest und bisherige Helfer vollständig unverändert
+zu `87a147b`, ausschließlich Sichtbarkeit des fx-Helfers für die zusätzliche Diagnose angepasst.
+Produkt-Tooltip unverändert; Main-/Importquellen exakt aus main. Alle alten Nachweise/anderen
+Worktrees erhalten. Rohlogs unter `.review-artifacts/20261119-nachreviews/`, insbesondere
+`compile36*.log`, `verify36-integration.log`, `tests36-vorprobe/` und `tests36-verify/` mit
+Quellmanifest/archivierten vorherigen und nachfolgenden Surefire-/JaCoCo-Ausgaben.
+
+**Offen:** Lennarts manuell unterstützte Vergleichsprobe auf dem veröffentlichten integrierten
+Head nach [genauer Start-/Bewegungs-/Ausgabeanleitung](docs/pruefprotokolle/Tooltip_Mausvergleich_Anleitung_2026-11-19.md).
+Erst daraus gezielte Testkorrektur ableiten; danach fünf frische native Mac-JVMs und vollständigen
+JavaFX-Verify ohne Mithilfe/Diagnoseflag prüfen. Native Assertions bleiben erhalten, Standard-CI
+belegt die native Mausprobe nicht; Mac-Befund/Thread bleiben offen.
+
 ## 19.11.2026 – #36: nach regulärem #38-Merge integriert
 
 #38 wurde nach Robins Freigabe auf `cea8e19` als **`19660ffe0992183763ddab01fd4ccb89334aaf41`**

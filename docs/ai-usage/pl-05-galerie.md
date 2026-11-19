@@ -4,6 +4,36 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 19.11.2026 – Nachreview: physische Maus und Robot vergleichen
+
+- **Auftrag / Werkzeuge:** Lennarts neue Mac-Gegenprobe auf `87a147b` per gh gelesen; Codex,
+  Git-/Datei-/Python-Prüfung sowie JDK21/Maven/JavaFX. Keine Subagenten. 0/5 native Mac-Läufe,
+  Fokus/Scrollbalkenposition korrekt, Szene ohne Bewegung bei weiterlaufendem FX-Thread;
+  daher keinen weiteren unbelegten Tooltip-/Testfix vornehmen.
+- **Integration / Entscheidung:** Inzwischen regulär mit Robins Freigabe gemergtes #38
+  (`19660ff`) in `f99e363` übernommen. TESTING und ENTWICKLUNG inhaltlich kombiniert,
+  alle 42 bisherigen #36-/41 main-Testabschnitte vollständig/je einmal erhalten. Native
+  Testassertions, gesamte bisherige Testlogik und Recyclingtest unverändert lassen; nur
+  fx-Helfer für die eigene Diagnoseklasse paketweit zugänglich machen.
+- **Vorbereitung:** Separater zusätzlicher manueller Opt-in testet im selben Fenster dieselben
+  Kachel-/Scrollbalkenpunkte in beiden Richtungen, physisch und Robot. Physische Startposition
+  und Enter-Quittierung, transparente Markierungen, getrennte Szenen-/Kachel-/Balken-Zähler,
+  Ereignisziele/Pick/Koordinaten und Fokus-/Skalierungs-/FX-Diagnose. Zustandsbedingungen und
+  begrenzte Wartezeiten, keine Sleeps. Manuelle Aktivierung/Enter als mögliche Beeinflussung
+  kennzeichnen, Datenaufnahme nicht als native Abnahme zählen. Neue Vergleichsanleitung mit
+  exaktem Startbefehl und benötigten Ausgaben; echten Mac-Befund erst nach Lennarts Probe ableiten.
+- **Prüfung / Grenze:** Verfügbare Windows-Prüfungen und exakte Testquellcommits werden im
+  datierten TESTING-Nachtrag festgehalten. Kein Mac mit physischer Maus verfügbar; die neue
+  manuelle Gegenprobe ist vorbereitet, nicht ausgeführt. Fünf native Mac-JVMs und vollständiger
+  JavaFX-Verify ohne Mithilfe bleiben nach einer begründeten Korrektur erforderlich. Standard-CI
+  führt die native Mausprobe nicht aus. Alle bisherigen Messprotokolle/anderen Worktrees erhalten.
+
+Tatsächlicher Windows-Nachweis auf `f1a67e0`: JDK21-Kompilierung, 22/22 programmatische
+Galerie-/Main-/Importprüfungen, eine frische native Vorprobe 1/1 und vollständiger JavaFX-Verify
+**390 bestanden/vier begründete Skips**, keine Fehler, native Probe auch im Gesamtlauf bestanden.
+Der zusätzliche manuelle Diagnose-Opt-in blieb aus; keine physische Vergleichsprobe behauptet.
+Danach ausschließlich Dokumentation geändert und Quellmanifest verglichen.
+
 ## 19.11.2026 – #36: Szene-/Kachelzustellung und nicht blockierendes Warten
 
 - **Auftrag / Werkzeuge:** Lennarts offenen Mac-Befund gezielt untersuchen, echten Mausweg und

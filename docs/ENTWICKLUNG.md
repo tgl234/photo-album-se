@@ -108,6 +108,12 @@ Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfü
 
 ### Native Maus- und getrennte Tooltip-Logikprüfung
 
+**Nachreview 19.11.2026:** Auf `87a147b` **0/5 native Mac-Läufe**, vollständiger Verify
+363 Erfolge/ein nativer Fehlschlag/zwei Mess-Opt-ins ausgelassen. Fokus/Scrollbalkenposition korrekt,
+aber keine Szenenbewegung bei laufender FX-Verarbeitung. Vor einem weiteren Testfix zuerst
+[physische Maus und Robot im selben Testfenster vergleichen](pruefprotokolle/Tooltip_Mausvergleich_Anleitung_2026-11-19.md).
+Die neue getrennte manuelle Diagnose ist kein Abnahmenachweis; native Assertions bleiben erhalten.
+
 **Offener Mac-Befund vom 17.11.2026:** Lennarts Gegenprobe auf `42929d9` liegt vor und
 ist fehlgeschlagen: im vollständigen Lauf Fokus/Hover und Zeigerposition korrekt, aber
 `MOUSE_MOVED=0`; im frischen Einzelaufruf bleibt Hover beim Austritt bestehen. Die separate

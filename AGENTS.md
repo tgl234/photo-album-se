@@ -8,6 +8,23 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 19.11.2026 – Nachreview und #38-Integration
+
+- #38 wurde nach Robins Freigabe als `19660ff` gemergt. Main in #36 bei `f99e363` integriert;
+  TESTING/ENTWICKLUNG unter Erhalt aller Nachweise und beider Prüfanleitungen kombiniert.
+- Lennarts Nachreview auf `87a147b` liegt vor: 0/5 native Mac-Läufe, Verify 363 Erfolge/ein
+  nativer Fehlschlag/zwei Mess-Opt-ins ausgelassen. Keine neue Tooltip-/Testkorrektur auf Verdacht.
+  Testquellstand `f1a67e0` ergänzt nur die separate manuelle Vergleichsdiagnose für physische Maus
+  und Robot im selben Fenster. Native Assertions/Recycling unverändert; Startbefehl/Bewegungsfolge
+  und benötigte Ausgabe in der datierten Mausvergleichsanleitung unter docs/pruefprotokolle.
+- JDK21-Testkompilierung, 22 programmatische Galerie-/Main-/Importprüfungen und eine frische
+  native Windows-Vorprobe bestanden; vollständiger JavaFX-Verify auf `f1a67e0`: **390 bestanden,
+  vier begründete Skips, keine Fehler**, inklusive erneut bestandener nativer Probe. Danach nur
+  Dokumentation. Keine neue ungestörte Windows-Fünferserie oder physische Mac-Prüfung
+  behaupten. Lennart braucht erst Vergleichsdaten; nach begründeter Korrektur fünf native Mac-
+  JVMs und vollständigen JavaFX-Verify ohne Mithilfe. Mac-Thread bleibt offen; Standard-CI
+  führt die native Probe nicht aus. Andere Worktrees und Messprotokolle unverändert erhalten.
+
 ## Aktueller Arbeitsstand am 19.11.2026 – PR #36: native Ereigniskette
 
 - Main `5fd5596` bereits in `caaec29` enthalten, keine neue Integration nötig. Nur nativen Test und
