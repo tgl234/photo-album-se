@@ -1,5 +1,92 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #45: Tooltip-Nachweise aus main integrieren
+
+Den Merge von #36 auf `main` (`4984cf2`) in den Prototyp-Branch übernommen. Der Konflikt in
+TESTING betraf zwei Ergänzungen am Dateianfang. Die Prototyp- und Tooltip-Nachweise beider
+Eltern sind vollständig erhalten. Die Prototypseite, die vier Fensteraufnahmen und ihr fester
+App-Commit `c96955f` sind identisch zum bisherigen PR-Stand.
+
+Lennart bestätigte auf `7a1c3b5` den Abbruch vor Maven bei fehlendem JDK 21, die Ablehnung
+von Java 26 und die Anzeige von JBR 21.0.8 im echten Maven-Wrapper am festen Prototyp-Commit.
+Die GUI-Starts waren simuliert. [Lennarts Mac-Gegenprobe](https://github.com/tgl234/photo-album-se/pull/45#pullrequestreview-5977515701).
+
+Für die Konfliktauflösung Abschnittserhalt, relative Links und Anker sowie den Diff geprüft.
+Anwendungs-, Test- und Builddateien entsprechen dem integrierten `main`. Für diesen Doku-Diff
+gab es keine neuen lokalen Maven- oder GUI-Läufe.
+
+## 19.11.2026 – #45: inzwischen gemergtes #38 integrieren
+
+Nach dem JDK-Fix `998e86f` ist #38 regulär mit Robins Freigabe als
+`19660ffe0992183763ddab01fd4ccb89334aaf41` auf main gemergt. Zielbranch übernommen,
+einzigen Konflikt in TESTING additiv gelöst; sämtliche Abschnitte beider Eltern vollständig und
+je einmal erhalten. README/KI-Übersicht automatisch mit beiden Verweisen kombiniert. App-/Test-/
+Buildquellen entsprechen main; eigener PR-Diff bleibt reine Prototypdokumentation. Prototypseite
+kennzeichnet den späteren #38-Merge, behält jedoch den abgebildeten App-Commit `c96955f`.
+Der abgesicherte Mac-Shellblock ist unverändert zur bestandenen Sechs-Fälle-Simulation;
+Links/Anker und `git diff --check` erneut geprüft. Kein neuer App-/Mac-Lauf für die Doku-Integration;
+Lennarts echte Mac-Gegenprobe und erneutes Review bleiben offen.
+
+## 19.11.2026 – #45: JDK-21-Auswahl vor dem macOS-Prototypstart absichern
+
+Nachreview auf `f406053`: Lennarts Mac wählte mit `java_home -v 21` Java 26. Den macOS-Block
+auf `/usr/libexec/java_home -F -v 21` und die Prüfung von `java.specification.version` durch
+das zurückgegebene **`bin/java`** umgestellt; nur exakt `21` zulassen. Bei Auswahl-/Pfad-/Java-/
+Versionsfehler verständlich abbrechen, bevor JAVA_HOME/PATH gesetzt oder Maven gestartet werden.
+Geklammerter Unterprozess erhält die Terminalumgebung. App-Commit `c96955f`, isolierter Datenordner
+und beide Starts desselben Bestands bleiben erhalten.
+
+**Tatsächlich geprüft unter Windows/Git Bash:** unveränderten Shellblock aus der Prototypseite
+extrahiert; absolute java_home-Funktion, bin/java, mktemp und Wrapper mit kontrollierten Rückgaben
+simuliert. **Sechs Fälle bestanden:** JDK 21 → drei Wrapperaufrufe (Version, Start, Neustart),
+beide Starts mit demselben isolierten Datenordner; kein JDK 21, Java 26 trotz erfolgreicher Auswahl,
+defektes Java, fehlende Versionsangabe und leerer Auswahlpfad → jeweils Exit 1 und **kein** Wrapper-/
+mktemp-Aufruf. Flags `-F -v 21`, verzögerte Umgebungsänderung, Rückkehr mit unveränderter
+Terminalumgebung und ein JDK-Pfad mit Leerzeichen zusätzlich geprüft. Bash-Syntax und Links/Anker/
+Diff-Check erfolgreich; keine Anwendungs-/Buildquellen verändert. Lokale Rohdaten/Skript unter
+`.review-artifacts/20261119-nachreviews/mac-start-simulation-final/` und `check_mac_start.py`.
+**Keine echte Mac-Ausführung:** Lennarts Gegenprobe des abgesicherten Blocks und erneutes Review
+auf dem veröffentlichten Head bleiben offen. Keine neue UC-/Windows-Abnahme aus der Simulation.
+
+## 19.11.2026 – #45: Prototyp-Startanleitung und Doku-Integration
+
+Ausgangshead `25ddde452ea124ff133b9b7f5fe60da9db4f8516`, integrierter main
+`5fd5596355d67f79de42b2c3519f1ffcff10e2cd`. Die drei Konflikte in README, TESTING und
+KI-Übersicht additiv aufgelöst; sämtliche **33 bisherigen #45-/34 main-Testabschnitte** vollständig
+und jeweils einmal erhalten, ebenso die User-Story-Verweise aus #43 und die Prototypverweise.
+Vier Screenshotdateien unverändert gegen den Ausgangshead verglichen.
+
+Die [Ausprobieranleitung](docs/prototyp/README.md#prototyp-selbst-ausprobieren) gegen den gezeigten
+App-Commit **`c96955f30384f240561970720f36179811d41507`** geprüft: Maven-Wrapper/JDK 21,
+JavaFX-Plugin/Main, `framevault.home`, echte Main-Importverdrahtung und konkrete Formular-/Dialogaktionen.
+Expliziter PR-Fetch und fester separater Checkout funktionieren unabhängig vom noch offenen #38;
+eigener temporärer Datenordner und zwei Starts desselben Bestands beschrieben. Native Auswahl mit
+zwei gültigen künstlichen Bildern und Textdatei als beschädigtem JPG, Bericht/Galerie und Abbruch
+als Anleitung ergänzt; keine erneute Durchführung behauptet. AK-05.1 ist fachlicher Bezug,
+die Aufnahme belegt keine Leerraumbereinigung.
+
+**Tatsächlich ausgeführt (Windows):** Quell-/Historienvergleich, **216 relative Links/71 Anker**
+ohne fehlende Ziele, Backlog-Zuordnungen (neun Stories, elf Kern-FA, 54 referenzierte AK) und
+`git diff --check` erfolgreich. Produkt-/Test-/Buildcode gegenüber main unverändert; deshalb
+kein neuer Maven-/JavaFX-Lauf und keine neue Mac-/Windows-Abnahme. Der tatsächliche Windows-
+Import-/Neustartlauf bleibt einmalig im verlinkten #38-Nachweis auf `c96955f` dokumentiert.
+CI und erneute Freigabe des veröffentlichten Doku-Heads gesondert prüfen.
+
+## 18.11.2026 – Block 2: echte UC-01-/UC-05-Prototypaufnahmen (Teil von #18)
+
+Reiner Dokumentationsbranch `docs/block-2-ui-prototyp` von main `9017bca`.
+[Prototypseite](docs/prototyp/README.md) mit vier unveränderten echten Fensteraufnahmen der
+Main-App auf `c96955f` aus #38. Albumformular, nativer Mehrfachdialog, geordneter Bericht und
+Galerie; evolutionären Produktprototyp, dargestellten Commit und noch offene Übungsnachweise erklärt.
+
+**Tatsächlich geprüft:** alle vier JPEGs mit JDK-21-ImageIO dekodierbar (je 1282 × 830 Pixel),
+SHA-256 identisch zu den Rohaufnahmen; **95 relative Links, zwölf Abschnittsanker**, keine fehlenden
+Ziele, `git diff --check` sauber. Kein Produkt-/Buildcode geändert, keine erneuten Maven-/JavaFX-
+oder Performance-Läufe in diesem Branch. Die native Import-/Abbruch-/Neustartprüfung ist einmalig
+in #38 auf dem dargestellten App-Commit ausgeführt und dort dokumentiert, hier nur verlinkt.
+Die bestehenden TESTING-Blöcke bleiben unverändert. Kein belegtes Peer-Team-Review oder
+„Grill me“-Protokoll aus den Aufnahmen ableiten. [KI-Nachweis](docs/ai-usage/block-2-ui-prototyp.md).
+
 ## 19.11.2026 – #36: macOS-Gegenprobe aus Apple Terminal
 
 Lennart meldete für den PR-Head **`ae8f6cf`** **5/5 frische native Läufe mit beiden korrekten
