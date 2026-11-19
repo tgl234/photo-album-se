@@ -23,11 +23,17 @@ Dies ändert keine dauerhafte Windows-Einstellung. Der Wrapper nutzt `JAVA_HOME`
 
 ## Datenquelle und Umfang
 
-Stand 12.11.2026: Die Oberfläche liest echte Alben über `AlbumService` und Galerie-/Einzelbilder über `BildAnzeigeService`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben mehr erzeugt. Die Navigation schreibt keine Daten.
+**Nachtrag 18.11.2026:** Die echte Windows-Importprüfung mit nativem Mehrfachdialog, Dialogabbruch
+und vollständigem Prozessneustart ist auf `c96955f` bestanden.
+[Datierter Nachweis](pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
+Frühere offene Aussagen in den historischen Prüfanleitungen unten beschreiben deren damaligen Stand.
+Keine zusätzliche Mac-/Usability-/Performance-Abnahme daraus ableiten.
 
-`Main.Start` bestimmt den Datenordner einmal, erzeugt einen gemeinsamen `JsonBestandSpeicher` für beide Dienste und eine `DateiBildAblage` im selben Ordner. `FrameVaultApp(alben, bilder, hintergrund)` und `AlbumNavigation` erhalten beide Dienste und den bisherigen Hintergrund-Executor; beim Schließen werden Navigation und Executor beendet. `AlbumNavigationModell` verwaltet Ladezustand und ID-Auswahl. Details und offene Schnittstellen stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
+Stand 18.11.2026: Die Oberfläche liest echte Alben über `AlbumService`, Galerie-/Einzelbilder über `BildAnzeigeService` und importiert über `ImportService`. Unter Windows liegt der reguläre Bestand in `%LOCALAPPDATA%\FrameVault`, unter macOS in `~/Library/Application Support/FrameVault`. Es werden keine Beispielalben erzeugt.
 
-Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare (Neues Album, Umbenennen) sind angebunden; Import- und Fotometadatendienste sind noch nicht integriert. Löschung, Recovery nach D6 und v1.1-Funktionen gehören nicht zu diesem Schritt.
+`Main.Start` bestimmt den Datenordner einmal. AlbumService und ImportService erhalten exakt dieselben Speicher-/Koordinatorinstanzen; auch der Bilddienst liest denselben Speicher. `HintergrundAufgaben` erzeugt getrennte Einzelthread-Executors für Lesen (`framevault-laden`) und Import (`framevault-import`). Main übergibt beide an `FrameVaultApp(alben, bilder, importe, lesen, importieren)` und beendet sie beim Schließen. Die UI übernimmt keine Koordinator-/Recovery-Aufgaben. Details stehen in [ARCHITECTURE.md](../ARCHITECTURE.md).
+
+Die Übersicht zeigt Albumnamen; die Fotoanzahl erscheint nach dem Öffnen. Fotoeinträge zeigen Vorschaubild bzw. Platzhalter, Dateiname, optionalen Titel und Beschreibung; „Foto öffnen“ führt zur Einzelansicht. Albumformulare, Albumlöschung und Import sind angebunden. Fototextbearbeitung bleibt ein eigener UI-Schritt; die native Windows-Import-/Neustartabnahme ist auf `c96955f` [bestanden und protokolliert](pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
 
 ## PL-02: Albumformulare und Neustart prüfen (I-02)
 
@@ -51,6 +57,52 @@ Prüfanleitung, kein Nachweis. Ergebnisse in [TESTING.md](../TESTING.md) eintrag
 5. Im Datenordner (`%LOCALAPPDATA%\FrameVault`) liegt keine `framevault-aenderung.json` mehr.
 
 ## PL-05: Navigation im Fenster prüfen
+
+### Import-Oberfläche: vorbereiteter Stand vom 17.11.2026
+
+**Nachtrag 18.11.2026:** #39 ist als `d58c7e7` im UI-Branch gemergt. Der produktive Start verwendet
+nun den Fünfer-Konstruktor mit getrennten Import-/Lese-Executors und gemeinsamem Koordinator.
+Die früheren Konstruktoren bleiben kompatibel. Die echte Windows-Dialog-/Abbruch-/Prozessneustartprüfung
+ist auf `c96955f` [bestanden](pruefprotokolle/PL-05_Import_Windows_2026-11-18.md); der Nachweis
+belegt den dort beschriebenen Ablauf, keine zusätzliche Mac-/Usability-/Performance-Abnahme.
+
+Die Albumwechselprobe verwendet dieselbe `HintergrundAufgaben`-Konfiguration wie Main. Sie hält
+den Import in A an, lädt B einschließlich Galerie und Einzelansicht und gibt erst dann den Import
+frei. B bleibt danach sichtbar; nur in A lässt sich der zugehörige Bericht öffnen. Der echte
+Dateisperrtest belegt erneuten Import nach Freigabe ohne Runtime-Startprüfung; ein vorhandenes
+Journal wird auch bei weiteren Versuchen weiterhin vom Koordinator abgewiesen. Bekannte
+Bereinigungs-/Wiederherstellungssperren bleiben erhalten. `UNKLARER_ZUSTAND` nennt im Ergebnis
+und im Sperrhinweis denselben notwendigen Neustart.
+
+Gezielte Fensterprüfung mit JDK 21 und verfügbarem Fenstersystem:
+
+```powershell
+.\mvnw.cmd -B test '-Dtest=ImportAblaufTest,ImportJavaFxTest,GalerieJavaFxTest' '-Dframevault.javafxTests=true' '-DreuseForks=false'
+```
+
+Die neuen Tests verwenden den echten ImportService mit kontrollierten Analyse-/Koordinatorports,
+getrennten Worker-/UI-Aufrufen und injizierter Dateiauswahl. Sie bedienen keinen nativen Dateidialog.
+Die Galerie-Geometrieprüfung läuft zusätzlich über den Vierer-Konstruktor bei 30 und 1.000 Bildern.
+Die Standard-CI aktiviert diese Fenstertests nicht. Tatsächliche Ergebnisse stehen in [TESTING](../TESTING.md).
+
+**Ergänzende manuelle Prüfanleitung (kein zusätzlicher Testnachweis):**
+
+Nativer Dreierimport, Dialogabbruch und Prozessneustart sind bereits im Windows-Protokoll belegt.
+Das zweite Kontrollalbum und der langsame Import mit gleichzeitigem Albumwechsel waren nicht
+Teil dieser nativen Abnahme; der kontrollierte Albumwechsel ist separat automatisiert geprüft.
+
+1. Einen neuen isolierten Testdatenordner über `JAVA_TOOL_OPTIONS`/`framevault.home` verwenden
+   (wie unten beschrieben), Anwendung starten, zwei Alben anlegen. Regulären Benutzerbestand erhalten.
+2. In Album A „Fotos importieren …“ wählen und mehrere unterschiedliche PNG/JPEG-Dateien sowie
+   eine Textdatei mit Bildendung auswählen. Erwartet: Hintergrundladen, kein zweiter Start,
+   Ergebnisfenster mit Erfolg/Ablehnung und Gründen in der vom Dialog gelieferten Reihenfolge;
+   Galerie und Anzahl nur für übernommene Fotos aktualisiert, Originaldateien unverändert.
+3. Während eines langsameren Imports zur Übersicht und nach Album B wechseln. Erwartet:
+   kein Rücksprung und kein fremder Galerieinhalt. Ergebnis für A bleibt über „Importergebnis …“
+   in A erreichbar. Zurück nach A und App-Neustart: übernommene Fotos und Kopien vorhanden.
+4. Den nativen Mehrfachauswahldialog einmal abbrechen: kein Import und keine Fehlermeldung.
+   Sperrende Batchabbrüche gezielt mit den Testdiensten prüfen; keine Recovery-Dateien eines
+   Nutzerbestands manipulieren. Deren ausgeführte Fensterprüfungen ersetzen den echten Main-Ablauf nicht.
 
 Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
 

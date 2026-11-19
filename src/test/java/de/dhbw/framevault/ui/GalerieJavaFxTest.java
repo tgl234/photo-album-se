@@ -10,6 +10,9 @@ import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.BildAnzeige;
 import de.dhbw.framevault.application.BildAnzeigeService;
+import de.dhbw.framevault.application.ImportService;
+import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator;
+import de.dhbw.framevault.infrastructure.DateiBildAnalyse;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.domain.*;
 import de.dhbw.framevault.infrastructure.DateiBildAblage;
@@ -55,6 +58,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Desktop-Test: explizit mit -Dframevault.javafxTests=true aktivieren; benötigt JavaFX-Fenstersystem. */
 @EnabledIfSystemProperty(named = "framevault.javafxTests", matches = "true")
@@ -140,9 +144,9 @@ class GalerieJavaFxTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {30, 1000})
-    void dreissigGeladeneKachelnSindImReferenzviewportVollstaendigSichtbar(int anzahl) throws Exception {
-        try (Fenster fenster = new Fenster(true)) {
+    @CsvSource({"30,false", "1000,false", "30,true", "1000,true"})
+    void dreissigGeladeneKachelnSindImReferenzviewportVollstaendigSichtbar(int anzahl, boolean importAktiv) throws Exception {
+        try (Fenster fenster = new Fenster(true, false, importAktiv)) {
             List<Photo> fotos = fenster.fotosErzeugen(anzahl);
             byte[] vorher = Files.readAllBytes(ordner.resolve("framevault-data.json"));
             fenster.oeffneAlbum(1, anzahl);
@@ -481,6 +485,10 @@ class GalerieJavaFxTest {
         }
 
         private Fenster(boolean galerie, boolean schreibbar) throws Exception {
+            this(galerie, schreibbar, false);
+        }
+
+        private Fenster(boolean galerie, boolean schreibbar, boolean importAktiv) throws Exception {
             Files.createDirectories(ordner.resolve("images"));
             BufferedImage bild = new BufferedImage(32, 16, BufferedImage.TYPE_INT_RGB);
             assertTrue(ImageIO.write(bild, "jpg", ordner.resolve(jpeg.bildDatei().wert()).toFile()));
@@ -503,7 +511,11 @@ class GalerieJavaFxTest {
                     json.speichern(bestand);
                 }
             };
-            app = fx(() -> galerie
+            app = fx(() -> importAktiv
+                    ? new FrameVaultApp(TestDaten.albumService(nurLesen),
+                            new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)),
+                            new ImportService(nurLesen, new InMemoryAenderungskoordinator(nurLesen), new DateiBildAnalyse()), hintergrund)
+                    : galerie
                     ? new FrameVaultApp(TestDaten.albumService(nurLesen),
                             new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)), hintergrund)
                     : new FrameVaultApp(TestDaten.albumService(nurLesen), hintergrund));
