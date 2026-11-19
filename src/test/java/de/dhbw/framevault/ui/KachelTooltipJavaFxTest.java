@@ -17,6 +17,7 @@ import javafx.application.Platform;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -24,6 +25,7 @@ import javafx.event.EventHandler;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.Tooltip;
 import javafx.scene.robot.Robot;
 import javafx.scene.input.MouseEvent;
@@ -79,8 +81,20 @@ class KachelTooltipJavaFxTest {
                 warteFx("Aktives Fenster und vollständig sichtbare Kachel",
                         () -> f.stage.isFocused() && sichtbar(f, kachel), () -> diagnose(f, kachel, maus));
                 Point2D aussen = fx(() -> {
-                    Bounds b = f.galerie.localToScreen(f.galerie.getLayoutBounds());
-                    return new Point2D(b.getMinX() + 1, b.getMinY() + 1);
+                    // Der alte Punkt 1 px an der Szenenecke kann die Position erreichen,
+                    // ohne dass das native Fenster dort Eingaben an die Szene liefert.
+                    // Innen im sichtbaren Scrollbalken sind wir sicher außerhalb der Kachel.
+                    ScrollBar balken = f.galerie.lookupAll(".scroll-bar").stream()
+                            .filter(ScrollBar.class::isInstance).map(ScrollBar.class::cast)
+                            .filter(b -> b.isVisible() && b.getOrientation() == Orientation.VERTICAL)
+                            .findFirst().orElseThrow();
+                    Bounds b = balken.localToScreen(balken.getBoundsInLocal());
+                    Point2D punkt = new Point2D(b.getCenterX(), b.getMinY() + b.getHeight() * 0.4);
+                    if (maus.robot.getMousePosition().distance(punkt) < 5) {
+                        punkt = new Point2D(b.getCenterX(), b.getMinY() + b.getHeight() * 0.6);
+                    }
+                    assertFalse(kachel.localToScreen(kachel.getBoundsInLocal()).contains(punkt));
+                    return punkt;
                 });
                 fx(() -> { maus.bewegen(aussen); return null; });
                 warteFx("Austritt: Bewegung in Szene zugestellt, Kachel verlassen, alter Popup geschlossen",
