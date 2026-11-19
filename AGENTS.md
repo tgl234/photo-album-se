@@ -8,34 +8,15 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
-## Aktueller Arbeitsstand am 19.11.2026 – Nachreview und #38-Integration
+## Aktueller Arbeitsstand am 19.11.2026 – PR #36: integrierter Prüfstand
 
-- #38 wurde nach Robins Freigabe als `19660ff` gemergt. Main in #36 bei `f99e363` integriert;
-  TESTING/ENTWICKLUNG unter Erhalt aller Nachweise und beider Prüfanleitungen kombiniert.
-- Lennarts Nachreview auf `87a147b` liegt vor: 0/5 native Mac-Läufe, Verify 363 Erfolge/ein
-  nativer Fehlschlag/zwei Mess-Opt-ins ausgelassen. Keine neue Tooltip-/Testkorrektur auf Verdacht.
-  Testquellstand `f1a67e0` ergänzt nur die separate manuelle Vergleichsdiagnose für physische Maus
-  und Robot im selben Fenster. Native Assertions/Recycling unverändert; Startbefehl/Bewegungsfolge
-  und benötigte Ausgabe in der datierten Mausvergleichsanleitung unter docs/pruefprotokolle.
-- JDK21-Testkompilierung, 22 programmatische Galerie-/Main-/Importprüfungen und eine frische
-  native Windows-Vorprobe bestanden; vollständiger JavaFX-Verify auf `f1a67e0`: **390 bestanden,
-  vier begründete Skips, keine Fehler**, inklusive erneut bestandener nativer Probe. Danach nur
-  Dokumentation. Keine neue ungestörte Windows-Fünferserie oder physische Mac-Prüfung
-  behaupten. Lennart braucht erst Vergleichsdaten; nach begründeter Korrektur fünf native Mac-
-  JVMs und vollständigen JavaFX-Verify ohne Mithilfe. Mac-Thread bleibt offen; Standard-CI
-  führt die native Probe nicht aus. Andere Worktrees und Messprotokolle unverändert erhalten.
-
-## Aktueller Arbeitsstand am 19.11.2026 – PR #36: native Ereigniskette
-
-- Main `5fd5596` bereits in `caaec29` enthalten, keine neue Integration nötig. Nur nativen Test und
-  zugehörige Diagnose/Dokumentation gezielt ändern; Tooltip-Produktcode und getrennten Recyclingtest
-  erhalten. Am alten Eckpunkt korrekte Position ohne Szenenereignis trotz laufender FX-Pulse/Queue
-  beobachtet. Austritt ins sichtbare Scrollbalkeninnere verlegt; jede Bewegung an Szene und richtiger
-  Kachelhierarchie quittieren. Keine Sleeps/Mac-Skips/synthetischen Eingaben als nativen Erfolg.
-- Testquellcommit `05f2917`: fünf frische native Windows-JDK21-JVMs erfolgreich. Vollständiger
-  JavaFX-Verify und Fehlversuche separat mit SHAs in TESTING; nach diesem Quellstand nur Doku ändern.
-  Mac-Ursache/erfolgreiche Gegenprobe bleiben offen, Lennart auf veröffentlichten Head anfragen;
-  Standard-CI führt die native Probe nicht aus. Alle historischen Protokolle/Worktrees erhalten.
+- #36 enthält den gemergten Fotoimport #38 (`19660ff`). Die integrierten Windows-Prüfungen
+  auf `f1a67e0` und die früheren nativen Testkorrekturen sind in [TESTING.md](TESTING.md)
+  mit Commit, Ergebnissen und Fehlversuchen dokumentiert.
+- Lennart meldet auf `ae8f6cf` 5/5 native Läufe und einen grünen vollständigen JavaFX-Verify
+  aus dem freigegebenen Apple Terminal. Vor den [macOS-Läufen](docs/ENTWICKLUNG.md#macos-apple-terminal-und-berechtigungsprüfung)
+  die Ereignisberechtigung prüfen. Die manuelle Diagnose bleibt ein Opt-in für ungeklärte
+  Zustellungsfehler. Die formale Freigabe erfolgt im GitHub-Review.
 
 ## Aktueller Arbeitsstand am 18.11.2026 – PR #36: main-Konflikt lösen
 

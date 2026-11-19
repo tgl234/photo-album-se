@@ -1,6 +1,13 @@
 # #36 – physische Maus und Robot im selben Fenster vergleichen
 
-**Vorbereitete Diagnose, kein ausgeführter Mac-Nachweis.** Hintergrund ist Lennarts Nachreview
+**Optionale Diagnose für ungeklärte Zustellung trotz erfolgreicher Berechtigungsprüfung.**
+Für die reguläre Abnahme gilt die
+[macOS-Prüfanleitung aus Apple Terminal](../ENTWICKLUNG.md#macos-apple-terminal-und-berechtigungsprüfung).
+Lennart meldete auf `ae8f6cf` eine erfolgreiche native Fünferserie und einen grünen
+JavaFX-Verify aus dem freigegebenen Apple Terminal. Eine manuelle Vergleichsprobe ist für
+diesen Nachweis entbehrlich.
+
+Hintergrund der vorbereiteten Diagnose ist Lennarts früheres Nachreview
 auf `87a147b`: **0/5** native Mac-Läufe erfolgreich; erster Lauf zeigt den richtigen Tooltip für
 Foto 1 und scheitert beim Austritt vor Foto 2, die anderen vier bereits beim ersten Austritt.
 Vollständiger JavaFX-Verify: **363 bestanden, ein nativer Fehlschlag, zwei Mess-Opt-ins ausgelassen**.
@@ -10,14 +17,10 @@ Mac 26.6.2 arm64, JBR 21.0.8, JavaFX 21.0.6, Skalierung 2×. Kein belegter Produ
 
 ## Checkout und Start
 
-Den **im neuesten #36-Thread genannten endgültigen Commit** in einem separaten Checkout prüfen
-(`git fetch origin refs/pull/36/head`, danach `git checkout --detach <genannter voller SHA>`).
-`git rev-parse HEAD` zum Protokoll geben. #38 ist seit `19660ff` gemergt und in diesem Folgehead
-integriert. Nicht den alten `87a147b` starten: dort fehlt die Vergleichsdiagnose.
-
-Dasselbe **JBR/JDK 21 und denselben Terminal-/Maven-Startkontext** wie bei der fehlgeschlagenen
-Probe verwenden. `JAVA_HOME` muss bereits auf dessen JDK-Wurzel zeigen. Der folgende Block prüft
-genau dessen `bin/java` vor dem Wrapper; er wählt nicht unbemerkt einen anderen JDK-Anbieter.
+Den betroffenen Commit mit der Vergleichsdiagnose in einem separaten Checkout prüfen, etwa
+`ae8f6cf`. Auf `87a147b` war sie noch nicht vorhanden. Auf macOS die Berechtigung im
+freigegebenen Apple Terminal mit der oben verlinkten Vorprüfung bestätigen. JDK 21 und
+Startkontext aus der nativen Probe beibehalten. `JAVA_HOME` auf die JDK-Wurzel setzen.
 Auf entsperrtem Mac mit physischer Maus/Trackpad, unveränderter Skalierung und genügend Platz
 für die 1280×800-Szene starten. Fenster nicht verschieben, minimieren, skalieren oder scrollen.
 
@@ -104,8 +107,7 @@ Zustellung zum Zielknoten untersuchen. Kachelereignisse/Hover vorhanden, Tooltip
 Tooltipaktivierung prüfen. **Manuelle Vorbereitung/Enter können Aktivierung oder Tracking verändern**;
 ein danach funktionierender Robot erklärt den ursprünglichen unbeaufsichtigten Fehler noch nicht.
 
-Erst aus diesen Daten eine gezielte Korrektur ableiten. Danach sind **fünf frische native Mac-JVMs**
-und der **vollständige JavaFX-Verify ohne manuelle Mithilfe/Diagnose-Opt-in** auf dem endgültigen
-Commit erforderlich. [Native Befehle](../ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung).
-Standard-CI führt diese native Probe nicht aus. Der Mac-Reviewthread bleibt bis zur erfolgreichen
-Gegenprobe offen; diese Anleitung behauptet keine bereits ausgeführte physische Mac-Prüfung.
+Zeigt die Diagnose einen neuen Zustellungsfehler, die erste fehlende Phase dokumentieren.
+Eine daraus abgeleitete Korrektur nach der
+[macOS-Prüfanleitung](../ENTWICKLUNG.md#macos-apple-terminal-und-berechtigungsprüfung)
+mit fünf frischen nativen Läufen und vollständigem JavaFX-Verify ohne Mithilfe prüfen.

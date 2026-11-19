@@ -1,5 +1,18 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #36: macOS-Gegenprobe aus Apple Terminal
+
+Lennart meldete für den PR-Head **`ae8f6cf`** **5/5 frische native Läufe mit beiden korrekten
+Tooltips** und einen erfolgreichen vollständigen JavaFX-Verify. Die Läufe starteten aus dem
+für Eingabeereignisse freigegebenen Apple Terminal. Laut Lennart hatte macOS die Robot-Ereignisse
+im Codex-Startkontext blockiert. Die Meldung enthält keine Gesamttestzahl oder Rohlogs.
+
+Die [macOS-Prüfanleitung](docs/ENTWICKLUNG.md#macos-apple-terminal-und-berechtigungsprüfung)
+ergänzt `CGPreflightPostEventAccess()` als Vorprüfung im selben Terminal. Bei verweigerter
+Berechtigung bricht der Block vor Maven mit einer Meldung ab. Die manuelle Vergleichsdiagnose
+ist bei grüner Fünferserie und grünem Volltest für die Abnahme entbehrlich und bleibt als
+gezieltes Opt-in für neue Zustellungsfehler verfügbar.
+
 ## 19.11.2026 – #36-Nachreview: physische Maus gegen Robot vorbereiten
 
 Lennarts [veröffentlichtes Nachreview](https://github.com/tgl234/photo-album-se/pull/36#pullrequestreview-5975446238)
@@ -48,11 +61,10 @@ Worktrees erhalten. Rohlogs unter `.review-artifacts/20261119-nachreviews/`, ins
 `compile36*.log`, `verify36-integration.log`, `tests36-vorprobe/` und `tests36-verify/` mit
 Quellmanifest/archivierten vorherigen und nachfolgenden Surefire-/JaCoCo-Ausgaben.
 
-**Offen:** Lennarts manuell unterstützte Vergleichsprobe auf dem veröffentlichten integrierten
-Head nach [genauer Start-/Bewegungs-/Ausgabeanleitung](docs/pruefprotokolle/Tooltip_Mausvergleich_Anleitung_2026-11-19.md).
-Erst daraus gezielte Testkorrektur ableiten; danach fünf frische native Mac-JVMs und vollständigen
-JavaFX-Verify ohne Mithilfe/Diagnoseflag prüfen. Native Assertions bleiben erhalten, Standard-CI
-belegt die native Mausprobe nicht; Mac-Befund/Thread bleiben offen.
+Die [manuelle Vergleichsprobe](docs/pruefprotokolle/Tooltip_Mausvergleich_Anleitung_2026-11-19.md)
+war für den damals offenen Mac-Befund vorgesehen. Der neuere
+[macOS-Nachtrag](#19112026--36-macos-gegenprobe-aus-apple-terminal) hält die erfolgreichen
+nativen Prüfungen aus dem freigegebenen Startkontext fest.
 
 ## 19.11.2026 – #36: nach regulärem #38-Merge integriert
 

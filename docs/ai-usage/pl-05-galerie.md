@@ -4,6 +4,19 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 19.11.2026 – #36: macOS-Prüfanleitung aktualisieren
+
+- **Auftrag und Werkzeuge:** Codex hat PR-Stand und CI mit GitHub abgeglichen, Apples
+  CoreGraphics-Dokumentation gelesen und aus Lennarts gemeldeter Gegenprobe eine
+  macOS-Prüffolge mit Berechtigungscheck vor Maven formuliert.
+- **Entscheidung:** Die native Testmethode und der Produktcode bleiben erhalten. Die
+  manuelle Vergleichsdiagnose ist bei erfolgreichen nativen Läufen entbehrlich und
+  bleibt für neue Zustellungsfehler verfügbar. Detailergebnisse und historische
+  Fehlversuche verbleiben im [Testprotokoll](../../TESTING.md).
+- **Prüfung und Grenze:** Shell-Syntax und acht simulierte Ablaufvarianten geprüft,
+  darunter verweigerte Berechtigung sowie Abbruch bei einem fehlgeschlagenen nativen Lauf.
+  Die macOS-Läufe und der vollständige JavaFX-Verify stammen aus Lennarts Rückmeldung.
+
 ## 19.11.2026 – Nachreview: physische Maus und Robot vergleichen
 
 - **Auftrag / Werkzeuge:** Lennarts neue Mac-Gegenprobe auf `87a147b` per gh gelesen; Codex,
@@ -28,11 +41,9 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
   JavaFX-Verify ohne Mithilfe bleiben nach einer begründeten Korrektur erforderlich. Standard-CI
   führt die native Mausprobe nicht aus. Alle bisherigen Messprotokolle/anderen Worktrees erhalten.
 
-Tatsächlicher Windows-Nachweis auf `f1a67e0`: JDK21-Kompilierung, 22/22 programmatische
-Galerie-/Main-/Importprüfungen, eine frische native Vorprobe 1/1 und vollständiger JavaFX-Verify
-**390 bestanden/vier begründete Skips**, keine Fehler, native Probe auch im Gesamtlauf bestanden.
-Der zusätzliche manuelle Diagnose-Opt-in blieb aus; keine physische Vergleichsprobe behauptet.
-Danach ausschließlich Dokumentation geändert und Quellmanifest verglichen.
+Der [Windows-Nachweis auf `f1a67e0`](../../TESTING.md#19112026--36-nachreview-physische-maus-gegen-robot-vorbereiten)
+enthält die ausgeführten Prüfungen und Skips. Danach ausschließlich Dokumentation geändert und
+das Quellmanifest verglichen.
 
 ## 19.11.2026 – #36: Szene-/Kachelzustellung und nicht blockierendes Warten
 
