@@ -172,3 +172,8 @@ Die Kalibrierung prüft zusätzlich zum Bildladen die tatsächliche Bildschirmau
 
 
 Seit der Werkzeugkorrektur nach #35 erhält jede NFA-Mess-JVM eine eigene vollständige Laufkopie. Der gemeinsame Ausgangsbestand bleibt strikt unverändert; nur die Nachkontrolle einer Laufkopie erlaubt genau die leere reguläre `daten/framevault.lock`. Kopien verbleiben bei den Serienartefakten (zehn Läufe zusätzlich etwa 3,03 GiB); Vorbereitung liegt vor der Zeitmessung und kann den OS-Dateicache erwärmen. [Verfahren, Integritätsfelder und Grenzen](NFA-05.md#isolierte-laufbestände-und-betriebsdatei-seit-35). Die zugehörige Start-/Dateiintegration ohne Fenster läuft im normalen Verify; Fensterkalibrierung und Messserien bleiben explizite Opt-ins.
+
+
+## JaCoCo je Schicht auswerten
+
+Der Bericht liegt nach `verify` unter `target/site/jacoco/` (HTML, XML und CSV), Ausführungsdaten unter `target/jacoco.exec`. Vor einem neuen Vergleichslauf vorhandene Daten und Berichte sichern und aus dem aktiven Ausgabeort verschieben; Append innerhalb getrennter Test-JVMs beibehalten, Datensätze unterschiedlicher Profile jedoch getrennt halten. NFA-Bestände/alte Nachweise unter `target` nicht durch ein pauschales `clean` löschen. Für UI-Coverage JavaFX ausdrücklich aktivieren und getrennte Forks verwenden. [Schichtenanalyse vom 18.11.2026 mit Befehlen, Zählern und Folgeprüfungen](COVERAGE.md). Coverage misst ausgeführten Code und ersetzt keine fachliche Abnahme.

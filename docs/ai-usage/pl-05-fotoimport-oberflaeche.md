@@ -1,5 +1,19 @@
 # KI-Nachweis: PL-05 – Import-Oberfläche (17.–18.11.2026, Niklas)
 
+## 19.11.2026 – Integration und autorisierter regulärer Merge
+
+- **Auftrag:** #38 vor #36 in den aktuellen Zielbranch integrieren, Konflikte samt Nachweisen
+  inhaltlich erhalten, tatsächliche Codeänderungen passend testen, regulär pushen und nur mit
+  gültiger Freigabe, geschlossenen Threads und grüner CI mergen. Lokale Änderungen erhalten.
+- **Werkzeuge / Ergebnis:** Codex, lokale Git-/Datei-/Python-Prüfung und vorhandene `gh`-CLI;
+  keine Subagenten. Main `5fd5596` in #38 bei `db44282` integriert. TESTING vollständig additiv,
+  ARCHITECTURE mit getrennten Workern und gemeinsamer Koordinator-Sperre aufgelöst. Keine
+  Änderung an Produkt-/Test-/Buildcode; Nachweise nicht als neue Läufe ausgegeben.
+- **Prüfung / Grenzen:** Diff, Links/Anker, Abschnitts-/Dateihasherhalt geprüft. Bestehende Tests
+  behalten ihre geprüften Commits; keine erneuten App-Tests für diese Doku-Integration. CI und
+  wirksame Freigabe am neuen Head gesondert prüfen. Merge nur über reguläre erlaubte Methode;
+  fehlt nach Push die Freigabe, bisherigen Reviewer erneut mit Integrationsumfang anfragen.
+
 ## 18.11.2026 – Robins Doku-Nachreview
 
 - **Auftrag / Werkzeuge:** zwei Doku-Hinweise in #38 mit bestehendem Windows-Protokoll abgleichen,
