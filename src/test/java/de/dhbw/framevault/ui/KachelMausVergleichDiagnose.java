@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
@@ -140,6 +141,7 @@ final class KachelMausVergleichDiagnose {
         final double scaleX, scaleY;
         final Deque<String> ereignisse = new ArrayDeque<>();
         final EventHandler<MouseEvent> szeneFilter, kachelFilter, balkenFilter;
+        final ChangeListener<Boolean> fokusListener;
         int szeneBewegt, kachelBewegt, balkenBewegt, verworfen, pulse, queueAntworten;
         boolean zielEreignis, fokusVerloren, queueOffen;
         long beginn, zielErreicht, letzterPuls, maxPulsluecke;
@@ -151,6 +153,7 @@ final class KachelMausVergleichDiagnose {
             kachelVorher=kachel.localToScreen(kachel.getBoundsInLocal());
             balkenVorher=balken.localToScreen(balken.getBoundsInLocal());
             scaleX=stage.getOutputScaleX(); scaleY=stage.getOutputScaleY();
+            fokusListener=(q,alt,neu) -> { if (!neu) { fokusVerloren=true; } };
             szeneFilter=e -> {
                 szeneBewegt++;
                 Point2D position = new Point2D(e.getScreenX(), e.getScreenY());
@@ -162,6 +165,7 @@ final class KachelMausVergleichDiagnose {
         }
         void beginnen() {
             beginn=System.nanoTime();
+            stage.focusedProperty().addListener(fokusListener);
             stage.getScene().addEventFilter(MouseEvent.MOUSE_MOVED,szeneFilter);
             kachel.addEventFilter(MouseEvent.MOUSE_MOVED,kachelFilter);
             balken.addEventFilter(MouseEvent.MOUSE_MOVED,balkenFilter);
@@ -232,6 +236,7 @@ final class KachelMausVergleichDiagnose {
         }
         void schliessen() {
             stop();
+            stage.focusedProperty().removeListener(fokusListener);
             stage.getScene().removeEventFilter(MouseEvent.MOUSE_MOVED,szeneFilter);
             kachel.removeEventFilter(MouseEvent.MOUSE_MOVED,kachelFilter);
             balken.removeEventFilter(MouseEvent.MOUSE_MOVED,balkenFilter);
