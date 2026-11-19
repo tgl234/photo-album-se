@@ -115,7 +115,8 @@ class MainJavaFxTest {
             else { System.setProperty(Datenordner.EIGENSCHAFT, vorher); }
         }
         warte(() -> Thread.getAllStackTraces().keySet().stream()
-                .noneMatch(thread -> thread.isAlive() && thread.getName().equals("framevault-laden")));
+                .noneMatch(thread -> thread.isAlive() && (thread.getName().equals("framevault-laden")
+                        || thread.getName().equals("framevault-import"))));
         assertArrayEquals(jsonVorher, Files.readAllBytes(daten.resolve("framevault-data.json")));
         assertArrayEquals(originalVorher, Files.readAllBytes(original));
         assertArrayEquals(originalVorher, Files.readAllBytes(ablage.aufloesen(pfad)));

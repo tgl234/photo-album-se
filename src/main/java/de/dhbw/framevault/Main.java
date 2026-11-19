@@ -2,14 +2,14 @@ package de.dhbw.framevault;
 
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
+import de.dhbw.framevault.application.ImportService;
 import de.dhbw.framevault.infrastructure.DateiBildAblage;
+import de.dhbw.framevault.infrastructure.DateiBildAnalyse;
 import de.dhbw.framevault.infrastructure.Datenordner;
 import de.dhbw.framevault.infrastructure.DateiAenderungskoordinator;
 import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
 import de.dhbw.framevault.ui.FrameVaultApp;
 import java.nio.file.Path;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -32,7 +32,8 @@ public final class Main {
     public static final class Start extends Application {
         private AlbumService alben;
         private BildAnzeigeService bilder;
-        private ExecutorService hintergrund;
+        private ImportService importe;
+        private HintergrundAufgaben hintergrund;
         private FrameVaultApp fenster;
 
         @Override
@@ -45,16 +46,15 @@ public final class Main {
             // Offenes Journal vor jeder Änderung auswerten (Rollback/Bereinigung/Sperre).
             alben.beimStartPruefen();
             bilder = new BildAnzeigeService(speicher, new DateiBildAblage(datenordner));
-            hintergrund = Executors.newSingleThreadExecutor(aufgabe -> {
-                Thread thread = new Thread(aufgabe, "framevault-laden");
-                thread.setDaemon(true);
-                return thread;
-            });
+            // Dieselbe Koordinatorinstanz wie beim AlbumService, damit die prozessinterne Sperre
+            // für Import und Albumänderungen gemeinsam greift (Tom/Lennart, 17.11.).
+            importe = new ImportService(speicher, koordinator, new DateiBildAnalyse());
+            hintergrund = new HintergrundAufgaben();
         }
 
         @Override
         public void start(Stage stage) {
-            fenster = new FrameVaultApp(alben, bilder, hintergrund);
+            fenster = new FrameVaultApp(alben, bilder, importe, hintergrund.lesen(), hintergrund.importe());
             fenster.anzeigen(stage);
         }
 
@@ -64,7 +64,7 @@ public final class Main {
                 fenster.schliessen();
             }
             if (hintergrund != null) {
-                hintergrund.shutdownNow();
+                hintergrund.close();
             }
         }
     }

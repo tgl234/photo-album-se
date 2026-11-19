@@ -6,6 +6,29 @@ Dieses Dokument beschreibt den **implementierten** Stand einschließlich der Mai
 
 ## 1 Schichten
 
+**Ergänzung 18.11.2026 (Teil von #18, #39 im UI-Branch gemergt):** Main übergibt AlbumService,
+BildAnzeigeService und ImportService an den Fünfer-Konstruktor von `FrameVaultApp`, dazu zwei
+getrennte Worker aus `HintergrundAufgaben`. Derselbe JSON-Speicher versorgt alle drei Dienste;
+AlbumService und ImportService verwenden exakt dieselbe Koordinatorinstanz. Der Startcheck bleibt
+vor jeder möglichen Änderung erhalten. Main beendet beim Schließen beide Worker.
+
+- Lesen: `Main` → `FrameVaultApp` → `AlbumNavigation`/`AlbumNavigationModell` → AlbumService und
+  BildAnzeigeService über `framevault-laden`. Vorschau-Dekodierung bleibt im JavaFX-Hintergrundladen.
+- Import: dieselben Übergabepunkte → `ImportAblauf` → ImportService über `framevault-import`.
+  Ein Batch bindet sich an Album-ID und Dateiauswahl. Ein zweiter Import ist währenddessen gesperrt;
+  Navigation, Galerie und Einzelansicht können ihre Leseaufträge unabhängig ausführen.
+- Berichte bleiben nach Album-ID gespeichert. Eine verspätete Antwort öffnet kein verlassenes Album
+  und ersetzt keine fremde Galerie. Nach Erfolgen wird nur das noch angezeigte Zielalbum neu geladen;
+  bei geöffneter Einzelansicht erst bei Rückkehr zur Galerie.
+- `GESPERRT` allein unterscheidet eine kurz belegte Dateisperre nicht vom offenen Journal. Es beendet
+  den Batch, wird aber nicht als dauerhafte UI-Wiederherstellungssperre gespeichert. Ein erneuter
+  Versuch läuft vollständig durch den Koordinator, der ein weiterhin offenes Journal ablehnt.
+  Gemeldete Bereinigung, Wiederherstellung und der bekannte Album-Bearbeitungszustand sperren
+  weiter. Keine Runtime-Startprüfung oder eigene Dateisystemprüfung der UI zur Entsperrung.
+
+Die bisherigen Zwei-/Drei-/Vierer-Konstruktoren bleiben erhalten. Für produktiven parallelen Import
+und Navigation verwendet Main die getrennten Executor-Parameter des Fünfer-Konstruktors.
+
 Abhängigkeiten zeigen nur nach innen. Die Domäne kennt weder JavaFX noch Dateien noch JSON (NFA-03). Nur der Startpunkt `Main.Start` kennt alle Schichten und setzt die konkreten Klassen zusammen.
 
 ```mermaid
@@ -256,10 +279,10 @@ Bei **„übernommen – Bereinigung ausstehend“** bleiben Journal und Bearbei
 
 ## 6 Oberfläche (PL-05)
 
-Stand: 16.11.2026. Dieser Abschnitt dokumentiert die Navigation und den Galerie-Übergabepunkt für UC-02/06, FA-01/06. Technische Grundlage: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md), gemeinsame Verträge: [DATENVERTRAG](docs/DATENVERTRAG.md).
+Stand: 19.11.2026 im Integrationsbranch von #38. Dieser Abschnitt dokumentiert Navigation, Galerie und Importanbindung. Technische Grundlage: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md), gemeinsame Verträge: [DATENVERTRAG](docs/DATENVERTRAG.md).
 
-- `Main.Start` übernimmt als JavaFX-`Application` die zentrale Verdrahtung außerhalb der UI-Schicht: `Datenordner.standard()` wird einmal ausgewertet; dieselbe `JsonBestandSpeicher`-Instanz versorgt `AlbumService` und `BildAnzeigeService`. `DateiBildAblage` verwendet denselben Datenordner. Beide Dienste und der einzelne Hintergrund-Executor werden über den Dreier-Konstruktor an `FrameVaultApp` übergeben. Beim Schließen werden ausstehende UI-Antworten entwertet und der Executor beendet.
-- `FrameVaultApp` baut das Fenster; der zusätzliche Konstruktor `(AlbumService, BildAnzeigeService, Executor)` reicht beide Dienste an `AlbumNavigation` weiter. Der bisherige Zweier-Konstruktor bleibt für die Metadatenansicht erhalten; Main verwendet den Dreier-Konstruktor. Die UI kennt keine Infrastruktur und verwendet die gemeinsamen `Album`-, `AlbumId`-, `Photo`-, `BildAnzeige`- und `BildStatus`-Typen; keine Beispiele im Anwendungsstart.
+- `Main.Start` übernimmt die zentrale Verdrahtung außerhalb der UI-Schicht. Datenordner und Speicher werden einmal erzeugt; AlbumService und ImportService teilen sich denselben Dateikoordinator. Der Fünfer-Konstruktor von `FrameVaultApp` erhält getrennte Import-/Lese-Worker aus `HintergrundAufgaben`; beide werden beim Schließen beendet.
+- `FrameVaultApp` baut das Fenster und reicht Dienste und Executor-Parameter an `AlbumNavigation` weiter. Die bisherigen Konstruktoren bleiben kompatibel. Die UI kennt keine Infrastruktur und verwendet die gemeinsamen `Album`-, `AlbumId`-, `Photo`-, `BildAnzeige`-, `ImportBericht`- und `BildStatus`-Typen; keine Beispiele im Anwendungsstart.
 - `AlbumNavigationModell` hält ausschließlich UI-Zustand, Auswahl, Lade- und Fehlerstatus. Es ruft die Anwendungsdienste im Hintergrund auf; Ergebnisse werden über `Platform.runLater` auf dem JavaFX-Thread angezeigt. Anfragenummern für Album und Einzelfoto verwerfen verspätete Antworten. `BildVorschau` übernimmt asynchrones JavaFX-Laden und Platzhalter; ihr eigenes UI-Lademodell entwertet alte Bildantworten und beim Verlassen werden Listener/Ladeaufträge entfernt. Die Zustandsmodelle sind mit kontrollierten Testdoubles ohne JavaFX prüfbar.
 - `AlbumService.alle()` liefert `List<Album>` nach Erstellzeit und ID. Die Übersicht zeigt Namen, da `Album` keine Fotoanzahl enthält. Ein zusätzlicher vollständiger Bestandsabruf pro Album wird vermieden.
 - Mit Bilddienst lädt die Galerie `BildAnzeigeService.bilderVon(AlbumId)`, die Einzelansicht `bildFuer(PhotoId)`. Bildstatus und Pfad stammen ausschließlich vom Dienst. Titel/Beschreibung bleiben bei fehlenden Kopien und Ladefehlern sichtbar; bei fehlgeschlagenem Einzelabruf bleiben die zuletzt gelieferten Metadaten erhalten. Der weiterhin verfügbare Zweier-Konstruktor verwendet `AlbumService.fotosVon(AlbumId)` für die Metadatenansicht. Die Navigation übernimmt keine Fachregeln und speichert nie.
@@ -268,13 +291,13 @@ Stand: 16.11.2026. Dieser Abschnitt dokumentiert die Navigation und den Galerie-
 
 PL-03 ist vorhanden und für das Lesen eingebunden. `JsonBestandSpeicher` verwendet `framevault-data.json` im bestehenden plattformspezifischen Datenordner (Windows: `%LOCALAPPDATA%\FrameVault`, macOS: `~/Library/Application Support/FrameVault`). `framevault.home` kann den Ort für Tests überschreiben. Ein fehlender Erstbestand ist leer; unlesbare, beschädigte, unbekannte oder unklare Bestände werden als Fehler gemeldet. Auch JSON `null` und eine Datei im Datenordnerpfad gelten nicht als leer. Die UI übersetzt Fehlerarten in verständliche Meldungen und bietet Wiederholen an, ohne technische Ausnahmeinhalte anzuzeigen. Die Navigation liest ausschließlich.
 
-Die Schichtengrenzen bleiben: UI → Anwendung → Domäne; Infrastruktur implementiert Anwendungsports. Nur der Startpunkt setzt die konkreten Komponenten zusammen. Der einzelne Executor serialisiert die Aufträge dieser Oberfläche; Schreibschutz und Instanzsperre liefert der Änderungskoordinator (§4).
+Die Schichtengrenzen bleiben: UI → Anwendung → Domäne; Infrastruktur implementiert Anwendungsports. Nur der Startpunkt setzt die konkreten Komponenten zusammen. Die getrennten Import-/Lese-Worker halten Leseaufträge während eines Imports frei; Schreibschutz und Instanzsperre liefert weiterhin der gemeinsame Änderungskoordinator (§4).
 
 Integrationsstand und offene Nachweise:
 
 - **Albumformulare:** integriert; gemeinsame Formular-/Galerietests prüfen Neuladen und ID-Auswahl. Der bestehende Windows-Neustartnachweis und die automatisierten Prüfungen sind in TESTING.md getrennt dokumentiert.
 - **Main/Bildanzeige (12.11.):** Verdrahtung implementiert; `MainJavaFxTest` prüft Main.Start, dekodiertes Einzelbild, Metadaten und Executor-Ende. Lennart bestätigt die Mac-Sichtprüfung von Galerie/Einzelansicht, fehlender Kopie nach echtem Neustart und Dekodierfehler. Fremdes Review/CI des Main-Pakets, weitere Plattformen und NFA-05 bleiben offen. Import- und Fotometadatendienste sind nicht an den Start/UI angebunden. [Vertrag und Nachweise](docs/BILDANZEIGE.md).
-- **D6 (Stand 18.11.):** integriert. `DateiAenderungskoordinator` mit Journal, Recovery und Sperre (#34); `AlbumService` schreibt nur noch über ihn, Album löschen mit Bestätigung und Sperrhinweis in der Übersicht (#35, siehe §3/§4). Die Abschnitte oben vom 12.11. zu „nur lesender Navigation“ beziehen sich auf die Navigation; Formulare und Löschen schreiben über den Koordinator. Offen bleiben die Anbindung von Import und Fototexten an Start/UI (#38/#39), Mehrfachzuordnung (CR-1) und die NFA-05-Abnahme.
+- **D6 (Integrationsstand 19.11.):** integriert. `DateiAenderungskoordinator` mit Journal, Recovery und Sperre (#34); `AlbumService` schreibt nur noch über ihn, Album löschen mit Bestätigung und Sperrhinweis in der Übersicht (#35, siehe §3/§4). Die Abschnitte oben vom 12.11. zu „nur lesender Navigation“ sind historisch; Formulare, Löschen und im vorliegenden #38-Branch der seit #39 angebundene Import verwenden denselben Koordinator. Offen bleiben die Fototextbearbeitung in der Oberfläche, Mehrfachzuordnung (CR-1) und die NFA-05-Abnahme.
 
 ## 7 KI-Komponente (Entwurf, nicht umgesetzt)
 
