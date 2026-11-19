@@ -25,3 +25,8 @@ Die ImportService-Karte beschreibt jetzt sperrende Koordinator-Ergebnisse, Ladef
 Mermaid 11.12.2 hat alle vier Diagrammblöcke in ARCHITECTURE und Klassendiagramm erfolgreich geparst. 29 relative Links einschließlich Ankern und die fünf CRC-Karten wurden geprüft. `git diff --check` ist ohne Befund. Anwendungscode, Tests und Build entsprechen main `19660ff`; für diese Dokumentationskorrektur wurden lokal keine Maven-/JavaFX-Tests wiederholt.
 
 Die erneute Freigabe durch Joseph steht aus.
+## Erneute main-Integration · 19.11.2026
+
+Auf Nutzerauftrag wurde main `4984cf2` nach dem Merge von #36 in PR #46 integriert. Der einzige Konflikt lag in `AGENTS.md`, weil beide Branches neue Protokollabschnitte an derselben Stelle ergänzt hatten. Die Einträge aus beiden Elternständen wurden vollständig zusammengeführt. Alle nichtleeren Zeilen beider Fassungen sind in der gelösten Datei enthalten. Die CRC-Karten und Diagrammdefinitionen entsprechen dem zuvor geprüften PR-Stand.
+
+`git diff --check` und die Prüfung auf verbliebene Konfliktmarker sind ohne Befund. Anwendungscode, Tests und Build entsprechen dem integrierten main. Für diese Dokumentationskonfliktlösung wurden lokal keine Maven-/JavaFX-Tests wiederholt.

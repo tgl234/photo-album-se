@@ -1,5 +1,324 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #36: macOS-Gegenprobe aus Apple Terminal
+
+Lennart meldete für den PR-Head **`ae8f6cf`** **5/5 frische native Läufe mit beiden korrekten
+Tooltips** und einen erfolgreichen vollständigen JavaFX-Verify. Die Läufe starteten aus dem
+für Eingabeereignisse freigegebenen Apple Terminal. Laut Lennart hatte macOS die Robot-Ereignisse
+im Codex-Startkontext blockiert. Die Meldung enthält keine Gesamttestzahl oder Rohlogs.
+
+Die [macOS-Prüfanleitung](docs/ENTWICKLUNG.md#macos-apple-terminal-und-berechtigungsprüfung)
+ergänzt `CGPreflightPostEventAccess()` als Vorprüfung im selben Terminal. Bei verweigerter
+Berechtigung bricht der Block vor Maven mit einer Meldung ab. Die manuelle Vergleichsdiagnose
+ist bei grüner Fünferserie und grünem Volltest für die Abnahme entbehrlich und bleibt als
+gezieltes Opt-in für neue Zustellungsfehler verfügbar.
+
+## 19.11.2026 – #36-Nachreview: physische Maus gegen Robot vorbereiten
+
+Lennarts [veröffentlichtes Nachreview](https://github.com/tgl234/photo-album-se/pull/36#pullrequestreview-5975446238)
+auf **`87a147b`** bestätigt **0/5** frische native Mac-Läufe: einmal Foto-1-Tooltip erschienen,
+dann Austritt vor Foto 2 fehlgeschlagen, viermal schon erster Austritt. Vollständiger Verify:
+**363 Erfolge, ein nativer Fehlschlag, zwei Mess-Opt-ins ausgelassen**; Mac 26.6.2 arm64,
+JBR 21.0.8, JavaFX 21.0.6, 2×. Scrollbalkenposition/Fokus stimmen, Szene ohne `MOUSE_MOVED`,
+FX-Pulse/Queue laufen. Kein belegter Produktregressionsfehler. Deshalb **keine weitere
+Korrektur der nativen Assertions/Tooltip-Logik auf Verdacht**.
+
+Nach Integration von main/#38 in **`f99e363c1791633814670900ef51a20e25f8bc33`** (Merge-Eltern
+`87a147b`/`19660ff`) neuen Diagnosequellstand **`f1a67e0a4234cac03b7ce10ed7fce784e74ce1eb`**
+festgehalten. Separater manueller Opt-in
+`KachelTooltipJavaFxTest#physischeUndRobotMausImSelbenFensterVergleichen` verwendet dasselbe
+native Testfenster/1.000 künstliche Fotodatensätze, dieselbe Kachel und denselben Balken.
+Vier Phasen vergleichen beide Eingabearten in beiden Richtungen, von physisch vorbereiteter
+Startposition mit Enter-Quittierung; transparente Markierungen, getrennte Szene-/Kachel-/Balken-
+Zähler, Positionen/Ziele/Pick, Fokuswechsel/Skalierung/Geometrie und FX-Verarbeitung. Zustands-
+bedingungen mit begrenzten Fristen, kein Sleep. Mögliche Beeinflussung durch manuelle Vorbereitung
+explizit genannt. **Keine physische Mac-/Windows-Vergleichsprobe ausgeführt:** Anleitung/Datenerfassung
+vorbereitet, daraus kein neuer Ursachen- oder nativer Abnahmebefund abgeleitet.
+
+**Bereits tatsächlich geprüft, Windows 11/Oracle JDK 21.0.12.1/JavaFX 21.0.6:**
+
+- `test-compile` auf dem finalen Diagnosequellstand erfolgreich (62 Produkt-/43 Testquellen
+  insgesamt; letzter geänderter Testteil frisch kompiliert), Ende **14:33:24 Europe/Berlin**.
+- Gezielter `verify -Dtest=GalerieJavaFxTest,MainJavaFxTest,ImportJavaFxTest
+  -Dframevault.javafxTests=true -DreuseForks=false`: **22/22 bestanden**, keine Fehler/Skips,
+  Ende **14:38:22**. Echter Main-/Importaufbau und Galerie nach #38-Integration automatisiert;
+  keine Wiederholung der historischen nativen Dateidialog-/Neustartabnahme.
+- Separate frische native **Vorprobe 1/1 bestanden**, beide richtigen Tooltips und tatsächliche
+  Szene-/Kachelzustellung, 2×2 Skalierung; Ende **14:39:05**. Keine bestätigte ungestörte
+  Fünferserie, diesen Einzelaufruf nicht als solche zählen.
+- Vollständiger `verify -Dframevault.javafxTests=true -DreuseForks=false
+  -Dsurefire.runOrder=reversealphabetical` auf **`f1a67e0`**: **390 bestanden, null Fehler/
+  Fehlschläge, vier begründete Skips (394 Definitionen)**, BUILD SUCCESS, Ende **14:44:29**.
+  Bestehender nativer Test erneut mit beiden richtigen Tooltips erfolgreich, Accessibility und
+  Recycling bestanden; neue **manuelle Vergleichsdiagnose explizit deaktiviert**, zusätzlich zwei
+  Mess-Opt-ins und Windows-Symlink-Annahme ausgelassen. Kein nativer Test übersprungen. Nach
+  diesem Quellstand ausschließlich Dokumentation ergänzt; Quell-/Buildmanifest bytegleich geprüft.
+
+Quellvergleich: bestehender nativer Test, Recyclingtest und bisherige Helfer vollständig unverändert
+zu `87a147b`, ausschließlich Sichtbarkeit des fx-Helfers für die zusätzliche Diagnose angepasst.
+Produkt-Tooltip unverändert; Main-/Importquellen exakt aus main. Alle alten Nachweise/anderen
+Worktrees erhalten. Rohlogs unter `.review-artifacts/20261119-nachreviews/`, insbesondere
+`compile36*.log`, `verify36-integration.log`, `tests36-vorprobe/` und `tests36-verify/` mit
+Quellmanifest/archivierten vorherigen und nachfolgenden Surefire-/JaCoCo-Ausgaben.
+
+Die [manuelle Vergleichsprobe](docs/pruefprotokolle/Tooltip_Mausvergleich_Anleitung_2026-11-19.md)
+war für den damals offenen Mac-Befund vorgesehen. Der neuere
+[macOS-Nachtrag](#19112026--36-macos-gegenprobe-aus-apple-terminal) hält die erfolgreichen
+nativen Prüfungen aus dem freigegebenen Startkontext fest.
+
+## 19.11.2026 – #36: nach regulärem #38-Merge integriert
+
+#38 wurde nach Robins Freigabe auf `cea8e19` als **`19660ffe0992183763ddab01fd4ccb89334aaf41`**
+regulär gemergt. Diesen main-Stand im bestehenden #36-Branch auf `87a147b` übernommen. Konflikte:
+TESTING additiv (alle **42 bisherigen #36-/41 main-Abschnitte** vollständig/je einmal erhalten),
+ENTWICKLUNG mit vollständiger Import- und nativer Prüfanleitung sowie nur einem gemeinsamen
+JavaFX-Testabsatz aufgelöst. Windows-/Mac-/Messnachweise nicht umgeschrieben. Tooltip-Produktcode,
+nativer Test und separate Recyclingmethode unverändert zu `87a147b`; übrige Produktänderungen
+stammen exakt aus main/#38. Passende Windows-Prüfungen auf dem folgenden Diagnosequellstand
+gesondert protokollieren; die Integration selbst belegt keinen behobenen Mac-Eingabefehler.
+
+## 19.11.2026 – #36: native Ereigniskette, Innenpunkt und FX-Diagnose
+
+Ausgangshead **`caaec2989dfe627d15317dacfe14493b8c104d1f`**, main nach erneutem Fetch
+**`5fd5596355d67f79de42b2c3519f1ffcff10e2cd`** bereits enthalten; kein neuer Mergekonflikt.
+Per gh jüngste Reviews/gesamten offenen Thread gelesen: veröffentlichter Mac-Fehlbefund auf
+`42929d9`, Accessibility/Recycling grün, keine erfolgreiche Gegenprobe. Der Auftrag meldet
+zusätzlich **0/3 native Erfolge auf `ac85b66`**; diese drei Mac-Rohläufe liegen lokal nicht vor
+und wurden nicht eigenständig verifiziert. Alle historischen Windows-/Mac-/NFA-Nachweise bleiben
+erhalten; keine Produktregression und keine Mac-Behebung daraus behauptet.
+
+### Beobachtung und gezielte Änderung
+
+Der alte erste Eintritt wartete nur auf die Robot-Position; Ereigniszähler existierten nur an
+der Kachel. Jetzt braucht **jede** Bewegung ein neues `MOUSE_MOVED` in der Szene an der Sollposition,
+beim Eintritt/innerhalb außerdem die richtige Kachelhierarchie. Szene/Kachel, Eintritt/Austritt,
+Ziel-/Pick-Knoten, Position vor/direkt nach/später, Fenster-/Szenenfokus und Skalierung getrennt
+diagnostiziert. `localToScreen` weiterhin ohne zusätzliche Skalierung.
+
+**Beleg `5f6c8b7d75fbc698b4c803ffe44b4e8626b01619`:** Alter Austrittspunkt einen logischen Pixel
+neben der Szenenecke: Soll `(81;35,5)`, Ist `(81,25;35,25)`, aber **Szene MOVED/ENTERED/EXITED
+jeweils 0**, keine Kachelereignisse. Fenster sichtbar/fokussiert/nicht minimiert. Gleichzeitig
+**368 FX-Pulse/367 runLater-Antworten**, maximaler Pulsabstand 35,80 ms, längste Zustandsprüfung
+0,391 ms: dieser Lauf belegt keine Blockade des FX-Threads durch das Warten. Die genaue native
+Ursache des fehlenden Randereignisses und insbesondere die Mac-Ursache bleiben damit ungeklärt.
+
+Austrittspunkt deshalb ins **Innere des sichtbaren vertikalen Scrollbalkens** außerhalb der
+Kachel verlegt; bei bereits dort stehendem Zeiger andere Innenposition wählen. Dort die tatsächliche
+Zustellung abwarten. Keine Klicks, festen Sleeps, Mac-Skips oder künstlichen Mausereignisse.
+Unverändert gefordert: sichtbarer Tooltip mit Skin/Owner/Bildschirmgeometrie und vollständigen
+richtigen Fotodaten für zwei Fotos. Recycling bleibt separat programmgesteuert geprüft.
+Kurze Zustandsprüfungen auf FX, begrenztes `Future.get` ausschließlich auf JUnit, mit Thread-
+Assertions abgesichert. Puls-/Queue-/Prüfdauern und FX-Aufrufstapel bei Fehlern ergänzen die Diagnose;
+höchstens ein Queue-Marker steht aus. Dies ist keine NFA-05-Zeitmessung.
+
+### Tatsächlich ausgeführte Windows-Prüfungen
+
+Windows 11 Home 64-Bit, Build 26300, Oracle **JDK 21.0.12.1**, Maven 3.9.11, JavaFX 21.0.6,
+**outputScale 2×2**, Szene 1280×800 logische Pixel, künstliche Fotodaten. Frühere Messreihen
+und reguläre FrameVault-Daten nicht verändert.
+
+| Commit / Lauf | Tatsächliches Ergebnis |
+| --- | --- |
+| `caaec29`, unverändert | Erste native Probe scheitert an abweichender Istposition; nach zugesagter Ruhezeit eine frische Probe **1/1 grün**, beide richtigen Tooltips. Beide Logs getrennt erhalten. |
+| `5f6c8b7`, Randdiagnose | **1 nativer Fehlschlag**, Position korrekt, Szene ohne Ereignisse, FX läuft weiter; siehe oben. |
+| `74e7dc0797611333821d0c6c5cbf7ab194b87625`, vollständiger JavaFX-Verify | **362 bestanden, 1 nativer Fehlschlag, 3 Skips (366)**. Austritt in Szene bestätigt; danach Ist `(1243,75;26,25)` statt Eintritt `(154,925;91,75)`, Ursache ungeklärt. Szene hat nur die Scrollbalkenbewegung, Kachel 0; **375 Pulse/374 Queue-Antworten**, längste Prüfung 0,142 ms. Recycling/Accessibility und übrige Tests bestanden. Nicht als native Abnahme gezählt. |
+| **`05f291715e714d5795ea5b8970083318bd44e702`**, abschließende ungestörte Serie | Unmittelbare Robot-Position zusätzlich protokolliert. **Fünf frische Maven-/Test-JVMs: 5/5 grün**, je beide richtigen sichtbaren Tooltips, null Fehler/Skips. Je Foto vier quittierte Szenenbewegungen, drei Kachelbewegungen; tatsächliches Pick-Ziel liegt in der richtigen Kachelhierarchie. |
+| **`05f2917`**, vollständiger abschließender JavaFX-Verify | **363 bestanden, 0 Fehler/Fehlschläge, 3 begründete Skips (366 Definitionen)**, BUILD SUCCESS, Ende **19.11.2026 13:12:17 Europe/Berlin**. Tooltipklasse **3/3**, Galerie-Fenstertests **11/11**; native Probe auch hier erneut mit beiden Fotohinweisen bestanden. Zwei besondere Mess-Opt-ins sowie die Windows-Symlink-Annahme ausgelassen, kein nativer Test übersprungen. |
+
+Native Einzelaufrufe: `test -Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten
+-Dframevault.javafxTests=true -DreuseForks=false`. Vollständiger Verify zusätzlich mit
+`-Dsurefire.runOrder=reversealphabetical`. Rohlogs, Ergebnisse und alte/neue Surefire-/JaCoCo-Berichte
+lokal getrennt unter `.review-artifacts/20261119-pr45-pr36-review/`: `native-baseline*.log`,
+`tests36-native/`, `tests36-native-fensterinnen/`, `tests36-finale-serie/`, `tests36-finaler-verify/`
+und `tested-sources-05f2917.json` (102 Quell-/Builddateien). Nach dem Testquellcommit ausschließlich
+Dokumentation ergänzt: alle **102 Dateien bytegleich** zum geprüften Manifest. **41 bisherige
+TESTING-Abschnitte** vollständig/je einmal erhalten, **93 vorhandene Protokoll-/Änderungsdateien**
+hashgleich und **26 andere Worktrees** mit unverändertem Head/Arbeitszustand geprüft. Produkt-/
+Buildcode unverändert zu `caaec29`, Recycling-Testmethode unverändert. **112 relative Links/23
+Anker** und `git diff --check` erfolgreich. CI am veröffentlichten Head gesondert prüfen.
+
+**Offen:** Lennart prüft den veröffentlichten Folgehead auf Mac in mehreren frischen nativen JVMs
+und vollständigem JDK-21-/JavaFX-Verify. Bei Fehlern vollständige neue Phasen-/Szene-/Kacheldiagnose,
+JDK-Pfad, Startkontext und Skalierung festhalten; bei weiterhin fehlenden Szenenereignissen
+physische gegen Robot-Bewegung im selben Fenster abgrenzen (Mithilfe nur Diagnose).
+[Genaue Prüffolge](docs/ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung).
+Mac-Befund/Thread bis zur erfolgreichen Gegenprobe offen. **Keiner der drei Standard-CI-Jobs
+aktiviert die native Mausprobe.** Keine formale NFA-05-/Mac-Abnahme aus grüner CI ableiten.
+
+## 19.11.2026 – #36: aktuelle main-Dokumentation vorbereitet, #38 und Mac-Freigabe ausstehend
+
+Ausgangshead `ac85b66ec12c01c6b054b22b4ea79b325d01d1a7`, erneut geholter Zielbranch main
+`5fd5596355d67f79de42b2c3519f1ffcff10e2cd`. #38 wartet nach seiner Integration auf `cea8e19`
+auf Robins erneute Freigabe und ist noch nicht gemergt. Deshalb hier ausschließlich den bereits
+veröffentlichten main-Stand übernommen; die geforderte erneute main-Integration **nach dem Merge
+von #38 steht noch aus** und wird nicht durch Vorwegübernahme eines ungemergten Feature-Branches ersetzt.
+
+Einziger Konflikt in TESTING additiv gelöst: sämtliche **38 bisherigen #36- und 34 main-Abschnitte
+vollständig/je einmal** erhalten. Architektur-/KI-Entwurf, Backlog, Coverage-Dokumente und ihre
+Rohbelege aus main übernommen. Produkt-/Test-/Buildcode exakt unverändert zu `ac85b66`;
+Tooltip-Produktdatei und nativer Test außerdem identisch zu `42929d9`. Keine neue App-/JavaFX-/
+Maus-/Mac-Prüfung wegen dieser reinen Doku-Integration. Diff, Links/Anker, `git diff --check`,
+Abschnitts-/Dateihasherhalt geprüft; sonstige Worktrees und Messprotokolle erhalten.
+
+**Plattformnachweise bleiben ihrem tatsächlichen Commit zugeordnet:** Windows auf `cf0365e`
+(17.11.): fünf frische native JVMs erfolgreich und vollständiger JavaFX-Verify 351 bestanden /
+zwei Mess-Opt-ins ausgelassen. Mac auf `42929d9` (Lennart, 17.11.): 347 bestanden, ein nativer
+Fehlschlag, zwei Opt-ins ausgelassen; zusätzliche gezielte Probe ebenfalls fehlgeschlagen.
+Gezielter Windows-NFA-Verify vor dem Dokucommit `ac85b66` am 18.11.: 21 bestanden, drei Skips.
+Diese Ergebnisse sind **keine neue Prüfung des heutigen Commits**. Es fehlt weiterhin die
+geklärte native Mac-Ereigniszustellung und erfolgreiche Gegenprobe auf dem dann endgültigen
+integrierten Stand. Lennart um JDK-21-/JavaFX-Verify und mehrere frische native Läufe samt
+Fokus/Hover/MOUSE_MOVED/Tooltip-/Skalierungsdiagnose bitten; Thread bleibt offen.
+
+Nach normalem Push CI/Reviewstatus des endgültigen Heads prüfen. GitHub zeigt weiterhin
+Changes requested, keine gültige Freigabe. Kein Merge, solange #38 nicht vorher gemergt und
+erneut integriert ist oder erforderliche Freigabe/Threadklärung/Checks fehlen.
+
+## 18.11.2026 – #36: Konflikt mit main aufgelöst, Tooltip-Stand erhalten
+
+Mit `gh` aktuellen PR-Head **`2a414eccb686dcd220d0976826e9e8890f7a4f52`**, Branch
+`feature/pl-05-tooltip-bei-bedarf`, Ziel `main` und Reviews/Thread gelesen. Danach beide Branches
+abgerufen und main **`9017bca44a5cbbb3157e7456e186c2805681fe63`** mit #40 integriert.
+**Einziger Konflikt:** additive neue Abschnitte am Anfang von TESTING. Beide Seiten vollständig
+erhalten; alle **36 bisherigen #36-Abschnitte und 32 main-Abschnitte jeweils genau einmal**
+maschinell nachgewiesen. Insbesondere die Windows-Serien, Lennarts fehlgeschlagener nativer
+Mac-Nachweis und die neuen macOS-Nachweise zum NFA-Laufbestand bleiben unverändert.
+
+**Codevergleich:** sämtliche Produktquellen, UI-Tests, Build und CI unverändert zum bisherigen
+#36-Head. `KachelGalerie` und `KachelTooltipJavaFxTest` außerdem exakt unverändert zu Lennarts
+geprüftem `42929d9`; bedarfsgesteuerte Tooltip-Erzeugung/Wiederverwendung und der getrennte native/
+Recycling-Test bleiben erhalten. Drei NFA-Testwerkzeugdateien unverändert aus main übernommen
+(`Nfa05Datensatz`, `Nfa05LaufbestandTest`, `Nfa05WerkzeugTest`). Entwicklungsanleitung automatisch
+additiv kombiniert. Diff geprüft, keine Konfliktmarker, `git diff --check` sauber; historische
+Protokolldateien und fremde Worktree-Heads/Änderungen einschließlich Dateihashes unverändert.
+
+**Tatsächlich ausgeführt auf diesem Integrationsquellstand:** Windows 11 amd64, Oracle JDK
+**21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**; JAVA_HOME/PATH nur prozesslokal.
+`mvnw.cmd -B verify -Dtest=Nfa05DatensatzTest,Nfa05LaufbestandTest,Nfa05SichtpruefungJavaFxTest,Nfa05WerkzeugTest -Dframevault.javafxTests=true -DreuseForks=false`:
+**24 Definitionen, 21 bestanden, 0 Fehler/Fehlschläge, 3 übersprungen**, BUILD SUCCESS,
+**42,205 s**, Ende **18.11.2026, 15:30:36 Europe/Berlin**. Drei Datensatzfälle, zwölf erfolgreiche
+Laufbestandsfälle einschließlich echter Main-Startprüfung und sechs JavaFX-Geometrie-/Bildinhaltfälle.
+Übersprungen: Symlink-Fall mangels Windows-Rechten, gesonderte echte Bildschirmkalibrierung und
+explizites Serienwerkzeug. XMLs der vier ausgewählten Klassen gesondert summiert; alte übrige
+Surefire-Berichte nicht mitgezählt. Vorherige Berichte archiviert, Quellenmanifest gesichert.
+Rohlog und Belege: `.review-artifacts/20261118-pr36-main-integration/` im übergeordneten Arbeitsordner.
+
+**Grenzen / Review:** gezielter Verify, kein neuer vollständiger Verify, keine native Mausserie,
+Mac-Ausführung oder NFA-05-Zeitmessung. Der native Pfad wurde durch die Integration nicht geändert;
+Lennarts bereits dokumentierter Mac-Ereignisfehler ist damit weiterhin nicht behoben. Auf GitHub
+liegt derzeit **keine erfolgreiche Freigabe** vor: letztes maßgebliches Review **Changes requested**
+auf `42929d9`, offener Thread, Lennart bereits angefragt. Ein Push verwirft nach dem aktiven Ruleset
+ohnehin alte Freigaben; ein fremdes Approve und die Threadklärung bleiben vor dem Merge nötig.
+Nach normalem Push Konfliktfreiheit/CI am neuen Head prüfen und Lennart mit diesem Stand anfragen;
+PR offen lassen. Keine Änderung an #38/#45, keine alten Messwerte auf den neuen Stand übertragen.
+
+## 17.11.2026 – #36 nach erneuter Mac-Gegenprobe: main integriert, Windows erneut geprüft
+
+**GitHub-Abgleich mit gh:** Head weiterhin **`42929d905e06669182fc9cd0633870122e412a94`**,
+keine späteren Branchänderungen. [Lennarts jüngstes Changes requested](https://github.com/tgl234/photo-album-se/pull/36#pullrequestreview-5939501337)
+und [Mac-Nachtrag im offenen Thread](https://github.com/tgl234/photo-album-se/pull/36#discussion_r4600353015)
+gelesen: Mac-Gegenprobe auf genau diesem Head bereits erfolgt, **347 bestanden, ein nativer
+Fehlschlag, zwei Opt-ins ausgelassen**. Fokus/Hover und Position stimmen, `MOUSE_MOVED=0`;
+frischer Einzelaufruf scheitert schon beim Austritt. Metadaten-/Recyclingprobe grün.
+Damit fehlt weiterhin ein erfolgreicher nativer Mac-Nachweis; kein belegter Produktregressionsfehler.
+Die bisherige zusätzliche Positionsfolge wurde nicht als behobener Mac-Befund ausgegeben.
+
+**Nachzug:** main **`db723665f50af0eff361699058e3028780402c0a`** mit #37 im bestehenden
+`feature/pl-05-tooltip-bei-bedarf` integriert, geprüfter Mergecommit
+**`cf0365e56d1d26d9c9865497eed3151b52b62e99`**. Einziger Konflikt in TESTING additiv gelöst.
+Alle 34 bisherigen #36-Abschnitte und 31 main-Abschnitte maschinell auf vollständigen Erhalt geprüft;
+alle historischen Protokolldateien und fremden Worktree-Zustände unverändert. Produktionscode und
+`KachelTooltipJavaFxTest` exakt unverändert zu `42929d9`; übernommen wurde der korrigierte
+Import-Integrationstest aus main. Kein spekulativer Test-/Produktfix. #38 und #39 nicht bearbeitet.
+
+**Tatsächlich ausgeführt auf `cf0365e`, Windows 11 amd64 / Oracle JDK 21.0.12.1 / Maven 3.9.11 /
+JavaFX 21.0.6, outputScale 2×2 (200 %), entsperrter Desktop:**
+
+| Prüfung | Ergebnis | Ende Europe/Berlin |
+| --- | --- | --- |
+| Native Mausprobe, frische JVM 1 | 1/1 grün, beide Fotohinweise | 16:13:25 |
+| Native Mausprobe, frische JVM 2 | 1/1 grün, beide Fotohinweise | 16:13:48 |
+| Native Mausprobe, frische JVM 3 | 1/1 grün, beide Fotohinweise | 16:14:07 |
+| Native Mausprobe, frische JVM 4 | 1/1 grün, beide Fotohinweise | 16:14:26 |
+| Native Mausprobe, frische JVM 5 | 1/1 grün, beide Fotohinweise | 16:14:45 |
+| Vollständiger Verify mit JavaFX-Opt-in | **353 Definitionen, 351 bestanden, 0 Fehler/Fehlschläge, 2 separate Opt-ins ausgelassen**, 2:32 min | 16:18:11 |
+
+Native Aufrufe jeweils separat:
+`mvnw.cmd -B -Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten -Dframevault.javafxTests=true -DreuseForks=false test`.
+Jeder Lauf bestätigt reale Bewegungen, Ziel-/Ereigniskoordinaten, jeweils drei `MOUSE_MOVED`, sichtbaren
+Tooltip mit vollständigen richtigen Fotodaten, Owner und Skin. Keine festen Sleeps oder Mac-Ausschlüsse.
+Vollständiger Aufruf: `mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false -Dsurefire.runOrder=reversealphabetical`.
+Keine Testausschlüsse; alle drei Tooltip-Fälle einschließlich getrennter programmgesteuerter
+Recyclingprobe sowie Galerie, Main und vier echte Import-Integrationsfälle enthalten.
+Übersprungen: nur gesondertes Serienwerkzeug und explizite Bildschirmkalibrierung.
+
+**Getrennte Vorläufe:** erste native Probe um 16:08:29 fehlgeschlagen (Fokus/Position richtig,
+Hover falsch, `MOUSE_MOVED=0`). Ursache nicht gesichert. Nach Niklas' Bestätigung ungestörter
+Testzeit temporär Kachelauswahl und Szenen-Ereignisziel protokolliert: genau die tatsächlich angezeigte
+Kachel und echte Ereignisse bestätigt, Diagnoseprobe grün. Eine Auswahl zusätzlicher VirtualFlow-Zellen
+ist damit in dieser Windows-Probe nicht belegt. Diagnoseausgaben vollständig entfernt; erst danach
+obige fünf Läufe und vollständigen Verify am unveränderten Testcode ausgeführt. Diese Probe und
+der Fehlversuch zählen nicht als weitere erfolgreiche Abnahme. Logs, einzelne XMLs, Quellmanifest
+und Erhaltprüfung unter `.review-artifacts/20261117-pr36-nachreview/` im übergeordneten Arbeitsordner.
+Nach dem Verify ausschließlich Dokumentation ergänzt.
+
+**Weiter offen:** keine lokale Mac-Prüfung möglich und keine Behebung des dort nachgewiesenen
+Ereignisfehlers behauptet. [Konkrete nächste Mac-Eingabediagnose](docs/ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung):
+physische gegenüber Robot-Bewegung und Szene gegenüber Kachel abgrenzen, dann Eingabekontext
+gezielt korrigieren und denselben veröffentlichten Commit ohne manuelle Mithilfe gegenprüfen.
+Standard-CI führt den nativen Test auf keiner Plattform aus. Thread bis zur erfolgreichen Gegenprobe
+offen lassen; Lennart am neuen Head anfragen. Keine neue Performance-, NFA-05- oder Neustartabnahme.
+
+## 17.11.2026 – PR #36 nach inzwischen gemergtem #35 erneut geprüft
+
+**Integrationsnachtrag:** #35 wurde während der Veröffentlichung um **14:09:50 Europe/Berlin** nach main gemergt, Merge **`f6e0c4d66832c65ceb3bfbfcc8920036ef396add`**. Der unmittelbar zuvor nachgeprüfte Head `12aba45` erhielt dadurch einen additiven TESTING-Konflikt; noch keine CI für diesen konfliktbehafteten Stand angelegt. Main erneut abgerufen und im bestehenden #36 integriert, Prüfcommit **`ccd9b8d42af61ea80dc3d05860e48891ab373354`**. Sämtliche vollständigen TESTING-Blöcke beider Eltern jeweils genau einmal erhalten; Entwicklungsanleitung automatisch kombiniert. Tooltip-Produktcode und korrigierter Tooltip-Test unverändert zu `2584059`; die neuen produktiven Main-/Album-Koordinatoränderungen stammen unverändert aus #35.
+
+**Erneut tatsächlich ausgeführt, Windows/JDK 21.0.12.1/JavaFX 21.0.6, 200 %:** fünf neue native Test-JVMs am integrierten Stand, je **1/1 erfolgreich** mit jeweils beiden Fotohinweisen. Endzeiten **14:17:47, 14:18:05, 14:18:25, 14:18:44, 14:19:03 Europe/Berlin**. Danach vollständiger `verify` mit `-Dframevault.javafxTests=true -DreuseForks=false -Dsurefire.runOrder=reversealphabetical`: **350 Definitionen, 348 bestanden, 0 Fehler/Fehlschläge, zwei separate Opt-ins ausgelassen**, **2:18 min**, Ende **14:21:24**. Keine Testausschlüsse. Alle drei Tooltip-Fälle und die durch #35 geänderten Main-/Formular-/Galerie-/Koordinatorfälle enthalten. Source-/Teststand danach unverändert, nur Dokumentation ergänzt. Logs und fünf zusätzliche XMLs unter `.review-artifacts/20261117-pr36-reviewfix/native-integriert-*` sowie `verify-integriert.log`.
+
+Der vorherige 320er-Lauf und die erste Fünferserie unten bleiben eigene historische Nachweise. Keine neuen Performance-/Mac-/Neustartwerte daraus abgeleitet; insbesondere bisherige NFA-05-Messwerte nicht auf die neue Main-Verdrahtung übertragen. Alle historischen Messprotokolle und sonstigen Worktree-Änderungen erhalten. Nach erneutem Push CI des endgültigen Heads prüfen, dieselbe Review-Antwort aktualisieren und Lennart erneut um JDK-21-/JavaFX-Verify und mehrfache native Mac-Gegenprobe **auf dem integrierten Commit** bitten. Die drei Standard-CI-Jobs führen den nativen Test weiterhin nicht aus; Gegenprüfung/Review bleibt offen.
+
+## 17.11.2026 – PR #36: nativen Tooltip-Test nach Mac-Review korrigiert
+
+**Anlass und Stand:** [Lennarts Changes requested](https://github.com/tgl234/photo-album-se/pull/36#pullrequestreview-5938480625) auf **`d5a5c27af4cc0978cb12c2f48b63df22e50ea4da`**: Mac/JBR 21.0.8 scheitert trotz fokussiertem Fenster und Hover an der fehlenden `MOUSE_MOVED`-Zustellung nach einer einzelnen Robot-Bewegung. Seine unabhängige Kontrollprobe an der unveränderten main-Galerie zeigt dieselbe Grenze; kein belegter Produktregressionsbefund. Aktuellen PR-Head, Reviewthread und JavaFX-Anleitung gelesen. Neuer geprüfter Teststand **`2584059147aef0a81db695748b3030488e6cbeb9`** auf bestehendem Branch `feature/pl-05-tooltip-bei-bedarf`; Produktionsquellen, Build und CI-Workflow unverändert zu `d5a5c27`.
+
+**Korrektur:** Native Probe wartet getrennt auf Fensterfokus, sichtbare richtige Kachel, tatsächliche Zeigerposition, Hover nach weiterer echter Bewegung und ein danach zugestelltes `MOUSE_MOVED`. Erst dann auf den erschienenen Tooltip (`isShowing`, Skin, Bildschirmgeometrie/Owner) mit vollständigen richtigen Fotodaten warten. Zwei verschiedene Fotos geprüft; kein `Event.fireEvent`/`Tooltip.show` im nativen Pfad. Bildschirmkoordinaten aus `localToScreen` direkt verwenden und mit Robot-/Ereigniskoordinaten abgleichen, ohne zusätzliche Skalierung. Jede Zustandswartebedingung auf FX-Pulsen auf sechs Sekunden begrenzt; keine festen Sleeps, kein Mac-Ausschluss und keine erhöhten Wartefristen. Popup-/Foto-/Leerwechsel und Instanzwiederverwendung in gesonderter programmgesteuerter Fokus-/`Tooltip.show`-Probe, ausdrücklich keine native Mausabnahme; deren Testwurzel isoliert zufällige Desktop-Mauseingaben. 1.000-ID-Metadatenprüfung bleibt erhalten. [Aufrufe und Diagnosehinweise](docs/ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung).
+
+**Tatsächlich ausgeführt, Windows 11 amd64 / Oracle JDK 21.0.12.1 / Maven 3.9.11 / JavaFX 21.0.6:**
+
+- Fünf gezielte native Läufe am endgültigen Testcode, je neue Maven-/Test-JVM, jeweils **1/1 erfolgreich**, jeweils beide Fotohinweise mit tatsächlicher Maus, zugestellten Ereignissen und richtigem sichtbaren Text bestätigt. Endzeiten **13:59:45, 13:59:59, 14:00:13, 14:00:26 und 14:00:41 Europe/Berlin**. Beobachtete `outputScale` **2×2 / 200 %**; Fokus/Hover wahr, drei `MOUSE_MOVED`-Zustellungen je Foto, gelesene Zeiger-/Ereignispositionen innerhalb der erwarteten Kachel. Kein Mac-Lauf daraus abgeleitet.
+- Vollständiger `.\mvnw.cmd -B verify '-Dframevault.javafxTests=true' '-DreuseForks=false' '-Dsurefire.runOrder=reversealphabetical'`: **322 Definitionen, 320 bestanden, 0 Fehler/Fehlschläge, zwei separate Opt-ins ausgelassen** (Serienwerkzeug/Bildschirmkalibrierung), **2:02 min**, Ende **14:02:46 Europe/Berlin**. Keine Testauswahl/-ausschlüsse. Alle drei Tooltip-Tests sowie Main, Galerie/30-/1.000-Bilder/Scrollen/Auswahl/Einzelansicht/Platzhalterkontrast und Antwortschutz enthalten. Reihenfolge nur für früh ausgeführte native Tests geändert. Danach nur Dokumentation ergänzt.
+- Vorläufe erhalten: erster Zeiger außerhalb des Ziels, Ursache nicht gesichert; nach Koordination weiterer Zwischenlauf mit richtiger Position, aber ohne Hover/Bewegungsereignis. Deshalb nicht vorzeitig Hover aus der bloßen Position abgeleitet, sondern zusätzliche reale Eintrittsbewegung vor der Hover-Wartebedingung ergänzt. Keine Vorläufe als erfolgreiche Endserie gezählt. Rohlogs, fünf Surefire-XMLs und abschließender Verify unter `.review-artifacts/20261117-pr36-reviewfix/`.
+
+**Main/Erhalt/CI/Mac:** Vor Veröffentlichung erneut `origin/main` abgerufen: **`eac22ce4e6ea0fe88cf9dcf4a39024e8a72935c7`**, bereits enthalten; #35 auf `4b72961` weiterhin offen, daher keine Übernahme seines ungemergten Branches. Alle bisherigen TESTING-Blöcke und Messprotokolle erhalten. Die drei CI-Jobs Windows/macOS/Ubuntu führen nur Standard-Verify ohne JavaFX-Opt-in aus: **keiner führt den nativen Test aus**. CI des neuen Pushs separat prüfen. Lennart um vollständigen JDK-21-/JavaFX-Verify und mehrfache native Mac-Gegenprobe auf dem neuen Commit bitten, samt Skalierung und gegebenenfalls Positions-/Ereignisdiagnose. Thread bis zu seiner Gegenprüfung offen lassen. Keine neue Performance-, manuelle Neustart- oder Mac-Freigabe; bisherige Windows-Messwerte unverändert historisch.
+
+## 17.11.2026 – Tooltip-Optimierung: Windows-Vergleich und vollständiger Verify
+
+**Abschließend geprüft:** Produktcode `b96efec`, integriert mit main/#32 in **`462d1d75ce2b84d2c6f214623f02a32ba52ce283`**; danach nur Dokumentation geändert. Tooltips bei tatsächlichem Hover/Fokus erzeugt und pro Kachel wiederverwendet; vollständige Metadaten unabhängig zugänglich, alter Popup beim Recycling geschlossen/geleert. Neuer Test prüft alle 1.000 IDs ohne vorzeitige Tooltips sowie echte Maus-/Foto-/Leerwechsel.
+
+**Windows/JDK 21.0.12.1/JavaFX 21.0.6, vollständiger Verify:** `mvnw.cmd -B verify '-Dframevault.javafxTests=true' '-DreuseForks=false' '-Dsurefire.runOrder=reversealphabetical'`: **319 bestanden, 0 Fehler/Fehlschläge, zwei separate Opt-ins ausgelassen** (321 Definitionen), **2:26 min**, Ende **13:02:59 Europe/Berlin**. Keine Testauswahl/-ausschlüsse. Maustests zuerst innerhalb des freien Desktopfensters; 30-/1.000-Bilder-Geometrie, Auswahl/Einzelansicht, Tastatur, Scrollen/Recycling, Platzhalterkontrast, Main und verspätete Antworten enthalten. Vorheriger Gesamt-Verify mit einem Maustestfehler und anschließend gesperrter Sitzung getrennt erhalten. Keine Test-/Timeoutänderung zwischen diesen Läufen.
+
+**Kontrollierter Diagnosevergleich, keine formale Abnahme:** Unverändertes #32-Werkzeug, v2-Archiv, frische JVMs, 1280×800 logische Szenenpixel, 200 %, Netzbetrieb/Ausbalanciert pro Sekunde überwacht. Vier zeitnahe Paare in wechselnder Reihenfolge: Mittel **4730,9 ms A → 4315,0 ms B**, **415,9 ms / 8,8 %**; B in allen vier Paaren schneller, Abstand aber **9,2–952,2 ms**, kleine Stichprobe ohne statistische Absicherung. Alle acht Läufe bestätigen die ersten 30 vollständig, jeweils zwei reale Aufnahmen, Exit 0. B **4223,0–4370,7 ms**, **0/4 ≤2 s**, verbleibende Lücke **2223,0–2370,7 ms**. Zwei normale PNGs selbst gesichtet.
+
+**Getrennte JFR-Reihe A/B/B/A:** A je 1.000 Tooltip-Konstruktionen, B 0/1 bei Bedarf. CSS bleibt in beiden B-Profilen bei **1243,9/1732,7 ms**, längste Decoder-FX-Wartezeit **2265,7/2973,5 ms**. Phasen geschachtelt/überlappend, nicht addieren; keine Profilzeiten in den normalen Vergleich gemischt. UIA-Aufrufzahl und Hintergrundlast streuen. Nächster Ansatz: Grafikerzeugung in `KachelZeile`/`updateItem` für unsichtbare Accessibility-Zellen untersuchen, Metadaten/Assistenzbedienung erhalten. Keine größere Änderung hier umgesetzt. Frühe JFR-Probe mit Netz→Akku-Wechsel und Probe ohne bestätigten Bildinhalt ausdrücklich ausgeschlossen/erhalten.
+
+Vollständiger Java-v2-Bestandscheck nach allen Läufen **1/1 erfolgreich**, Ende **13:08:53**. Vorabserien `ef6456f`, Diagnose `d2e88ef` und vorhandene Änderungen unverändert. [Alle Einzelzeiten, Profile, Rohdatenhashes, Grenzen und Befehle](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17_Vergleich.md). Formaler Mac-/Windows-Zehnernachweis erst auf gemeinsam festgelegtem integriertem Commit. Folge-PR nach main mit Lennart als Reviewer autorisiert; CI am veröffentlichten Head gesondert prüfen. #35 bleibt Tom/Lennart, Main-Koordinator noch nicht auf geprüftem main.
+
+## 17.11.2026 – Lokaler Tooltip-Kandidat und erneutes Review #32
+
+**Historische Vorbereitung vor der Entsperrung; der obige Fortsetzungsbericht ergänzt die damaligen offenen Punkte.**
+
+**Integrationsnachtrag:** #32 inzwischen durch Lennart gemergt; neuen main **`eac22ce4e6ea0fe88cf9dcf4a39024e8a72935c7`** im lokalen Folgebranch übernommen. Einziger Konflikt TESTING unter Erhalt sämtlicher Elternblöcke/je einmal gelöst. Produktionsquellen/Build entsprechen exakt der unten festgehaltenen lokalen Messkombination, Werkzeugquellen weiterhin `7f64f77`. Keine neue Messung daraus abgeleitet.
+
+**Noch kein veröffentlichter Folge-PR.** Neuer Branch `feature/pl-05-tooltip-bei-bedarf` von main `ddad283`; Produktcode/Teststand **`b96efecb4216eed36fba2ba915863efe506c05b5`**. Tooltips entstehen erst bei Hover/Fokus und werden pro Kachel wiederverwendet. Vollständige zugängliche Fototexte bleiben erhalten; Recycling schließt und leert den alten Hinweis. Separate Messkombination mit unverändertem #32-Werkzeug: **`7fface7e14dcefadc58669cdd68a4ec76b343cfc`**. Beide Vorabserien aus `ef6456f` und die Diagnoseprotokolle aus `d2e88ef` bleiben in ihren vorhandenen Worktrees unverändert.
+
+**Tatsächlich geprüft, Windows/JDK 21.0.12.1/JavaFX 21.0.6:** Verify mit JavaFX-Opt-in, getrennten Forks und expliziter Testauswahl ohne nativen Maustest: **276 erfolgreich**, Ende **11:32:47**. Die vom `*Test`-Selektor nicht erfassten verschachtelten Importfälle separat **33/33 erfolgreich**, Ende **11:33:57**. Keine Fehler/Fehlschläge/übersprungen in diesen beiden erfolgreichen Läufen. Enthalten: elf Galerie-Fensterausführungen für 30/1.000 Bilder, Auswahl/Einzelansicht, Scrollen/Größenwechsel, Tastatur und Platzhalterkontrast; Main-/Modellregressionen gegen verspätete Ergebnisse sowie neue Prüfung aller 1.000 Foto-IDs ohne vorab erzeugte Tooltips und mit vollständigen Fototexten. Kein vollständiger Default-Verify einschließlich Maus behauptet.
+
+**Offen:** Der native Maushinweis-/Recycling-Test scheiterte im ersten Lauf; Windows meldet eine gesperrte Sitzung. Fehlerhafte Bildstatus-Testdaten zusätzlich korrigiert; der Fehlschlag wird nicht ausschließlich dem Sperrbildschirm zugeschrieben. Entsperrung angefordert. Keine neuen Vergleichszeiten, JFR-Profile oder beobachtete Tooltip-Sichtprüfung erhoben. Nutzen und verbleibender CSS-Rückstau sind am neuen Code noch unbelegt. Erst nach vollständiger Fensterprüfung und reproduzierbarer Verbesserung veröffentlichen. Formale Mac-/Windows-Zehnerserien bleiben ein eigener Auftrag auf gemeinsam abgestimmtem Funktionscommit.
+
+**#32:** [Erneutes Approve auf `7f64f77`](https://github.com/tgl234/photo-album-se/pull/32#pullrequestreview-5936699252). Vollständiger JDK-21-Verify mit JavaFX-Opt-in: **317 bestanden / zwei gesonderte Opt-ins ausgelassen**, 0 Fehler/Fehlschläge, Ende **11:21:37**. Produktionscode entspricht main mit #33/#34, Werkzeugquellen unverändert zu `45f0895`. Historische TESTING-Blöcke vollständig/je einmal erhalten; 74 relative Links/12 Anker gültig, Archiv-SHA stimmt, vollständiger v2-Bestandscheck erfolgreich. Referenz 1280×800 logische Szenenpixel einheitlich bestätigt. Drei CI-Checks des Heads grün. Keine neue Bildschirmkalibrierung oder Zeitabnahme behauptet.
+
+[Detailstand, Grenzen und Windows-Befehle](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17.md) · [KI-Nachweis](docs/ai-usage/pl-05-galerie.md#17112026--tooltip-kandidat-und-erneutes-32-review-niklas). #35 bleibt Tom/Lennart; produktive Main-Koordinatoranbindung auf geprüftem main noch offen.
+
 ## 19.11.2026 – #38: main-Dokumentation integriert, Importverträge erhalten
 
 Ausgangshead `db4428288d5ab53fbddc749eaf0dc2a38938c426`, Ziel main
