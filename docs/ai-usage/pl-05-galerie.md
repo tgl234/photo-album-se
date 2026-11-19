@@ -4,6 +4,31 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 19.11.2026 – #36: Szene-/Kachelzustellung und nicht blockierendes Warten
+
+- **Auftrag / Werkzeuge:** Lennarts offenen Mac-Befund gezielt untersuchen, echten Mausweg und
+  sichtbaren richtigen Tooltip erhalten, Recycling getrennt lassen. Codex (OpenAI), gh, Git,
+  Python und JDK-21-/Maven-/JavaFX-Tests; keine Subagenten. Aktuellen Thread/Review und offiziellen
+  JavaFX-21.0.6-Mac-Robot abgeglichen. Der im Auftrag genannte zusätzliche ac85b66-Mac-Lauf wird
+  als gemeldet geführt; dessen Rohdaten liegen hier nicht vor. Keine Mac-Verifikation erfunden.
+- **Beleg / Entscheidung:** Bisheriger Test quittierte den ersten Eintritt nur über die Position,
+  sah keine Szenenereignisse. Instrumentierter Windows-Lauf `5f6c8b7` am alten Eckpunkt erreicht
+  die Position ohne Szenen-/Kachelereignis, während 368 Pulse/367 Queue-Marker weiterlaufen.
+  Deshalb sicheren Austrittspunkt im sichtbaren Scrollbalken verwenden und jede Bewegung in der
+  Szene, bei Eintritt zusätzlich an der richtigen Kachelhierarchie quittieren. Vor/direkt nach
+  Robot und später gelesene Positionen, Ziele/Pick und Szene/Kachel getrennt protokollieren.
+  FX-Puls-/Queue-/Prüfdauern, Thread-Assertions gegen blockierendes FX-Warten und Fehlerstapel
+  ergänzen. Produktcode unverändert, keine andere Aktivierungs-/Plattformursache als bewiesen
+  behauptet. Feste Sleeps, Mac-Skips, synthetische Events oder bloßes Tooltip-Textprüfen verworfen.
+- **Prüfungen / Grenzen:** Ein Innenpunkt-Vorversuch `74e7dc0` bestätigt die Szenenzustellung beim
+  Austritt, scheitert später an abweichender Zeigerposition; vollständigen Lauf/Fehlbefund erhalten.
+  Finale ungestörte Serie auf `05f2917`: fünf frische Windows-JDK21-JVMs **5/5 grün**, beide
+  sichtbaren vollständigen Fotohinweise je Lauf, Szene/Kachel bestätigt. Vollständiger Verify
+  **363 bestanden/3 begründete Skips**, keine Fehler; genaue Commitzuordnung in [TESTING](../../TESTING.md#19112026--36-native-ereigniskette-innenpunkt-und-fx-diagnose)
+  dokumentiert; sämtliche alten Nachweise/Worktrees erhalten. Kein Mac-Nachweis und keine formale
+  NFA-05-Serie. Standard-CI führt die native Probe nicht aus; Lennart braucht die eigenständige
+  Mac-Gegenprobe auf dem veröffentlichten Head, Thread bleibt bis dahin offen.
+
 ## 19.11.2026 – #36 für die angefragte Mergefolge vorbereiten
 
 - **Auftrag / Werkzeuge:** #38 zuerst, danach #36 unter regulären Schutzregeln integrieren und

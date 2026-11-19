@@ -8,6 +8,18 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 19.11.2026 – PR #36: native Ereigniskette
+
+- Main `5fd5596` bereits in `caaec29` enthalten, keine neue Integration nötig. Nur nativen Test und
+  zugehörige Diagnose/Dokumentation gezielt ändern; Tooltip-Produktcode und getrennten Recyclingtest
+  erhalten. Am alten Eckpunkt korrekte Position ohne Szenenereignis trotz laufender FX-Pulse/Queue
+  beobachtet. Austritt ins sichtbare Scrollbalkeninnere verlegt; jede Bewegung an Szene und richtiger
+  Kachelhierarchie quittieren. Keine Sleeps/Mac-Skips/synthetischen Eingaben als nativen Erfolg.
+- Testquellcommit `05f2917`: fünf frische native Windows-JDK21-JVMs erfolgreich. Vollständiger
+  JavaFX-Verify und Fehlversuche separat mit SHAs in TESTING; nach diesem Quellstand nur Doku ändern.
+  Mac-Ursache/erfolgreiche Gegenprobe bleiben offen, Lennart auf veröffentlichten Head anfragen;
+  Standard-CI führt die native Probe nicht aus. Alle historischen Protokolle/Worktrees erhalten.
+
 ## Aktueller Arbeitsstand am 18.11.2026 – PR #36: main-Konflikt lösen
 
 - Bestehenden #36-Head `2a414ec` mit Ziel main `9017bca` (#40) zusammengeführt. Einziger Konflikt in TESTING additiv gelöst; alle 36 #36-/32 main-Abschnitte je einmal erhalten. Produkt-, UI-Test- und Builddateien unverändert; Tooltip-Dateien auch unverändert zum von Lennart geprüften `42929d9`. Nur drei NFA-Testwerkzeugdateien exakt aus main übernommen.

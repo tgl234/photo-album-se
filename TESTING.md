@@ -1,5 +1,73 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #36: native Ereigniskette, Innenpunkt und FX-Diagnose
+
+Ausgangshead **`caaec2989dfe627d15317dacfe14493b8c104d1f`**, main nach erneutem Fetch
+**`5fd5596355d67f79de42b2c3519f1ffcff10e2cd`** bereits enthalten; kein neuer Mergekonflikt.
+Per gh jüngste Reviews/gesamten offenen Thread gelesen: veröffentlichter Mac-Fehlbefund auf
+`42929d9`, Accessibility/Recycling grün, keine erfolgreiche Gegenprobe. Der Auftrag meldet
+zusätzlich **0/3 native Erfolge auf `ac85b66`**; diese drei Mac-Rohläufe liegen lokal nicht vor
+und wurden nicht eigenständig verifiziert. Alle historischen Windows-/Mac-/NFA-Nachweise bleiben
+erhalten; keine Produktregression und keine Mac-Behebung daraus behauptet.
+
+### Beobachtung und gezielte Änderung
+
+Der alte erste Eintritt wartete nur auf die Robot-Position; Ereigniszähler existierten nur an
+der Kachel. Jetzt braucht **jede** Bewegung ein neues `MOUSE_MOVED` in der Szene an der Sollposition,
+beim Eintritt/innerhalb außerdem die richtige Kachelhierarchie. Szene/Kachel, Eintritt/Austritt,
+Ziel-/Pick-Knoten, Position vor/direkt nach/später, Fenster-/Szenenfokus und Skalierung getrennt
+diagnostiziert. `localToScreen` weiterhin ohne zusätzliche Skalierung.
+
+**Beleg `5f6c8b7d75fbc698b4c803ffe44b4e8626b01619`:** Alter Austrittspunkt einen logischen Pixel
+neben der Szenenecke: Soll `(81;35,5)`, Ist `(81,25;35,25)`, aber **Szene MOVED/ENTERED/EXITED
+jeweils 0**, keine Kachelereignisse. Fenster sichtbar/fokussiert/nicht minimiert. Gleichzeitig
+**368 FX-Pulse/367 runLater-Antworten**, maximaler Pulsabstand 35,80 ms, längste Zustandsprüfung
+0,391 ms: dieser Lauf belegt keine Blockade des FX-Threads durch das Warten. Die genaue native
+Ursache des fehlenden Randereignisses und insbesondere die Mac-Ursache bleiben damit ungeklärt.
+
+Austrittspunkt deshalb ins **Innere des sichtbaren vertikalen Scrollbalkens** außerhalb der
+Kachel verlegt; bei bereits dort stehendem Zeiger andere Innenposition wählen. Dort die tatsächliche
+Zustellung abwarten. Keine Klicks, festen Sleeps, Mac-Skips oder künstlichen Mausereignisse.
+Unverändert gefordert: sichtbarer Tooltip mit Skin/Owner/Bildschirmgeometrie und vollständigen
+richtigen Fotodaten für zwei Fotos. Recycling bleibt separat programmgesteuert geprüft.
+Kurze Zustandsprüfungen auf FX, begrenztes `Future.get` ausschließlich auf JUnit, mit Thread-
+Assertions abgesichert. Puls-/Queue-/Prüfdauern und FX-Aufrufstapel bei Fehlern ergänzen die Diagnose;
+höchstens ein Queue-Marker steht aus. Dies ist keine NFA-05-Zeitmessung.
+
+### Tatsächlich ausgeführte Windows-Prüfungen
+
+Windows 11 Home 64-Bit, Build 26300, Oracle **JDK 21.0.12.1**, Maven 3.9.11, JavaFX 21.0.6,
+**outputScale 2×2**, Szene 1280×800 logische Pixel, künstliche Fotodaten. Frühere Messreihen
+und reguläre FrameVault-Daten nicht verändert.
+
+| Commit / Lauf | Tatsächliches Ergebnis |
+| --- | --- |
+| `caaec29`, unverändert | Erste native Probe scheitert an abweichender Istposition; nach zugesagter Ruhezeit eine frische Probe **1/1 grün**, beide richtigen Tooltips. Beide Logs getrennt erhalten. |
+| `5f6c8b7`, Randdiagnose | **1 nativer Fehlschlag**, Position korrekt, Szene ohne Ereignisse, FX läuft weiter; siehe oben. |
+| `74e7dc0797611333821d0c6c5cbf7ab194b87625`, vollständiger JavaFX-Verify | **362 bestanden, 1 nativer Fehlschlag, 3 Skips (366)**. Austritt in Szene bestätigt; danach Ist `(1243,75;26,25)` statt Eintritt `(154,925;91,75)`, Ursache ungeklärt. Szene hat nur die Scrollbalkenbewegung, Kachel 0; **375 Pulse/374 Queue-Antworten**, längste Prüfung 0,142 ms. Recycling/Accessibility und übrige Tests bestanden. Nicht als native Abnahme gezählt. |
+| **`05f291715e714d5795ea5b8970083318bd44e702`**, abschließende ungestörte Serie | Unmittelbare Robot-Position zusätzlich protokolliert. **Fünf frische Maven-/Test-JVMs: 5/5 grün**, je beide richtigen sichtbaren Tooltips, null Fehler/Skips. Je Foto vier quittierte Szenenbewegungen, drei Kachelbewegungen; tatsächliches Pick-Ziel liegt in der richtigen Kachelhierarchie. |
+| **`05f2917`**, vollständiger abschließender JavaFX-Verify | **363 bestanden, 0 Fehler/Fehlschläge, 3 begründete Skips (366 Definitionen)**, BUILD SUCCESS, Ende **19.11.2026 13:12:17 Europe/Berlin**. Tooltipklasse **3/3**, Galerie-Fenstertests **11/11**; native Probe auch hier erneut mit beiden Fotohinweisen bestanden. Zwei besondere Mess-Opt-ins sowie die Windows-Symlink-Annahme ausgelassen, kein nativer Test übersprungen. |
+
+Native Einzelaufrufe: `test -Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten
+-Dframevault.javafxTests=true -DreuseForks=false`. Vollständiger Verify zusätzlich mit
+`-Dsurefire.runOrder=reversealphabetical`. Rohlogs, Ergebnisse und alte/neue Surefire-/JaCoCo-Berichte
+lokal getrennt unter `.review-artifacts/20261119-pr45-pr36-review/`: `native-baseline*.log`,
+`tests36-native/`, `tests36-native-fensterinnen/`, `tests36-finale-serie/`, `tests36-finaler-verify/`
+und `tested-sources-05f2917.json` (102 Quell-/Builddateien). Nach dem Testquellcommit ausschließlich
+Dokumentation ergänzt: alle **102 Dateien bytegleich** zum geprüften Manifest. **41 bisherige
+TESTING-Abschnitte** vollständig/je einmal erhalten, **93 vorhandene Protokoll-/Änderungsdateien**
+hashgleich und **26 andere Worktrees** mit unverändertem Head/Arbeitszustand geprüft. Produkt-/
+Buildcode unverändert zu `caaec29`, Recycling-Testmethode unverändert. **112 relative Links/23
+Anker** und `git diff --check` erfolgreich. CI am veröffentlichten Head gesondert prüfen.
+
+**Offen:** Lennart prüft den veröffentlichten Folgehead auf Mac in mehreren frischen nativen JVMs
+und vollständigem JDK-21-/JavaFX-Verify. Bei Fehlern vollständige neue Phasen-/Szene-/Kacheldiagnose,
+JDK-Pfad, Startkontext und Skalierung festhalten; bei weiterhin fehlenden Szenenereignissen
+physische gegen Robot-Bewegung im selben Fenster abgrenzen (Mithilfe nur Diagnose).
+[Genaue Prüffolge](docs/ENTWICKLUNG.md#native-maus--und-getrennte-tooltip-logikprüfung).
+Mac-Befund/Thread bis zur erfolgreichen Gegenprobe offen. **Keiner der drei Standard-CI-Jobs
+aktiviert die native Mausprobe.** Keine formale NFA-05-/Mac-Abnahme aus grüner CI ableiten.
+
 ## 19.11.2026 – #36: aktuelle main-Dokumentation vorbereitet, #38 und Mac-Freigabe ausstehend
 
 Ausgangshead `ac85b66ec12c01c6b054b22b4ea79b325d01d1a7`, erneut geholter Zielbranch main

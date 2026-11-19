@@ -93,6 +93,37 @@ Gezielte native Probe, mit JDK 21 jeweils in einer neuen Maven-/Test-JVM wiederh
 
 Die native Probe bewegt den echten Zeiger zunächst außerhalb der Kachel, wartet auf den Austritt und geschlossene alte Hinweise und kontrolliert dann die Position in der erwarteten sichtbaren Kachel. Eine weitere echte Bewegung innerhalb sichert die Hover-Zustellung ab. Erst nach bestätigtem Hover folgt die zusätzliche Tooltip-Bewegung. Sie muss ein ausgeliefertes `MOUSE_MOVED` liefern, bevor der Test auf den angezeigten Tooltip mit vollständigen richtigen Fotodaten wartet. Jede Zustandswartebedingung ist auf sechs Sekunden begrenzt und wird auf FX-Pulsen geprüft; keine festen Stabilisierungs-Sleeps oder synthetischen Mausereignisse. Bei Fehler erscheinen Fokus, Hover, Ziel-/Istposition, Ereigniszähler, Tooltipzustand und `outputScale` im Testbericht.
 
+**Nachtrag 19.11.2026:** Der Austrittspunkt liegt jetzt im Inneren des sichtbaren vertikalen
+Scrollbalkens, außerhalb der Zielkachel. Der bisherige Punkt nur einen logischen Pixel neben der
+Szenenecke erreichte unter Windows die Position, ohne ein Ereignis in der Szene auszulösen.
+Dies belegt noch nicht die Ursache auf Lennarts Mac. Die Position wird vor, unmittelbar nach
+dem Robot-Aufruf und beim Abwarten protokolliert; `localToScreen` wird weiterhin nicht mit
+`outputScale` multipliziert. Jede Bewegung braucht nun zusätzlich ein **neues `MOUSE_MOVED`
+in der Szene an der Sollposition**, beim Eintritt und innerhalb außerdem die richtige Zielkachel
+(einschließlich ihrer Kindknoten). Dadurch können Folgeschritte nicht schon aufgrund der
+Robot-Position vor der tatsächlichen Zustellung starten. Keine Klicks, die eine Auswahl oder
+den Scrollstand verändern, und keine künstlichen Mausereignisse.
+
+Die Fehlerdiagnose trennt Szenen-/Kachelzähler für Bewegung/Eintritt/Austritt und nennt letztes
+Ereignisziel, Pick-Knoten, Koordinaten, Fenster-/Szenenfokus und Tooltipzustand. `FX_WAIT_OK`
+beziehungsweise die Timeoutdiagnose enthalten FX-Pulszahl, abgearbeitete `runLater`-Marker,
+maximalen Pulsabstand und längste Zustandsprüfung. Es steht höchstens ein Queue-Marker aus.
+Die kurzen Prüfungen laufen auf FX, das begrenzte `Future.get` ausschließlich auf JUnit;
+Thread-Assertions verhindern versehentliches blockierendes Warten auf FX. Bei Timeout wird
+zusätzlich der FX-Aufrufstapel vom JUnit-Thread erfasst. Diese Diagnose ist keine NFA-05-Messung.
+
+Für die offene **Mac-Gegenprobe auf dem im PR genannten endgültigen Head** zuerst mehrere
+frische gezielte native Aufrufe (oben) ohne Mithilfe, danach vollständigen JavaFX-Verify ausführen.
+Bei einem Fehler die vollständigen `NATIVE_MOVE`-/`FX_WAIT`-/Timeoutausgaben, JDK-Pfad,
+Startkontext und Skalierung sichern. Die erste nicht erfüllte Phase entscheidet über den nächsten
+Schritt: falsche Istposition; richtige Position ohne Szenenereignis; Szenenereignis mit falschem
+Ziel; richtiges Ziel ohne Kachelereignis/Hover; oder zugestellte Bewegung ohne sichtbaren Tooltip.
+Weiterlaufende FX-Pulse/Queue-Marker unterscheiden fehlende native Zustellung von einem
+blockierten FX-Thread. Falls selbst am neuen Innenpunkt keine Szenenereignisse ankommen,
+im selben Fenster physische gegen Robot-Bewegung abgrenzen; Mithilfe als Diagnose kennzeichnen,
+nie als erfolgreichen nativen Einzeltest zählen. Mac-Befund/Review-Thread bleiben bis zum
+erfolgreichen selbständigen Nachweis offen.
+
 `programmgesteuertesRecyclingSchliesstAktualisiertUndVerwendetHinweisWieder` prüft davon getrennt logischen FX-Fokus, explizites `Tooltip.show`, Foto-/Leerwechsel, Schließen, richtige Metadaten und Instanzwiederverwendung. Diese Logikprobe ist **keine native Mausabnahme**. Ihre Testwurzel ignoriert zufällige Desktop-Mausereignisse; die native Probe verwendet normale Mausverarbeitung. Der 1.000-ID-Accessibility-Test bleibt eigenständig.
 
 Die drei automatischen CI-Jobs in `.github/workflows/ci.yml` führen derzeit nur `./mvnw -B verify` aus: **Keiner führt den nativen Test aus**, auch nicht `windows-latest` oder `macos-latest`. Ein grüner CI-Lauf ersetzt deshalb den lokalen Opt-in-Aufruf nicht. Für eine Mac-Gegenprobe denselben Commit unter JDK 21 mit vollständigem JavaFX-Verify und mehreren frischen gezielten nativen Läufen prüfen; Ergebnisse einschließlich Skalierung und eventueller Positions-/Ereignisdiagnose in PR/TESTING festhalten. Zugehörige API: [JavaFX-21-Robot](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/robot/Robot.html), [Tooltip](https://openjfx.io/javadoc/21/javafx.controls/javafx/scene/control/Tooltip.html).
