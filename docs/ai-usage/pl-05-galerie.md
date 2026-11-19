@@ -4,6 +4,21 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 19.11.2026 – #36 für die angefragte Mergefolge vorbereiten
+
+- **Auftrag / Werkzeuge:** #38 zuerst, danach #36 unter regulären Schutzregeln integrieren und
+  bei erfüllten Voraussetzungen mergen; fehlende Reviews erneut anfragen, Mac-Befund konkret
+  abgrenzen. Codex, Git-/Datei-/Python-Prüfung und bestehende `gh`-CLI, keine Subagenten.
+- **Stand / Entscheidung:** #38 nach main-Integration auf `cea8e19` erneut reviewpflichtig.
+  Selbst lösbare #36-Doku-Konflikte gegen aktuellen main `5fd5596` vorbereitet; ungemergtes #38
+  nicht vorweg übernommen. Die Integration des danach gemergten #38 bleibt ausdrücklich offen.
+  TESTING beider Eltern vollständig erhalten, Tooltip-/native Testdatei nicht spekulativ verändert.
+- **Prüfung / Grenzen:** Quellen/Build unverändert zu `ac85b66`; kein neuer App-Testlauf.
+  Historische Windows-/Mac-Nachweise mit tatsächlichen SHAs erhalten. Fehlgeschlagener Mac-Test
+  wird nicht als Freigabe ausgegeben; Lennart um neue konkrete Gegenprobe bitten. CI und Freigabe
+  des veröffentlichten Heads gesondert prüfen. Keine Schutzregeln, Reviewidentitäten oder Tests
+  umgehen; kein Merge vor #38 und gültigem fremdem Review.
+
 ## 18.11.2026 – #36: main-Konflikt auflösen (Niklas)
 
 - **Auftrag:** aktuellen PR-/Zielbranch und Lennarts Review per `gh` lesen, neueste Branchstände

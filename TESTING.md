@@ -1,5 +1,34 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #36: aktuelle main-Dokumentation vorbereitet, #38 und Mac-Freigabe ausstehend
+
+Ausgangshead `ac85b66ec12c01c6b054b22b4ea79b325d01d1a7`, erneut geholter Zielbranch main
+`5fd5596355d67f79de42b2c3519f1ffcff10e2cd`. #38 wartet nach seiner Integration auf `cea8e19`
+auf Robins erneute Freigabe und ist noch nicht gemergt. Deshalb hier ausschließlich den bereits
+veröffentlichten main-Stand übernommen; die geforderte erneute main-Integration **nach dem Merge
+von #38 steht noch aus** und wird nicht durch Vorwegübernahme eines ungemergten Feature-Branches ersetzt.
+
+Einziger Konflikt in TESTING additiv gelöst: sämtliche **38 bisherigen #36- und 34 main-Abschnitte
+vollständig/je einmal** erhalten. Architektur-/KI-Entwurf, Backlog, Coverage-Dokumente und ihre
+Rohbelege aus main übernommen. Produkt-/Test-/Buildcode exakt unverändert zu `ac85b66`;
+Tooltip-Produktdatei und nativer Test außerdem identisch zu `42929d9`. Keine neue App-/JavaFX-/
+Maus-/Mac-Prüfung wegen dieser reinen Doku-Integration. Diff, Links/Anker, `git diff --check`,
+Abschnitts-/Dateihasherhalt geprüft; sonstige Worktrees und Messprotokolle erhalten.
+
+**Plattformnachweise bleiben ihrem tatsächlichen Commit zugeordnet:** Windows auf `cf0365e`
+(17.11.): fünf frische native JVMs erfolgreich und vollständiger JavaFX-Verify 351 bestanden /
+zwei Mess-Opt-ins ausgelassen. Mac auf `42929d9` (Lennart, 17.11.): 347 bestanden, ein nativer
+Fehlschlag, zwei Opt-ins ausgelassen; zusätzliche gezielte Probe ebenfalls fehlgeschlagen.
+Gezielter Windows-NFA-Verify vor dem Dokucommit `ac85b66` am 18.11.: 21 bestanden, drei Skips.
+Diese Ergebnisse sind **keine neue Prüfung des heutigen Commits**. Es fehlt weiterhin die
+geklärte native Mac-Ereigniszustellung und erfolgreiche Gegenprobe auf dem dann endgültigen
+integrierten Stand. Lennart um JDK-21-/JavaFX-Verify und mehrere frische native Läufe samt
+Fokus/Hover/MOUSE_MOVED/Tooltip-/Skalierungsdiagnose bitten; Thread bleibt offen.
+
+Nach normalem Push CI/Reviewstatus des endgültigen Heads prüfen. GitHub zeigt weiterhin
+Changes requested, keine gültige Freigabe. Kein Merge, solange #38 nicht vorher gemergt und
+erneut integriert ist oder erforderliche Freigabe/Threadklärung/Checks fehlen.
+
 ## 18.11.2026 – #36: Konflikt mit main aufgelöst, Tooltip-Stand erhalten
 
 Mit `gh` aktuellen PR-Head **`2a414eccb686dcd220d0976826e9e8890f7a4f52`**, Branch
@@ -144,6 +173,28 @@ Vollständiger Java-v2-Bestandscheck nach allen Läufen **1/1 erfolgreich**, End
 **#32:** [Erneutes Approve auf `7f64f77`](https://github.com/tgl234/photo-album-se/pull/32#pullrequestreview-5936699252). Vollständiger JDK-21-Verify mit JavaFX-Opt-in: **317 bestanden / zwei gesonderte Opt-ins ausgelassen**, 0 Fehler/Fehlschläge, Ende **11:21:37**. Produktionscode entspricht main mit #33/#34, Werkzeugquellen unverändert zu `45f0895`. Historische TESTING-Blöcke vollständig/je einmal erhalten; 74 relative Links/12 Anker gültig, Archiv-SHA stimmt, vollständiger v2-Bestandscheck erfolgreich. Referenz 1280×800 logische Szenenpixel einheitlich bestätigt. Drei CI-Checks des Heads grün. Keine neue Bildschirmkalibrierung oder Zeitabnahme behauptet.
 
 [Detailstand, Grenzen und Windows-Befehle](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17.md) · [KI-Nachweis](docs/ai-usage/pl-05-galerie.md#17112026--tooltip-kandidat-und-erneutes-32-review-niklas). #35 bleibt Tom/Lennart; produktive Main-Koordinatoranbindung auf geprüftem main noch offen.
+## 18.11.2026 – PL-01: JaCoCo-Auswertung je Schicht (Teil von #14)
+
+Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` nach #40, eigener Branch `docs/jacoco-schichtenanalyse`. Standard- und JavaFX-Coverage auf identischem Produktions-/Testcode getrennt erhoben. #36/#38 und deren Import-/Tooltipänderungen nicht integriert; #43 bleibt separates Dokumentationspaket. Keine Produkt-/Test-/Buildänderung für diese Analyse.
+
+**Tatsächlich ausgeführt:** macOS 26.6.2 arm64, JetBrains JDK 21.0.8 prozesslokal, Maven 3.9.11, JaCoCo 0.8.14, JavaFX 21.0.6. Alte generierte Klassen, Compilerstatus, Surefire-/JaCoCo-Ausgaben vorab gesichert; frisch kompiliert, kein `clean`, NFA-Archive/Bestände erhalten. `./mvnw -B verify -Djacoco.append=true`: **343 bestanden, elf Opt-in-/Desktop-Definitionen ausgelassen, null Fehler/Fehlschläge (354 insgesamt)**, BUILD SUCCESS, 4,637 s, Ende **18.11.2026 13:48:51 Europe/Berlin**. Standard-Ausführungsdaten und Berichte vor dem zweiten Lauf gesichert/verschoben. Danach `./mvnw -B verify -Djacoco.append=true -Dframevault.javafxTests=true -DreuseForks=false`: **361 bestanden, zwei separate Mess-Opt-ins ausgelassen, null Fehler/Fehlschläge (363 insgesamt)**, BUILD SUCCESS, 28,574 s, Ende **13:49:20 Europe/Berlin**. Durch aktivierte parametrisierte Desktoptests unterschiedliche Gesamtzahl; echte Bildschirmkalibrierung und Generator-/Serienwerkzeug weiterhin nicht ausgeführt. Keine Klassen-/Ausführungsdaten-Mismatchwarnung. Nach den Läufen ausschließlich Dokumentation geändert.
+
+**Auswertung:** [COVERAGE.md](docs/COVERAGE.md) enthält ganze covered/missed-Zähler, getrennte Schichten-/Main-Auswertung, Standard-/JavaFX-Vergleich und acht fachlich priorisierte Folgeprüfungen mit zuständigen Paketen. JavaFX-Profil: Zeilen/Zweige Domäne **92,9/79,3 %**, Anwendung **96,9/91,7 %**, Infrastruktur **85,4/66,3 %**, UI **90,5/72,3 %**. UI im Standardprofil nur 31,6 % Zeilen; deshalb Profile nicht verwechseln. Die vollständig nicht ausgeführte Methode `nachSpeicherfehler` des Dateikoordinators priorisiert; bestehende Rollback-/Journaltests berücksichtigt. [CSV](docs/pruefprotokolle/JaCoCo_Schichten_2026-11-18.csv) und [Evidenz-JSON](docs/pruefprotokolle/JaCoCo_Schichten_2026-11-18_Evidenz.json) dokumentieren Counter, Profil, Basiscommit, Umgebung, Sessions, Testsummen/Skips und Rohdatenhashes. Paket-/Gesamtsummen sowie unveränderte Quell-/NFA-Bestandshashes gegengeprüft.
+
+**Nachprüfung zu PR #44:** In beiden gespeicherten XML-Berichten sind die Zeilen 156–158 des allgemeinen `IOException`-Catch in `JsonBestandSpeicher.speichern` ausgeführt. Der vorhandene `.tmp`-Schreibfehlertest belegt diesen Fall. In COV-01 bleiben der Catch für `AtomicMoveNotSupportedException` und `DateiAenderungskoordinator.nachSpeicherfehler` offen. Der Klassen-ID-Abgleich erfolgte mit `ExecFileLoader` aus den beiden archivierten `jacoco.exec`-Dateien. Die IDs aller 75 gemeinsam erfassten Produktionsklassen stimmen überein. Für die Korrektur wurden die archivierten Ergebnisse ausgewertet.
+
+**Ergänzung zu COV-06 und Rohberichten:** Lokale JDK-21-Probe mit synthetischen 8×8-Bildern über `DateiBildAnalyse.analysiere`. Gültiges PNG und JPEG akzeptiert, PNG mit 12-Byte-IHDR und neu berechneter CRC-32 sowie JPEG mit APP0-Längen 1 und 65535 jeweils als `KEIN_BILD` abgelehnt. Alle fünf Eingabedateien blieben bytegleich. Der [ZIP-Anhang](docs/pruefprotokolle/JaCoCo_Mac_Rohberichte_2026-11-18.zip) enthält die zwei Original-XMLs, Maven-Logs mit ersetzten lokalen Pfaden und SHA-256-Prüfsummen. Die ZIP-Prüfung bestätigte Einträge, Integrität und bytegleiche XMLs. Die Probe ergänzt den Bericht. Die dauerhaften Regressionstests bleiben Folgearbeit in #17.
+
+**Grenzen:** Lücken erfasst, noch nicht geschlossen; kein Nachweis eines Produktfehlers, vollständiger D6-/Crash-, manueller Sicht-/Neustart-, Windows-, NFA-05- oder Release-Abnahme. Instrumentierte JavaFX-Tests sind kein Performancelauf. Folgende UI-/Startänderungen erneut prüfen; keine Prozenthürde erfunden und keine Coverage-Ausschlüsse eingeführt. Lokale Rohdaten/Sicherungen/Skripte: `target/coverage-schichten-2026-11-18/`, Berichte je `standard/` und `javafx/`. [KI-Nachweis](docs/ai-usage/pl-01-jacoco-schichtenanalyse.md). Fremdes Review/CI des eigenen Dokumentationsheads gesondert; kein eigenmächtiger Merge oder Abschluss von #14.
+
+## 18.11.2026 – Block 2: User-Story-Backlog (Teil von #14)
+
+Reine Dokumentation auf Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` (#40 gemergt), eigener Branch `docs/block-2-user-stories`. [Issues.md](Issues.md) ergänzt neun v1.0-Stories zu UC-01 bis UC-09 mit vollständiger Zuordnung der elf Kern-FA und genauen AK-Verweisen; gemeinsame Qualitätsbedingungen, v1.0-/v1.1-Löschregeln, optionale Aufgaben und ausgeschlossenes TW-01 sind getrennt. README und KI-Nachweisübersicht verlinken die neuen Dokumente. Nachträgliche Dokumentation, keine behauptete historische Backlog-/Review-Durchführung und kein neuer Produktabnahmenachweis.
+
+**Dokumentprüfung:** Story-/UC-/FA-/AK-Kennungen gegen REQUIREMENTS.md v2.3, neun eindeutige Stories samt Nutzerin-/Nutzenformulierung, vollständige Abdeckung FA-01 bis FA-11 und passende UC-Zuordnung geprüft. Story-spezifische v1.0-Abnahmebezüge schließen AK-02.3, AK-08.1, AK-11.1 und AK-07.4 aus; diese stehen nur als klare Abgrenzung im Text. **Neun Stories, alle elf Kern-FA, 91 referenzierte fachliche Kennungen, 146 relative Dateilinks und 64 Abschnittsanker** geprüft, keine fehlenden Ziele. Erhalt des bisherigen TESTING-Inhalts und `git diff --check` ebenfalls geprüft. Keine Änderungen an Quellen, Requirements, Build oder CI. Prüfnachweis unter `target/block2-user-stories-pruefung/`.
+
+**Keine lokalen Anwendungs-/JavaFX-/Performance-Tests ausgeführt:** Deren Ergebnisse würden keine neue fachliche Story-Abnahme belegen. CI des veröffentlichten Dokumentationsheads wird gesondert geprüft. [KI-Nachweis und Entscheidungen](docs/ai-usage/block-2-user-stories.md).
+
 
 ## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
 
