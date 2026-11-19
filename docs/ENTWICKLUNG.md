@@ -104,7 +104,111 @@ Teil dieser nativen Abnahme; der kontrollierte Albumwechsel ist separat automati
    Sperrende Batchabbrüche gezielt mit den Testdiensten prüfen; keine Recovery-Dateien eines
    Nutzerbestands manipulieren. Deren ausgeführte Fensterprüfungen ersetzen den echten Main-Ablauf nicht.
 
-Die gemeinsame Formular-/Galerieprüfung lässt sich mit JDK 21 und einem verfügbaren Fenstersystem über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'` beziehungsweise `./mvnw verify -Dframevault.javafxTests=true -DreuseForks=false` aktivieren. Die JavaFX-Tests übergeben echte Dienste an beide App-Konstruktoren und verwenden ausschließlich isolierte Testordner. Zusätzlich prüft `MainJavaFxTest` den echten `Main.Start`-Lebenszyklus mit isoliertem Bestand und Executor-Ende. Die beiden JavaFX-Testklassen starten und beenden jeweils das Toolkit; deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`). Dies berücksichtigt zugleich die bekannte native macOS-JavaFX-Testgrenze. Das ist keine manuelle Abnahme; tatsächliche Ergebnisse stehen in [TESTING.md](../TESTING.md).
+Die gemeinsame Formular-/Galerieprüfung mit JDK 21 und verfügbarem Fenstersystem läuft unter
+Windows über `.\mvnw.cmd verify '-Dframevault.javafxTests=true' '-DreuseForks=false'`. Unter macOS
+den [Startweg mit Berechtigungsprüfung](#macos-apple-terminal-und-berechtigungsprüfung) verwenden,
+weil der vollständige JavaFX-Verify die native Mausprobe enthält. Die Tests übergeben echte
+Dienste an beide App-Konstruktoren und verwenden isolierte Testordner. `MainJavaFxTest` prüft
+zusätzlich den `Main.Start`-Lebenszyklus und das Executor-Ende. Die JavaFX-Testklassen starten
+und beenden jeweils das Toolkit, deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`).
+Ausgeführte Prüfungen stehen in [TESTING.md](../TESTING.md).
+
+### Native Maus- und getrennte Tooltip-Logikprüfung
+
+Für `KachelTooltipJavaFxTest` einen entsperrten Desktop und aktive, nicht minimierte Testfenster bereitstellen. Während der nativen Probe keine Maus-/Tastatureingaben oder Fensterbewegungen. Die Anwendung braucht Platz für ihre 1280×800-Szene. Der Test verwendet `localToScreen` und Robot-Bildschirmkoordinaten direkt; keine zusätzliche Multiplikation mit der Anzeige-Skalierung. Angeforderte und gelesene Zeigerposition sowie die Ereigniskoordinaten werden geprüft. Ein fokussiertes Fenster und `isHover()==true` allein reichen nicht.
+
+Gezielte native Probe unter Windows mit JDK 21. Für Wiederholungen den Wrapper jeweils neu starten.
+
+```powershell
+.\mvnw.cmd -B '-Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten' '-Dframevault.javafxTests=true' '-DreuseForks=false' test
+```
+
+#### macOS: Apple Terminal und Berechtigungsprüfung
+
+Apple Terminal (`Terminal.app`) direkt aus Programme → Dienstprogramme öffnen. In macOS unter
+Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen muss dieses Terminal
+freigegeben sein. Den gesamten Block im selben Terminal und im isolierten Checkout des zu
+prüfenden Commits ausführen. `JAVA_HOME` auf das gewünschte JDK 21 setzen. Für die Vorprüfung
+muss `xcrun swift` verfügbar sein.
+
+Lennart meldete auf `ae8f6cf` fünf erfolgreiche frische Läufe und einen grünen JavaFX-Verify
+aus dem freigegebenen Apple Terminal. Im Codex-Startkontext hatte macOS die Robot-Ereignisse
+blockiert. Der [CoreGraphics-Check](https://developer.apple.com/documentation/coregraphics/cgpreflightposteventaccess())
+prüft vor Maven die Berechtigung zum Senden von Eingabeereignissen in diesem Startkontext.
+Die tatsächliche Zustellung an das JavaFX-Fenster prüft weiterhin der native Test.
+[Gemeldeter Prüfstand](../TESTING.md#19112026--36-macos-gegenprobe-aus-apple-terminal).
+
+```sh
+(
+    if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+        printf '%s\n' 'Abbruch: JAVA_HOME auf ein installiertes JDK 21 setzen.' >&2
+        exit 1
+    fi
+    java_info=$("$JAVA_HOME/bin/java" -XshowSettings:properties -version 2>&1) || {
+        printf '%s\n' 'Abbruch: Java aus JAVA_HOME konnte nicht gestartet werden.' >&2
+        exit 1
+    }
+    java_version=$(printf '%s\n' "$java_info" |
+        awk '$1 == "java.specification.version" && $2 == "=" { print $3 }')
+    if [ "$java_version" != 21 ]; then
+        printf 'Abbruch: JDK 21 erforderlich, gefunden "%s".\n' "$java_version" >&2
+        exit 1
+    fi
+    export JAVA_HOME
+    export PATH="$JAVA_HOME/bin:$PATH"
+
+    preflight_status=0
+    /usr/bin/xcrun swift -e '
+    import CoreGraphics
+    import Darwin
+    if !CGPreflightPostEventAccess() { exit(77) }
+    ' || preflight_status=$?
+    case "$preflight_status" in
+        0) printf '%s\n' 'macOS erlaubt diesem Startkontext das Senden von Eingabeereignissen.' ;;
+        77)
+            printf '%s\n' 'Abbruch: macOS verweigert das Senden von Eingabeereignissen.' \
+                'Aus dem freigegebenen Apple Terminal (Bedienungshilfen) erneut starten.' >&2
+            exit 77
+            ;;
+        *)
+            printf '%s\n' 'Abbruch: CGPreflightPostEventAccess konnte nicht ausgeführt werden. xcrun swift prüfen.' >&2
+            exit "$preflight_status"
+            ;;
+    esac
+
+    git rev-parse HEAD || exit 1
+    ./mvnw -version || exit 1
+    for lauf in 1 2 3 4 5; do
+        printf 'Nativer macOS-Lauf %s/5\n' "$lauf"
+        ./mvnw -B '-Dtest=KachelTooltipJavaFxTest#nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten' \
+            -Dframevault.javafxTests=true -DreuseForks=false test || exit 1
+    done
+    ./mvnw -B verify -Dframevault.javafxTests=true -DreuseForks=false \
+        -Dsurefire.runOrder=reversealphabetical
+)
+```
+
+#### Testergebnisse und Diagnose
+
+Die native Probe verwendet den sichtbaren Scrollbalken als Austrittspunkt. Sie bestätigt jede
+Bewegung über ein neues `MOUSE_MOVED` in der Szene, beim Eintritt und innerhalb zusätzlich an
+der richtigen Kachelhierarchie. Sie verlangt für zwei Fotos jeweils den sichtbaren Tooltip mit den
+richtigen vollständigen Fotodaten. Das reine Versetzen per
+[`CGWarpMouseCursorPosition`](https://developer.apple.com/documentation/coregraphics/cgwarpmousecursorposition%28_%3A%29)
+kann die Zeigerposition ändern, ohne ein Mausereignis zu erzeugen.
+
+Bei einem Fehler Commit, JDK-Pfad, Startkontext, Vorprüfergebnis, Skalierung und die vollständigen
+`NATIVE_MOVE`-/`FX_WAIT`-/Timeoutausgaben in [TESTING.md](../TESTING.md) festhalten. Die Logs zeigen
+Position, Szenen-/Kachelzustellung, Fokus, Tooltip und FX-Pulse/Queue. Der separate
+[manuelle Maus-/Robot-Vergleich](pruefprotokolle/Tooltip_Mausvergleich_Anleitung_2026-11-19.md)
+ist ein optionales Diagnosewerkzeug für weiterhin ungeklärte Zustellungsfehler nach erfolgreicher
+Berechtigungsprüfung. Für die native Abnahme bleibt er deaktiviert.
+
+`programmgesteuertesRecyclingSchliesstAktualisiertUndVerwendetHinweisWieder` prüft davon getrennt logischen FX-Fokus, explizites `Tooltip.show`, Foto-/Leerwechsel, Schließen, richtige Metadaten und Instanzwiederverwendung. Diese Logikprobe ist **keine native Mausabnahme**. Ihre Testwurzel ignoriert zufällige Desktop-Mausereignisse; die native Probe verwendet normale Mausverarbeitung. Der 1.000-ID-Accessibility-Test bleibt eigenständig.
+
+Die drei Standard-CI-Jobs führen `./mvnw -B verify` ohne JavaFX-Opt-in aus. Der native Mausnachweis
+entsteht bei den lokalen Läufen oben. API-Referenzen: [JavaFX-21-Robot](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/robot/Robot.html)
+und [Tooltip](https://openjfx.io/javadoc/21/javafx.controls/javafx/scene/control/Tooltip.html).
 
 Die folgenden Schritte sind eine Prüfanleitung, kein Nachweis ausgeführter Tests. Ergebnisse und noch offene Prüfungen werden in [TESTING.md](../TESTING.md) festgehalten.
 

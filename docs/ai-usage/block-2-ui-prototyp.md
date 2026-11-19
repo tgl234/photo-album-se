@@ -63,3 +63,12 @@ Während der Bearbeitung wurde #38 nach Robins Freigabe als `19660ff` gemergt. D
 in #45 übernommen, einzigen TESTING-Konflikt additiv und unter maschinellem Abschnittsabgleich
 gelöst. Prototypseite mit datiertem Nachtrag aktualisiert, festen App-Commit und geprüften
 Shellblock erhalten. Eigener Integrationsdiff enthält keinen Produkt-/Test-/Buildcode.
+
+## 19.11.2026 – main nach dem Merge von #36 integrieren
+
+Mit Codex und Git den Konflikt in TESTING additiv aufgelöst und alle Nachweisabschnitte
+beider Eltern verglichen. Beide Protokollreihen sind vollständig erhalten.
+Die Prototypseite samt macOS-Startblock und Fensteraufnahmen ist
+unverändert. [TESTING](../../TESTING.md#19112026--45-tooltip-nachweise-aus-main-integrieren)
+verlinkt Lennarts separate Mac-Gegenprobe auf `7a1c3b5`. Die Konfliktauflösung bringt
+keinen neuen App-Testnachweis mit.
