@@ -1,6 +1,6 @@
 # FrameVault – Klassendiagramm
 
-Block 3 · Implementierungsstand `main` (`9017bca`, 18.11.2026) · [CRC-Karten](crc-karten.md)
+Block 3 · Implementierungsstand `main` (`19660ff`, abgeglichen am 19.11.2026) · [CRC-Karten](crc-karten.md)
 
 Das Diagramm zeigt das Domänenmodell und die Anwendungsdienste mit ihren Speicher-, Analyse- und Koordinationsschnittstellen. Die Anbindung an die Oberfläche ist in der [Architekturübersicht](../../ARCHITECTURE.md#1-schichten) beschrieben.
 
@@ -71,6 +71,25 @@ classDiagram
             +aendereTitel(PhotoId, String) AenderungsErgebnis~Photo~
             +aendereBeschreibung(PhotoId, String) AenderungsErgebnis~Photo~
         }
+        class ImportBericht {
+            +List~ImportErgebnis~ ergebnisse
+            +Optional~Abbruch~ abbruch
+        }
+        class ImportErgebnis {
+            <<interface>>
+            +dateiname() String
+        }
+        class NeueKopie {
+            +Path original
+            +PhotoId id
+            +Bildformat format
+            +Sha256 erwartet
+            +ziel() BildPfad
+        }
+        class AenderungsErgebnis {
+            <<interface>>
+            +sperrtWeitereAenderungen() boolean
+        }
         class BildAnzeigeService {
             +bildFuer(PhotoId) BildAnzeige
             +bilderVon(AlbumId) List~BildAnzeige~
@@ -113,6 +132,8 @@ classDiagram
         class DateiAenderungskoordinator
         class JsonBestandSpeicher
         class DateiBildAblage
+        class InMemoryBestandSpeicher
+        class InMemoryAenderungskoordinator
         class DateiBildAnalyse
     }
 
@@ -134,16 +155,24 @@ classDiagram
     Aenderungsplaner ..> Bestand : liest aktuellen Stand
     Aenderungsplaner ..> Plan : berechnet
     Plan --> Bestand : neu
+    Plan --> "0..*" NeueKopie : neueKopien
+    ImportService ..> ImportBericht : liefert
+    ImportBericht --> "0..*" ImportErgebnis : ergebnisse
+    Aenderungskoordinator ..> AenderungsErgebnis : liefert
     BestandSpeicher ..> Bestand : lädt und speichert
 
     DateiAenderungskoordinator ..|> Aenderungskoordinator
     JsonBestandSpeicher ..|> BestandSpeicher
+    InMemoryBestandSpeicher ..|> BestandSpeicher
+    InMemoryAenderungskoordinator ..|> Aenderungskoordinator
     DateiBildAblage ..|> BildAblage
     DateiBildAnalyse ..|> BildAnalyse
     DateiAenderungskoordinator --> JsonBestandSpeicher : lädt und speichert
     DateiAenderungskoordinator --> DateiBildAblage : legt Kopien an
 ```
 
+`ImportErgebnis` umfasst die Varianten `Erfolg`, `Abgelehnt`, `NichtBearbeitet` und `Ungeklaert`. `AenderungsErgebnis` umfasst `Abgeschlossen`, `BereinigungAusstehend`, `NichtUebernommen` und `WiederherstellungErforderlich`.
+
 Jedes `Photo` gehört über `albumId` zu genau einem `Album`. Ein Album enthält bis zu 1.000 Fotos. `Bestand` prüft die Zuordnung, die Kapazität und SHA-256-Duplikate im jeweiligen Album. [Geschäftsregeln](../../REQUIREMENTS.md#geschäftsregeln)
 
-`ImportService` und `DateiBildAnalyse` sind implementiert. Die JavaFX-Verdrahtung auf diesem Stand bindet `AlbumService` und `BildAnzeigeService` ein. [Startpunkt](../../src/main/java/de/dhbw/framevault/Main.java)
+`Main.Start` verdrahtet `AlbumService`, `BildAnzeigeService` und `ImportService`. Album- und Importdienst verwenden dieselbe Koordinatorinstanz. `FrameVaultApp` erhält getrennte Executor-Parameter für Leseaufträge und Import aus `HintergrundAufgaben`. [Startpunkt](../../src/main/java/de/dhbw/framevault/Main.java)

@@ -1,5 +1,268 @@
 # FrameVault – Testprotokoll
 
+## 19.11.2026 – #38: main-Dokumentation integriert, Importverträge erhalten
+
+Ausgangshead `db4428288d5ab53fbddc749eaf0dc2a38938c426`, Ziel main
+`5fd5596355d67f79de42b2c3519f1ffcff10e2cd` mit #41/#43/#44. Zwei Konflikte:
+TESTING additiv aufgelöst (sämtliche **38 #38-/34 main-Abschnitte vollständig/je einmal** erhalten),
+ARCHITECTURE beschreibt getrennte Import-/Lese-Worker und weiterhin den gemeinsamen Koordinator.
+Neue KI-Entwurfs-/Backlog-/Coverage-Dokumente und Rohbelege aus main erhalten; keine Änderungen
+an Produkt-/Test-/Buildcode gegenüber `db44282`. Damit bleiben Main-Verdrahtung, Zielalbumbindung,
+Albumwechsel/Berichte, erneuter Versuch nach temporärer Sperre und dauerhafte Sperrzustände exakt
+auf dem von Robin freigegebenen Code. Bestehender JDK-21-/JavaFX-Verify auf `2d09a40` und native
+Windows-Abnahme auf `c96955f` behalten ihre tatsächlichen Commits; kein neuer App-Testlauf.
+
+Diff, relative Links/Anker, `git diff --check`, Abschnittserhalt und 87 vorhandene Protokoll-/
+Änderungsdateien per Hash geprüft. Andere Worktrees unverändert. Nach Commit/normalem Push
+CI und gültige Freigabe am endgültigen Head erneut prüfen; ein verworfenes Review regulär erneut
+anfragen, keinen Schutz umgehen. Lokale Belege: `.review-artifacts/20261119-pr38-pr36-merge/`.
+
+## 18.11.2026 – #38: Robins Doku-Hinweise zur Windows-Abnahme
+
+README und aktuellen Abschnitt der Entwicklungsanleitung gegen den unveränderten
+[Windows-Nachweis vom 18.11.](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md) abgeglichen:
+nativer Mehrfachdialog, Dialogabbruch und Prozessneustart auf `c96955f` bestanden. Überholte
+Offen-/Draft-Aussagen durch Nachweisverweise ersetzt; ergänzende Anleitung vom tatsächlich
+ausgeführten Dreierimport abgegrenzt. Historische TESTING-Blöcke/Protokolle unverändert erhalten.
+Reine Dokumentation, keine Produkt-/Test-/Buildänderung und keine App-Tests erneut ausgeführt.
+Relative Links/Anker und `git diff --check` geprüft; CI und erneutes Review am neuen Head separat.
+
+## 18.11.2026 – #38: nativer Windows-Import mit echtem Prozessneustart
+
+**Geprüfter App-Commit:** `c96955f30384f240561970720f36179811d41507`, aktueller #38-Head
+zu Beginn der Abnahme; #39 bereits als `d58c7e7` integriert. Windows 11 Home, amd64,
+Version 10.0.26300 (26H2, Build 26300.9974), Oracle JDK **21.0.12.1**, Maven **3.9.11**,
+JavaFX **21.0.6**. Echte Anwendung zweimal mit `mvnw.cmd -B javafx:run` über Main gestartet;
+`framevault.home` ausschließlich prozesslokal auf einen neuen isolierten Testdatenordner gesetzt.
+Vorbereitete künstliche Originale vom 17.11. verwendet, regulären Benutzerbestand nicht geöffnet.
+
+**Tatsächlich bestanden:** Album `Import-Abnahme A` über das Formular angelegt und geöffnet.
+Im nativen Windows-Mehrfachdialog gültiges JPEG, gültiges PNG und beschädigte JPG-Datei gemeinsam
+ausgewählt. Ergebnis in Dialogreihenfolge: **2 übernommen, 1 abgelehnt, 0 nicht bearbeitet,
+0 ungeklärt**, mit konkretem Bildinhalt-Hinweis für die beschädigte Datei. Galerie zeigte nur die
+beiden dekodierten blauen/orangen Vorschauen und `2 Fotos`. Zweiten nativen Dialog geöffnet und
+mit „Abbrechen“ beendet: kein Fehler/neuer Bericht; bisherige Galerie und Ergebniszusammenfassung
+blieben erhalten. JSON, Backup und Bildkopien einschließlich Änderungszeiten blieben unverändert.
+
+Erste App-JVM **PID 28284** vollständig über das Fensterkreuz beendet, Maven **Exit 0** um
+**14:35:40 Europe/Berlin**. Neue App-JVM **PID 16400** mit demselben Ordner: Album weiterhin vorhanden,
+nach Öffnen dieselben zwei wirklich geladenen Vorschauen, kein Eintrag der beschädigten Datei.
+Auch diese App vollständig geschlossen, **Exit 0** um **14:38:14**. Nach Dialogabbruch und Neustart
+maschinell geprüft: identische Album-/Foto-IDs, Zuordnung, Reihenfolge, JSON-/Backup-/Kopienbytes
+und Änderungszeiten; genau zwei inhaltsgleiche Bildkopien; kein Journal, keine `.tmp`-/Recovery-Reste.
+SHA-256, Größen und Änderungszeiten aller drei externen Originale entsprechen unverändert der
+gesicherten Baseline vom 17.11. [Details, Fingerabdrücke und Ablauf](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md).
+
+**Buildbezug:** Keine Code-/Buildänderung in dieser Abnahme. Produktions- und Testquellen stimmen
+mit dem unter JDK 21/JavaFX-Opt-in geprüften `2d09a40` überein: **387 bestanden, 3 begründete Skips,
+0 Fehler** (Verify-Ende 18.11., 14:01:48; vorheriger Abschnitt dokumentiert den Lauf). Quellmanifest
+und Surefire-Summe erneut verglichen, **kein weiterer Verify-Lauf behauptet**. Nach dem App-Test
+nur Dokumentation ergänzt; CI des neuen Dokumentationsheads gesondert auf GitHub prüfen.
+
+**Grenzen und Status:** Dies schließt die bisher offene native Windows-Dialog-/Neustartprüfung
+für #38. Der Dreierbatch ist keine zusätzliche vollständige AK-10.4-Fünferbatch-/Speicherfehler-,
+Mac-, Usability-/Peer-Team- oder formale NFA-05-Abnahme. Frühere offene Aussagen unten bleiben
+historisch erhalten. Nach erfolgreicher CI darf #38 auf Ready for review; Tom und Robin bleiben
+für ihr fachliches Review zuständig. Echte Screenshots werden im getrennten Block-2-Doku-PR
+verwendet, dieser App-Test dort nur referenziert. Rohdaten/Logs lokal unter
+`.review-artifacts/20261118-abnahme-block2/`; #36 und bestehende Messprotokolle unverändert.
+
+## 18.11.2026 – #38: Robins Executor-, Sperr- und Neustarthinweise bearbeitet
+
+**Ausgangsstand:** Robins drei offene Inline-Punkte auf `41bd09f` gelesen. #39 ist inzwischen
+als **`d58c7e78f354e974ef1eab89cccc0b4e6bc4b1a4`** im UI-Branch gemergt und wurde per
+Fast-Forward übernommen. Main teilte danach einen einzelnen Worker zwischen Import und Lesen.
+Fixcommit **`aa00198`** auf dem bestehenden `feature/pl-05-fotoimport-oberflaeche`;
+aktuellen main **`9017bca44a5cbbb3157e7456e186c2805681fe63`** mit #40 integriert, geprüfter
+Mergecommit **`2d09a40560d0115eabf0ba88ac970dcc756cc463`**. Einziger Konflikt in TESTING
+additiv gelöst; alle 34 bisherigen UI- und 32 main-Abschnitte vollständig erhalten.
+
+**Korrekturen und abgeleitete Regressionen (FA-10, AK-10.4/10.5, NFA-02):**
+
+- `HintergrundAufgaben` wird von Main und Import-Fensterprüfungen gemeinsam verwendet:
+  getrennte Einzelthread-Worker `framevault-laden` und `framevault-import`, beide beim Schließen
+  beendet. Main nutzt den Fünfer-Konstruktor; die bisherigen App-Aufrufe bleiben kompatibel.
+  AlbumService und ImportService erhalten unverändert exakt dieselben Speicher-/Koordinatorinstanzen;
+  der Startcheck bleibt erhalten. Bilddaten lesen und JavaFX-Hintergrunddekodierung bleiben getrennt.
+- Kontrollierter Import in A wartet auf ein Testsignal. Die Übersicht, B mit eigenem Foto,
+  B-Einzelansicht und zurück zur Galerie sind vollständig geladen, **bevor** der Test A freigibt.
+  Währenddessen bleibt ein zweiter Import gesperrt. Danach bleiben B und dessen Galerie sichtbar;
+  kein fremdes Ergebnisfenster. Erst in A lässt sich der zu A gehörende geordnete Bericht öffnen.
+  Ziel-ID/Dateiauswahl sind unveränderlich am Auftrag gebunden; Anfragenummern schützen weiter
+  gegen verspätete Album-/Bildantworten. Die frühere abweichende Zwei-Worker-Testkonfiguration entfällt.
+- `GESPERRT` beendet den Batch, wird aber nicht als dauerhafte Wiederherstellung gespeichert.
+  Ein erneuter Versuch läuft vollständig durch den Koordinator. Echter `FileChannel`-Sperrtest
+  mit JsonBestandSpeicher, DateiAenderungskoordinator, DateiBildAnalyse und ImportService:
+  während der Sperre nichts übernommen, danach ohne Neustart erfolgreich importiert,
+  Kopie inhaltsgleich und Original unverändert. Genau eine Startprüfung; keine Runtime-Recovery
+  durch die UI. Ein nach dem Start vorhandener Journal-Sperrmarker bleibt bei zwei Versuchen
+  erhalten und verhindert beide Schreibzugriffe. Dies ist keine Prüfung der Journal-Recovery.
+  Bekannte Bereinigungs-/Wiederherstellungssperren bleiben in Modell- und Fensterprüfungen bestehen.
+- Für `UNKLARER_ZUSTAND` nennen Ergebnisdialog und Sperrhinweis den notwendigen Neustart;
+  technische Ausnahmetexte bleiben verborgen. Zusätzlicher Fensterfall bestätigt erneut mögliche
+  Importaktion nach vorübergehendem `GESPERRT` und Erfolg des nächsten Aufrufs.
+
+**Tatsächlich ausgeführt:** Windows 11 amd64, Oracle JDK **21.0.12.1**, Maven **3.9.11**,
+JavaFX **21.0.6**, JAVA_HOME/PATH nur prozesslokal. Abschließender
+`mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false` auf `2d09a40`:
+**BUILD SUCCESS, 390 Definitionen, 387 bestanden, 0 Fehler/Fehlschläge, 3 übersprungen**,
+Ende **18.11.2026, 14:01:48 Europe/Berlin**, 3:13 min. Surefire-XML-Summe bestätigt.
+Übersprungen: explizites Serienwerkzeug, separate Bildschirmkalibrierung und Symlink-Test aus #40
+(in dieser Windows-Umgebung keine Symlinks verfügbar). Enthalten: 15 Import-Ablauffälle,
+acht Import-Fensterfälle, zwei echte Sperr-/Journal-Integrationstests, Main-Lebenszyklus samt
+Worker-Ende sowie die bestehenden Galerie-/Auswahl-/Einzelbild-/Platzhalter-/Antwortschutzfälle.
+
+**Entwicklungsläufe getrennt erhalten:** zunächst Kompilierfehler durch gleichnamigen
+Executor-Parameter und Button; Parameternamen korrigiert. Danach drei neue Regressionen mit
+der bisherigen Einzelthread-/Sperr-/Fehlertextlogik **3/3 rot**: B wartet hinter dem Import,
+freigegebene Dateisperre bleibt in der UI gespeichert, Neustarthinweis fehlt. Die gemeinsame
+Main-/Test-Factory bildete dafür zunächst die bisherige Einzelthreadkonfiguration ab.
+Nach Korrektur am 17.11. gezielt **23/23 grün**, Ende 16:40:04. Erweitert um echte B-Einzelansicht,
+erneuten UI-Versuch und Journal-Sperrmarker: vor #40 vollständiger Verify **375 bestanden,
+zwei Mess-Opt-ins ausgelassen**, Ende **18.11., 13:56:26**. Dieser Zwischenstand wird nicht als
+zusätzliche Abnahme des nachgezogenen #40 gezählt. Finale Rohlogs, Quellmanifest und Erhaltprüfung
+unter `.review-artifacts/20261117-pr38-robin/`; nach dem finalen Verify nur Dokumentation geändert.
+
+**Offen:** echter nativer Windows-Mehrfachdialog und vollständiger Prozessneustart des integrierten
+Stands weiterhin nicht ausgeführt. Die Tests injizieren die Dateiauswahl und verwenden isolierte Daten;
+sie ersetzen diese Abnahme nicht. #38 bleibt Draft. Keine formale NFA-05-Messung und keine Änderung
+an #36; dessen Worktree-Head, lokale Änderungen und sämtliche bisherigen Messprotokolle erhalten.
+
+## 17.11.2026 – #39 Main-Review und Vorbereitung der nativen Importabnahme für #38
+
+Getrennter Review-Worktree auf **`b538f74a3bae5a2cd162cdb466d3431b18062412`** gegen
+UI-Branch `feature/pl-05-fotoimport-oberflaeche` bei **`d919ec81bc9a7e9a84b2043230139eff180f2949`**.
+Vollständiger Diff ausschließlich in Main: identische Speicher-/Koordinatorinstanz für AlbumService
+und ImportService, Startcheck erhalten, Vierer-Konstruktor aufgerufen. JDK **21.0.12.1**,
+Windows 11 amd64/Maven 3.9.11/JavaFX 21.0.6:
+`mvnw.cmd -B -Dtest=MainJavaFxTest -Dframevault.javafxTests=true -DreuseForks=false test`
+**1 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**, Ende **15:44:24 Europe/Berlin**.
+Head direkt vor [Approve](https://github.com/tgl234/photo-album-se/pull/39#pullrequestreview-5940590666)
+erneut geprüft, CI **3/3 grün**. Joseph übernimmt den Merge von #39 in den UI-Branch.
+
+**Nur vorbereitet:** separater leerer Datenordner und drei eigens erzeugte Dateien (gültiges JPEG,
+gültiges PNG, beschädigte JPG-Datei); SHA-256, Größen und Änderungszeiten gesichert und erneut
+unverändert verglichen. [Genaue Daten, Klicks und Erwartungen](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-17.md).
+**Noch nicht ausgeführt:** nativer Mehrfachdialog, echter Import über Main, Dialogabbruch,
+vollständiger Prozessneustart und neuer Verify auf dem in #38 gemergten Stand. #39 wartet noch
+auf Josephs Merge; daher #38 weiter Draft. Tom und Robin sind bereits als Reviewer angefragt.
+Die bisherigen UI-Verify-/Neustart-/NFA-05-Nachweise bleiben historische, unveränderte Nachweise;
+aus der Vorbereitung wird keine neue erfolgreiche Abnahme abgeleitet.
+
+**Main-Nachzug während der Vorbereitung:** #37 inzwischen auf main **`db72366`** gemergt.
+Nach Dokumentationscommit `41acc7a` main in den UI-Branch integriert, Merge **`16e6dda`**.
+Einziger Konflikt in TESTING additiv gelöst: alle 33 bisherigen UI-/Vorbereitungsabschnitte und
+31 main-Abschnitte maschinell auf vollständigen Erhalt geprüft; alte Protokolldateien und fremde
+Worktree-Zustände unverändert. Produktionscode gegenüber `d919ec8` unverändert.
+Den übernommenen `ImportIntegrationTest` unter JDK 21 erneut ausgeführt: **4 erfolgreich,
+0 Fehler/Fehlschläge/übersprungen**, Ende **15:52:14 Europe/Berlin**, 15,906 s.
+Dies ist kein neuer vollständiger Verify oder nativer Abnahmenachweis.
+
+## 17.11.2026 – PL-05: Import-Oberfläche vor Main-Verdrahtung (Teil von #18)
+
+**Stand:** eigener Branch `feature/pl-05-fotoimport-oberflaeche` von `origin/main`
+**`f6e0c4d66832c65ceb3bfbfcc8920036ef396add`** einschließlich #35. Keine Änderung an `Main`;
+der neue Vierer-Konstruktor erhält AlbumService, BildAnzeigeService, ImportService und Executor.
+Die bisherigen Aufrufer bleiben erhalten. Geprüfter Java-Quellstand (Manifest aller Produktions-/Testquellen,
+SHA-256): **`6b65e6d7fac1c9944e0e202ee7da2307292e579e55d20c616b5820b8475b76d4`**.
+Manifest, rohe Maven-Logs und Surefire-Ergebnisse lokal unter `.review-artifacts/20261117-import-ui/`
+im übergeordneten Arbeitsverzeichnis; nach dem abschließenden Verify nur Dokumentation ergänzt.
+
+**Tatsächlich ausgeführt:** Windows 11 amd64, Oracle JDK **21.0.12.1**, Maven **3.9.11**, JavaFX **21.0.6**,
+JAVA_HOME/PATH nur prozesslokal. Abschließender
+`mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false`:
+**BUILD SUCCESS, 369 Definitionen, 367 bestanden, 0 Fehler/Fehlschläge, 2 übersprungen**,
+Ende **14:53:41 Europe/Berlin**, Dauer 2:58 min. Surefire-XML-Summe bestätigt.
+Übersprungen: separates NFA-05-Serienwerkzeug und explizite Bildschirmkalibrierung.
+
+- **14 Ablaufprüfungen:** echter ImportService mit kontrollierten Ports; unsortierte Auswahl bleibt
+  in Eingabereihenfolge, Erfolg/Ablehnung/Erfolg/Duplikat, Abbruch nach erstem Erfolg durch
+  Bereinigung bzw. Wiederherstellung, NichtBearbeitet und Ungeklaert getrennt, alle Ablehnungsgründe,
+  eigene Hinweise für nicht lesbaren Bestand und verschwundenes Album. Doppeltstart auch bei
+  noch wartender UI-Antwort verhindert; bestehende und importbedingte Sperren bleiben nach Lesen
+  erhalten. Geschlossene Ansicht erhält keine späten Rückmeldungen; unerwartete Ausnahme wird
+  nicht als sicherer Fehlschlag ausgegeben.
+- **6 neue JavaFX-Fensterprüfungen:** Mehrfachauswahl über injizierte Auswahlfunktion und Import
+  außerhalb des FX-Threads; Ergebnisfenster, Reihenfolge, vier Ergebnisarten, Galerie-Neuladen;
+  zwei sperrende Batchabbrüche nach früherem Erfolg; Sperre auch nach Navigation;
+  Wechsel A → B vor Importantwort ohne fremde Galerie/Ergebnisfenster, späterer Zugriff auf A-Ergebnis;
+  Vierer-Konstruktor/Abbruch der Auswahl; Importantwort erhält Einzelansicht und Fotoauswahl,
+  frische Galerie erst bei Rückkehr.
+- **13 bestehende/erweiterte Galerie-Fensterausführungen:** 30 vollständig sichtbare, wirklich
+  dekodierte Vorschauen bei 30 und 1.000 Fotos jeweils mit bisherigem **und** neuem Vierer-Konstruktor,
+  1280 × 800 logische JavaFX-Szenenpixel einschließlich Innenabständen/Bedienung.
+  Auswahl, Einzelansicht, Scrollen/Recycling und AK-IMG-01-Platzhalter bleiben geprüft.
+  Main-Lebenszyklus, bestehende Hintergrund-/Antwortschutz- und Koordinatorprüfungen ebenfalls grün.
+
+**Entwicklungsläufe getrennt:** erster gezielter Lauf scheiterte vor Testausführung an einer
+generischen `assertInstanceOf`-Typinferenz im neuen Test. In zwei explizite Typprüfungen korrigiert;
+zweiter gezielter Lauf **15/15 erfolgreich**, Ende 14:48:42. Danach zusätzliche Grenz-/Regressionsfälle
+ergänzt und obigen vollständigen Verify ausgeführt. Bekannte JavaFX-Klassenpfadwarnung ohne Fehler.
+Keine manuelle Sichtabnahme, kein nativer Dateidialog, kein echter Import über Main und kein Prozessneustart
+dieses UI-Schritts ausgeführt. Keine neue NFA-05-Zeitmessung oder formale Abnahme.
+
+**Offen / Draft:** Joseph verdrahtet Main mit derselben DateiAenderungskoordinator-Instanz für
+AlbumService und ImportService. Danach [isolierten echten Import samt nativem Mehrfachdialog,
+Albumwechsel und Neustart prüfen](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
+Die hier benutzten Analyse-/Koordinator-Testdienste ersetzen diesen Nachweis nicht. Bestehende
+AK-IMG-01-Neustartprotokolle und beide Windows-Vorabserien aus `ef6456f` unverändert erhalten;
+kein historischer Lauf erneut gezählt. [KI-Nachweis](docs/ai-usage/pl-05-fotoimport-oberflaeche.md).
+
+## 17.11.2026 – Nachreview #37: Erstsichtung und korrigierter Head
+
+Getrennter Review-Worktree auf **`28b6754ed51eb2514e9554eff08648daebc018a6`**.
+Vollständigen Diff, aktuellen Dienstvertrag/AK-10.3 bis AK-10.5 und [Lennarts Changes requested](https://github.com/tgl234/photo-album-se/pull/37#pullrequestreview-5939145473)
+gelesen. JDK 21.0.12.1: `mvnw.cmd -B -Dtest=ImportIntegrationTest,ImportServiceTest,DateiAenderungskoordinatorTest test`
+**54 erfolgreich, 0 Fehler/Fehlschläge/übersprungen**, Ende **14:39:53 Europe/Berlin**.
+Diese 54 Tests gehören zum PR-Head, nicht zum obigen UI-Verify.
+
+GitHub bei der Erstsichtung auf diesem Head: CI **3/3 grün**, PR offen und konfliktbehaftet. Der Kopierfehler-Test enthielt
+noch nur eine Datei und prüfte `BEREIT` erst durch die selbst bereinigende Startprüfung;
+echter Batch Erfolg → Kopierfehler → Erfolg und Journal-/Temporärfreiheit **vor** Startprüfung fehlen.
+JPEG-Metadatenhash/Originalschutz waren unvollständig gegenüber dem beschriebenen Nachweis.
+TESTING-Konflikt mit #35 noch nicht additiv gelöst; PR-Beschreibung damals „Closes #17“ statt
+„Teil von #17“. Deshalb keine Freigabe dieses unveränderten, bereits beanstandeten Commits und kein
+doppeltes Changes-requested-Review derselben Befunde.
+
+**Nachreview nach Josephs Push:** neuer separater Worktree auf **`ebb99d68a073d2897cd12c13b5aa7324aff086f5`**
+(enthält main `f6e0c4d`). Vollständigen Diff und Antwort auf Lennarts Inline-Befund gelesen;
+Hook liegt tatsächlich nach `bilder.uebernehmen`. Neuer Batch prüft Erfolg → Fehler nach echter zweiter
+Kopie → Erfolg, erste/dritte JSON-Einträge und Kopien vor/nach Startcheck, keine zweite Kopie,
+Journal-/Temporärfreiheit bereits vor dem Startcheck und unveränderte Originale. PNG/JPEG-Hashschutz
+ergänzt. Alle main-TESTING-Nachweise maschinell auf unveränderten Erhalt geprüft; alte 312er-Serie
+und Josephs neue 341er-Serie bleiben getrennt erhalten. PR konfliktfrei, Beschreibung „Teil von #17“.
+
+`mvnw.cmd -B verify` mit **Oracle JDK 21.0.12.1**, Windows 11/Maven 3.9.11:
+**341 Definitionen, 330 erfolgreich, 0 Fehler/Fehlschläge, 11 JavaFX-/Mess-Opt-ins übersprungen**,
+Ende **14:58:30 Europe/Berlin**, 37,053 s. CI am exakten Head **3/3 grün**; Head unmittelbar vor
+Einreichung erneut abgefragt und doppelte eigene Reviews ausgeschlossen.
+[Approve eingereicht](https://github.com/tgl234/photo-album-se/pull/37#pullrequestreview-5939796972).
+Kein manueller UI-/Absturztest dieses Nachreviews. Kleine PR-Textnachpflege (alter Ein-Dateien-Punkt
+und Basisangabe) im Review genannt, kein blockierender Codebefund. Joseph übernimmt den Merge;
+sein Branch wurde durch dieses Nachreview nicht verändert.
+## 18.11.2026 – PL-01: JaCoCo-Auswertung je Schicht (Teil von #14)
+
+Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` nach #40, eigener Branch `docs/jacoco-schichtenanalyse`. Standard- und JavaFX-Coverage auf identischem Produktions-/Testcode getrennt erhoben. #36/#38 und deren Import-/Tooltipänderungen nicht integriert; #43 bleibt separates Dokumentationspaket. Keine Produkt-/Test-/Buildänderung für diese Analyse.
+
+**Tatsächlich ausgeführt:** macOS 26.6.2 arm64, JetBrains JDK 21.0.8 prozesslokal, Maven 3.9.11, JaCoCo 0.8.14, JavaFX 21.0.6. Alte generierte Klassen, Compilerstatus, Surefire-/JaCoCo-Ausgaben vorab gesichert; frisch kompiliert, kein `clean`, NFA-Archive/Bestände erhalten. `./mvnw -B verify -Djacoco.append=true`: **343 bestanden, elf Opt-in-/Desktop-Definitionen ausgelassen, null Fehler/Fehlschläge (354 insgesamt)**, BUILD SUCCESS, 4,637 s, Ende **18.11.2026 13:48:51 Europe/Berlin**. Standard-Ausführungsdaten und Berichte vor dem zweiten Lauf gesichert/verschoben. Danach `./mvnw -B verify -Djacoco.append=true -Dframevault.javafxTests=true -DreuseForks=false`: **361 bestanden, zwei separate Mess-Opt-ins ausgelassen, null Fehler/Fehlschläge (363 insgesamt)**, BUILD SUCCESS, 28,574 s, Ende **13:49:20 Europe/Berlin**. Durch aktivierte parametrisierte Desktoptests unterschiedliche Gesamtzahl; echte Bildschirmkalibrierung und Generator-/Serienwerkzeug weiterhin nicht ausgeführt. Keine Klassen-/Ausführungsdaten-Mismatchwarnung. Nach den Läufen ausschließlich Dokumentation geändert.
+
+**Auswertung:** [COVERAGE.md](docs/COVERAGE.md) enthält ganze covered/missed-Zähler, getrennte Schichten-/Main-Auswertung, Standard-/JavaFX-Vergleich und acht fachlich priorisierte Folgeprüfungen mit zuständigen Paketen. JavaFX-Profil: Zeilen/Zweige Domäne **92,9/79,3 %**, Anwendung **96,9/91,7 %**, Infrastruktur **85,4/66,3 %**, UI **90,5/72,3 %**. UI im Standardprofil nur 31,6 % Zeilen; deshalb Profile nicht verwechseln. Die vollständig nicht ausgeführte Methode `nachSpeicherfehler` des Dateikoordinators priorisiert; bestehende Rollback-/Journaltests berücksichtigt. [CSV](docs/pruefprotokolle/JaCoCo_Schichten_2026-11-18.csv) und [Evidenz-JSON](docs/pruefprotokolle/JaCoCo_Schichten_2026-11-18_Evidenz.json) dokumentieren Counter, Profil, Basiscommit, Umgebung, Sessions, Testsummen/Skips und Rohdatenhashes. Paket-/Gesamtsummen sowie unveränderte Quell-/NFA-Bestandshashes gegengeprüft.
+
+**Nachprüfung zu PR #44:** In beiden gespeicherten XML-Berichten sind die Zeilen 156–158 des allgemeinen `IOException`-Catch in `JsonBestandSpeicher.speichern` ausgeführt. Der vorhandene `.tmp`-Schreibfehlertest belegt diesen Fall. In COV-01 bleiben der Catch für `AtomicMoveNotSupportedException` und `DateiAenderungskoordinator.nachSpeicherfehler` offen. Der Klassen-ID-Abgleich erfolgte mit `ExecFileLoader` aus den beiden archivierten `jacoco.exec`-Dateien. Die IDs aller 75 gemeinsam erfassten Produktionsklassen stimmen überein. Für die Korrektur wurden die archivierten Ergebnisse ausgewertet.
+
+**Ergänzung zu COV-06 und Rohberichten:** Lokale JDK-21-Probe mit synthetischen 8×8-Bildern über `DateiBildAnalyse.analysiere`. Gültiges PNG und JPEG akzeptiert, PNG mit 12-Byte-IHDR und neu berechneter CRC-32 sowie JPEG mit APP0-Längen 1 und 65535 jeweils als `KEIN_BILD` abgelehnt. Alle fünf Eingabedateien blieben bytegleich. Der [ZIP-Anhang](docs/pruefprotokolle/JaCoCo_Mac_Rohberichte_2026-11-18.zip) enthält die zwei Original-XMLs, Maven-Logs mit ersetzten lokalen Pfaden und SHA-256-Prüfsummen. Die ZIP-Prüfung bestätigte Einträge, Integrität und bytegleiche XMLs. Die Probe ergänzt den Bericht. Die dauerhaften Regressionstests bleiben Folgearbeit in #17.
+
+**Grenzen:** Lücken erfasst, noch nicht geschlossen; kein Nachweis eines Produktfehlers, vollständiger D6-/Crash-, manueller Sicht-/Neustart-, Windows-, NFA-05- oder Release-Abnahme. Instrumentierte JavaFX-Tests sind kein Performancelauf. Folgende UI-/Startänderungen erneut prüfen; keine Prozenthürde erfunden und keine Coverage-Ausschlüsse eingeführt. Lokale Rohdaten/Sicherungen/Skripte: `target/coverage-schichten-2026-11-18/`, Berichte je `standard/` und `javafx/`. [KI-Nachweis](docs/ai-usage/pl-01-jacoco-schichtenanalyse.md). Fremdes Review/CI des eigenen Dokumentationsheads gesondert; kein eigenmächtiger Merge oder Abschluss von #14.
+
+## 18.11.2026 – Block 2: User-Story-Backlog (Teil von #14)
+
+Reine Dokumentation auf Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` (#40 gemergt), eigener Branch `docs/block-2-user-stories`. [Issues.md](Issues.md) ergänzt neun v1.0-Stories zu UC-01 bis UC-09 mit vollständiger Zuordnung der elf Kern-FA und genauen AK-Verweisen; gemeinsame Qualitätsbedingungen, v1.0-/v1.1-Löschregeln, optionale Aufgaben und ausgeschlossenes TW-01 sind getrennt. README und KI-Nachweisübersicht verlinken die neuen Dokumente. Nachträgliche Dokumentation, keine behauptete historische Backlog-/Review-Durchführung und kein neuer Produktabnahmenachweis.
+
+**Dokumentprüfung:** Story-/UC-/FA-/AK-Kennungen gegen REQUIREMENTS.md v2.3, neun eindeutige Stories samt Nutzerin-/Nutzenformulierung, vollständige Abdeckung FA-01 bis FA-11 und passende UC-Zuordnung geprüft. Story-spezifische v1.0-Abnahmebezüge schließen AK-02.3, AK-08.1, AK-11.1 und AK-07.4 aus; diese stehen nur als klare Abgrenzung im Text. **Neun Stories, alle elf Kern-FA, 91 referenzierte fachliche Kennungen, 146 relative Dateilinks und 64 Abschnittsanker** geprüft, keine fehlenden Ziele. Erhalt des bisherigen TESTING-Inhalts und `git diff --check` ebenfalls geprüft. Keine Änderungen an Quellen, Requirements, Build oder CI. Prüfnachweis unter `target/block2-user-stories-pruefung/`.
+
+**Keine lokalen Anwendungs-/JavaFX-/Performance-Tests ausgeführt:** Deren Ergebnisse würden keine neue fachliche Story-Abnahme belegen. CI des veröffentlichten Dokumentationsheads wird gesondert geprüft. [KI-Nachweis und Entscheidungen](docs/ai-usage/block-2-user-stories.md).
+
+
 ## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
 
 **Auftrag und Umfang:** ausschließlich Schritt 1 des abgestimmten Folgeplans: Messwerkzeug für die seit #35 beim Main-Start erzeugte `daten/framevault.lock` korrigieren. Basis `db723665f50af0eff361699058e3028780402c0a` (main einschließlich #35/#37), eigener Branch `fix/nfa05-betriebsdateien`. #36 und #38 noch offen; #39 nur im #38-Branch. Keine Produktions-, Requirements-, Build- oder Galerieänderung und keine neue Performance-/Mac-Sichtabnahme.

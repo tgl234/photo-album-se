@@ -28,6 +28,16 @@ umbenennen; die Namensregeln prüft ausschließlich der `AlbumService`. Startbef
 [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
 [TESTING.md](TESTING.md).
 
+Main bindet den Importdienst seit #39 ein: Mehrfachauswahl, Hintergrundimport und geordnete
+Ergebnisübersicht sind ausführbar. Import und Navigation verwenden getrennte Worker;
+AlbumService und ImportService behalten denselben Speicher und Koordinator. Der produktive
+Konstruktor ist `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor, Executor)`;
+die bisherigen Aufrufer bleiben funktionsfähig. Der echte Windows-Mehrfachdialog, Dialogabbruch
+und vollständige Prozessneustart sind auf `c96955f` bestanden;
+der [Windows-Abnahmenachweis vom 18.11.2026](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md)
+dokumentiert die tatsächlich ausgeführten Schritte und ihre Grenzen.
+[Prüfumfang und nächste Schritte](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
+
 ## Team und Zuständigkeiten
 
 | Person | GitHub | Arbeitspaket |
@@ -53,10 +63,12 @@ Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine 
 | Dokument | Inhalt |
 | --- | --- |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | Anforderungen, Use Cases, Geschäftsregeln, Akzeptanzkriterien |
+| [Issues.md](Issues.md) | User-Story-Backlog für v1.0 mit UC-/FA-/AK-Bezügen und Versionsgrenzen |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Schichten, Klassen- und Sequenzdiagramme |
-| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter) |
+| [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter, ADR-004 KI-Komponente als Entwurf/Won't) |
 | [docs/DATENVERTRAG.md](docs/DATENVERTRAG.md) | Datenformat, Schnittstellen, Lösch- und Recovery-Regeln (D1–D6) |
 | [TESTING.md](TESTING.md) | ausgeführte Tests und Prüfprotokolle |
+| [docs/COVERAGE.md](docs/COVERAGE.md) | JaCoCo je Schicht, Vergleich Standard/JavaFX und priorisierte Testlücken |
 | [CHANGE_REQUEST.md](CHANGE_REQUEST.md) | CR-1 für v1.1.0 |
 | [AI_USAGE.md](AI_USAGE.md) | Gemeinsame Regeln und [KI-Nachweise pro Arbeitspaket](docs/ai-usage/) |
 | [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |

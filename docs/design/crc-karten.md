@@ -1,6 +1,6 @@
 # CRC-Karten für FrameVault
 
-Block 3 · Implementierungsstand `main` (`9017bca`, abgerufen am 18.11.2026)
+Block 3 · Implementierungsstand `main` (`19660ff`, abgeglichen am 19.11.2026)
 
 Die fünf Karten beschreiben Klassen, ihre Verantwortlichkeiten und die Klassen oder Schnittstellen, mit denen sie dafür zusammenarbeiten. [Anforderungen und Use Cases](../../REQUIREMENTS.md) · [Datenvertrag](../DATENVERTRAG.md)
 
@@ -43,7 +43,11 @@ Die Abhängigkeiten und Multiplizitäten stehen im [Klassendiagramm](klassendiag
 | Prüft, ob das Zielalbum existiert, und verarbeitet ausgewählte Dateien einzeln in Auswahlreihenfolge. Lässt jede bearbeitete Datei vor dem Übernahmeversuch auf Lesbarkeit, Format und Größe prüfen (UC-05, GR-05/06/12). | `BestandSpeicher` lädt den Ausgangsbestand. `BildAnalyse` untersucht das Original und liefert bei Erfolg unter anderem Format und SHA-256-Wert. |
 | Prüft beim Planen unter Sperre die Zulässigkeit gegen den aktuellen Bestand. Lehnt ein Duplikat vor dem Anlegen der Kopie ab. Plant für eine zulässige Datei einen neuen `Photo`-Eintrag und eine Anwendungskopie. | `Bestand` prüft Duplikat und Kapazität. `Aenderungskoordinator` stellt den aktuellen Bestand bereit und führt den `Plan` mit `NeueKopie` aus. |
 | Sammelt ein Ergebnis je ausgewählter Datei und meldet gegebenenfalls einen Abbruchgrund. Bei einer fachlichen Ablehnung wie einem Duplikat geht der Import mit der nächsten Datei weiter. | `ImportBericht` bündelt die `ImportErgebnis`-Einträge. `AenderungsErgebnis` liefert den Status des jeweiligen Übernahmeversuchs. |
+| Bricht den Batch bei sperrenden Koordinator-Ergebnissen (`sperrtWeitereAenderungen()`), einem Ladefehler während der Verarbeitung (`BESTAND_NICHT_LESBAR`) oder einem inzwischen entfernten Zielalbum (`ALBUM_NICHT_GEFUNDEN`) ab. Die übrigen Dateien erhalten `NichtBearbeitet`; bisherige Ergebnisse bleiben im Bericht erhalten. | `AenderungsErgebnis` kennzeichnet sperrende Ergebnisse. `ImportBericht.Abbruch` hält den Abbruchgrund fest. `ImportErgebnis.NichtBearbeitet` beschreibt die nachfolgenden Dateien. |
+| Ordnet `WiederherstellungErforderlich` dem Dateiergebnis `Ungeklaert` zu. `BereinigungAusstehend` zählt als `Erfolg` mit dem Abbruchgrund `BEREINIGUNG_AUSSTEHEND`, aus dem die Oberfläche den Hinweis erzeugt. Bei `GESPERRT`, Ladefehler oder entferntem Album erhält auch die gerade betroffene Datei `NichtBearbeitet`. | `AenderungsErgebnis` liefert den Übernahmestatus. `ImportBericht` transportiert Dateiergebnisse und Abbruchgrund an `ImportAblauf` und die Meldungsanzeige. |
 | Orchestriert das Setzen und Entfernen von Fototitel und Beschreibung (UC-08/09). | `FotoTitel` und `FotoBeschreibung` prüfen die Eingaben. `Photo` liefert die geänderten Metadaten. `Bestand` übernimmt sie in die neue Momentaufnahme. `Aenderungskoordinator` führt `Plan.nurBestand` aus. |
+
+Vor dem ersten Dateiversuch meldet der Dienst einen Ladefehler als `SpeicherFehler` und ein fehlendes Zielalbum als `RegelVerletzung`. Die Batchabbruchgründe betreffen Fehler während der Verarbeitung.
 
 [Quellcode](../../src/main/java/de/dhbw/framevault/application/ImportService.java)
 
