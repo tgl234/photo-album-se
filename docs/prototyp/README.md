@@ -10,8 +10,10 @@ Block-2-Durchführung oder vollständige Produktabnahme.
 
 **Dargestellter App-Commit:** [`c96955f30384f240561970720f36179811d41507`](https://github.com/tgl234/photo-album-se/commit/c96955f30384f240561970720f36179811d41507)
 aus [PR #38](https://github.com/tgl234/photo-album-se/pull/38), einschließlich der Main-Anbindung
-aus #39. Der Import gehört zum gezeigten PR-Stand und ist damit nicht als bereits auf main
-veröffentlicht dargestellt. Dieser Dokumentationsbranch basiert separat auf main `9017bca`.
+aus #39. Die Aufnahmen entstanden am 18.11. auf dem damals noch offenen Import-PR.
+**Nachtrag 19.11.:** #38 ist inzwischen als `19660ff` auf main gemergt; der feste App-Commit
+bleibt zur Reproduktion der Aufnahmen erhalten. Dieser Dokumentationsbranch entstand separat
+von main `9017bca` und hat den aktuellen main-Stand übernommen.
 
 Echte, unveränderte Fensteraufnahmen unter Windows 11/JDK 21/JavaFX 21.0.6, über Main gestartet;
 JavaFX-Szene 1280 × 800 logische Pixel. Nur künstliche blaue/orange Testbilder und ein eigener
@@ -23,7 +25,8 @@ Voraussetzungen: Git, **JDK 21**, ein Desktop mit Fenstersystem und beim ersten 
 für den Maven-Wrapper. Die [Start-/Prüfanleitung auf dem gezeigten App-Stand](https://github.com/tgl234/photo-album-se/blob/c96955f30384f240561970720f36179811d41507/docs/ENTWICKLUNG.md)
 erklärt JDK-Auswahl, Maven-Start und `framevault.home`; die folgenden Schritte ergänzen den Import.
 In einem **neuen, noch nicht existierenden** Checkout arbeiten. Der explizite PR-Fetch macht den
-App-Commit auch erreichbar, solange #38 noch offen ist; ein Checkout von main allein genügt nicht.
+App-Commit auch bei offenem #38 erreichbar. Zur Reproduktion genau des dargestellten Stands
+weiterhin den angegebenen Commit auschecken, statt dem wechselnden main zu folgen.
 
 ```text
 git clone --no-checkout https://github.com/tgl234/photo-album-se.git FrameVault-Prototyp

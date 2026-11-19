@@ -58,3 +58,8 @@ Unveränderten Doku-Shellblock unter Windows/Git Bash mit simulierten Rückgaben
 Negativfällen ausgeführt, Kontrollfluss/Flags/Umgebung/Wrapperaufrufe geprüft; Links/Anker und
 Diff-Check erfolgreich. Kein Mac verfügbar: reale Gegenprobe bleibt bei Lennart, keine
 Mac-Abnahme oder erneute Produktprüfung behauptet. Details im datierten TESTING-Nachtrag.
+
+Während der Bearbeitung wurde #38 nach Robins Freigabe als `19660ff` gemergt. Diesen main-Stand
+in #45 übernommen, einzigen TESTING-Konflikt additiv und unter maschinellem Abschnittsabgleich
+gelöst. Prototypseite mit datiertem Nachtrag aktualisiert, festen App-Commit und geprüften
+Shellblock erhalten. Eigener Integrationsdiff enthält keinen Produkt-/Test-/Buildcode.
