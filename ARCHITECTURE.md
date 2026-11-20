@@ -83,7 +83,7 @@ Das [Klassendiagramm unter `docs/design/`](docs/design/klassendiagramm.md) zeigt
 
 In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt mit CR-1 in v1.1.
 
-Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Block 3 (#42):** CRC-Karten und Klassendiagramm liegen unter `docs/design/`. Die Sequenz „Foto hinzufügen“ mit Duplikat-Fehlerpfad ergänzt Joseph in seinem eigenen PR.
+Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Block 3 (#42):** CRC-Karten und Klassendiagramm liegen unter `docs/design/`. Die [Sequenz „Foto hinzufügen“](docs/design/sequenz-foto-hinzufuegen.md) mit Duplikat-Fehlerpfad liegt ebenfalls dort.
 
 ## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
 

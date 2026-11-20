@@ -1,12 +1,13 @@
 # Sequenzdiagramm: Foto hinzufügen (UC-05) mit Duplikat-Fehlerpfad
 
-Block 3 · Implementierungsstand `main` (`19660ff`, 19.11.2026) · [Anforderungen](../../REQUIREMENTS.md) · [Datenvertrag](../DATENVERTRAG.md)
+Block 3 · Implementierungsstand `main` (`19660ff`, 19.11.2026; UI-Abschluss gegen `60ccc98` abgeglichen, 20.11.2026) · [Anforderungen](../../REQUIREMENTS.md) · [Datenvertrag](../DATENVERTRAG.md)
 
 Das Diagramm zeigt einen Mehrfachimport so, wie er im Code abläuft: die Nutzerin wählt im geöffneten
 Album mehrere Dateien, jede Datei wird einzeln geprüft und über den gemeinsamen Änderungskoordinator
 übernommen. Der hervorgehobene Fehlerpfad ist das Duplikat (GR-04, UC-05/A1, AK-02.x): Es wird unter
 der Bearbeitungssperre erkannt, bevor eine Kopie angelegt wird; der Bestand bleibt unverändert, der
-Import geht mit der nächsten Datei weiter.
+Import geht mit der nächsten Datei weiter. Ein volles Album ohne Duplikat (GR-03) läuft über dieselbe
+Stelle. Am Ende zeigt das Diagramm, wann die Oberfläche die Galerie neu lädt und den Bericht öffnet.
 
 ```mermaid
 sequenceDiagram
@@ -19,6 +20,7 @@ sequenceDiagram
     participant K as DateiAenderungskoordinator
     participant B as Bestand
     participant AB as DateiBildAblage
+    participant BAS as BildAnzeigeService
 
     N->>UI: „Fotos importieren …“, Dateien im Dialog wählen
     UI->>IS: importiere(albumId, dateien) im Import-Hintergrundthread
@@ -45,6 +47,12 @@ sequenceDiagram
                 Note over K: kein Journal, keine Kopie, kein Speichern
                 K-->>IS: Ablehnung weitergereicht, Sperre freigegeben
                 Note over IS: Ergebnis Abgelehnt(DUPLIKAT_IM_ALBUM) – nächste Datei
+            else Album voll, kein Duplikat
+                B-->>IS: ALBUM_VOLL (1.000 Fotos erreicht)
+                IS-->>K: Ablehnung (RegelVerletzung)
+                Note over K: kein Journal, keine Kopie, kein Speichern
+                K-->>IS: Ablehnung weitergereicht, Sperre freigegeben
+                Note over IS: Ergebnis Abgelehnt(ALBUM_VOLL) – nächste Datei
             else zulässig
                 B-->>IS: keine Fehler
                 IS->>B: mitFoto(neues Photo)
@@ -63,7 +71,19 @@ sequenceDiagram
     end
 
     IS-->>UI: ImportBericht(ergebnisse, abbruch)
-    UI-->>N: Ergebnisübersicht je Datei (ImportErgebnisFenster), Album neu geladen
+    UI->>UI: abschliessen über Platform.runLater – Ausgabe je Album merken, Schaltfläche „Ergebnis: …“
+    Note over UI: bei BEREINIGUNG_AUSSTEHEND oder WIEDERHERSTELLUNG_ERFORDERLICH zusätzlich Schreibsperre
+    opt mindestens ein Erfolg und Zielalbum noch geöffnet
+        UI->>BAS: bilderVon(albumId) im Lese-Hintergrundthread
+        Note over UI,BAS: Einzelfoto offen → Galerie nur als veraltet markiert, Laden bei Rückkehr
+    end
+    opt Zielalbum noch geöffnet
+        UI-->>N: ImportErgebnisFenster (nicht modal), Ergebnis je Datei
+    end
+    opt Galerie wird geladen
+        BAS-->>UI: Bildanzeigen → Galerie neu aufgebaut
+    end
+    Note over UI,N: anderes Album geöffnet → kein Fenster, kein Neuladen – Bericht später über „Ergebnis: …“
 ```
 
 ## Nachrichten und Zuständigkeiten
@@ -79,13 +99,17 @@ Jede Nachricht entspricht einer vorhandenen Operation. Geschäftsregeln prüft n
 | 8, 9 | `ausfuehren`, Sperre | `Aenderungskoordinator.ausfuehren` ([DateiAenderungskoordinator](../../src/main/java/de/dhbw/framevault/infrastructure/DateiAenderungskoordinator.java)) | einziger Schreibweg (D6), Sperre über Prüfen und Ändern |
 | 12 | `planen` | `Aenderungsplaner.planen`, im `ImportService` als Lambda | Änderung aus dem aktuellen Bestand berechnen, ohne Dateizugriff |
 | 13 | `pruefeHinzufuegen` | [Bestand.pruefeHinzufuegen](../../src/main/java/de/dhbw/framevault/domain/Bestand.java) | Duplikat (SHA-256 im Album) und Kapazität (1.000 Fotos), alle zutreffenden Gründe (GR-03/04) |
-| 14–16 | Ablehnung | private `Ablehnung extends RegelVerletzung` im `ImportService` | fachliche Ablehnung; der Koordinator ändert nichts und gibt sie weiter |
-| 18 | `mitFoto` | `Bestand.mitFoto` | neuer Bestand; prüft dieselbe Regel erneut (Datenvertrag H) |
-| 20 | `Plan.mitNeuerKopie` | [Plan](../../src/main/java/de/dhbw/framevault/application/Plan.java), [NeueKopie](../../src/main/java/de/dhbw/framevault/application/NeueKopie.java) | neuer Bestand plus anzulegende Kopie |
-| 22 | `uebernehmen` | [DateiBildAblage.uebernehmen](../../src/main/java/de/dhbw/framevault/infrastructure/DateiBildAblage.java) | Kopie anlegen und gegen den erwarteten Hash prüfen (GR-11) |
-| 24 | `speichern` | `BestandSpeicher.speichern` | Commitpunkt |
-| 26 | Ergebnis | [AenderungsErgebnis](../../src/main/java/de/dhbw/framevault/application/AenderungsErgebnis.java) | einer von vier Ausgängen |
-| 27 | `ImportBericht` | [ImportBericht](../../src/main/java/de/dhbw/framevault/application/ImportBericht.java), [ImportErgebnis](../../src/main/java/de/dhbw/framevault/application/ImportErgebnis.java) | Ergebnisse in Auswahlreihenfolge, optional Abbruchgrund |
+| 14–16 | Ablehnung Duplikat | private `Ablehnung extends RegelVerletzung` im `ImportService` | fachliche Ablehnung; der Koordinator ändert nichts und gibt sie weiter |
+| 17–19 | Ablehnung Album voll | wie 14–16, Grund `ALBUM_VOLL` aus `HinzufuegenFehler` | Kapazität (GR-03) gegen den aktuellen Bestand unter der Sperre |
+| 21 | `mitFoto` | `Bestand.mitFoto` | neuer Bestand; prüft dieselbe Regel erneut (Datenvertrag H) |
+| 23 | `Plan.mitNeuerKopie` | [Plan](../../src/main/java/de/dhbw/framevault/application/Plan.java), [NeueKopie](../../src/main/java/de/dhbw/framevault/application/NeueKopie.java) | neuer Bestand plus anzulegende Kopie |
+| 25 | `uebernehmen` | [DateiBildAblage.uebernehmen](../../src/main/java/de/dhbw/framevault/infrastructure/DateiBildAblage.java) | Kopie anlegen und gegen den erwarteten Hash prüfen (GR-11) |
+| 27 | `speichern` | `BestandSpeicher.speichern` | Commitpunkt |
+| 29 | Ergebnis | [AenderungsErgebnis](../../src/main/java/de/dhbw/framevault/application/AenderungsErgebnis.java) | einer von vier Ausgängen |
+| 30 | `ImportBericht` | [ImportBericht](../../src/main/java/de/dhbw/framevault/application/ImportBericht.java), [ImportErgebnis](../../src/main/java/de/dhbw/framevault/application/ImportErgebnis.java) | Ergebnisse in Auswahlreihenfolge, optional Abbruchgrund |
+| 31 | `abschliessen` | `ImportAblauf.abschliessen`, danach [AlbumNavigation](../../src/main/java/de/dhbw/framevault/ui/AlbumNavigation.java)`.importAbgeschlossen` | auf dem JavaFX-Thread: Ausgabe dem Zielalbum zuordnen, Sperre setzen, Neuladen und Fenster auslösen |
+| 32, 34 | `bilderVon` | `AlbumNavigationModell.nachImportLaden` → [BildAnzeigeService.bilderVon](../../src/main/java/de/dhbw/framevault/application/BildAnzeigeService.java) | Galerie nur nach mindestens einem `Erfolg` und nur für das noch geöffnete Zielalbum neu laden |
+| 33 | Ergebnisfenster | [ImportErgebnisFenster.zeigen](../../src/main/java/de/dhbw/framevault/ui/ImportErgebnisFenster.java) | Ergebnis je Datei und Abbruchhinweis; öffnet sofort, während die Galerie noch lädt |
 
 ## Weitere Ausgänge, nicht im Diagramm
 
