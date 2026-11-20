@@ -233,6 +233,7 @@ final class KachelGalerie extends BorderPane {
         private final Label titel = new Label();
         private Photo foto;
         private Photo geladenesFoto;
+        private Tooltip metadatenHinweis;
 
         Kachel() {
             getStyleClass().add("foto-kachel");
@@ -259,6 +260,10 @@ final class KachelGalerie extends BorderPane {
                 }
             });
             auswahl.addListener((q, alt, neu) -> auswahlAnzeigen());
+            // Auch unsichtbare Accessibility-Zellen erhalten Fotos. Erst bei
+            // tatsächlichem Bedarf einen PopupControl erzeugen, danach wiederverwenden.
+            hoverProperty().addListener((q, alt, neu) -> { if (neu) { hinweisBereitstellen(); } });
+            focusedProperty().addListener((q, alt, neu) -> { if (neu) { hinweisBereitstellen(); } });
         }
 
         void anzeigen(Photo foto) {
@@ -271,10 +276,18 @@ final class KachelGalerie extends BorderPane {
                 titel.setText(foto.titel().map(t -> t.wert()).orElse(foto.originalDateiname()));
                 String details = titel.getText() + "\n" + foto.originalDateiname()
                         + foto.beschreibung().map(b -> "\n" + b.wert()).orElse("");
-                setTooltip(new Tooltip(details));
                 setAccessibleText(details);
+                if (metadatenHinweis != null) { metadatenHinweis.setText(details); }
+                if (isHover() || isFocused()) { hinweisBereitstellen(); }
             }
             auswahlAnzeigen();
+        }
+
+        private void hinweisBereitstellen() {
+            if (geschlossen || foto == null) { return; }
+            if (metadatenHinweis == null) { metadatenHinweis = new Tooltip(); }
+            metadatenHinweis.setText(getAccessibleText());
+            setTooltip(metadatenHinweis);
         }
 
         void laden() {
@@ -301,6 +314,12 @@ final class KachelGalerie extends BorderPane {
             ladenStoppen();
             setUserData(null);
             setId(null);
+            setAccessibleText(null);
+            titel.setText("");
+            if (metadatenHinweis != null) {
+                metadatenHinweis.hide();
+                metadatenHinweis.setText("");
+            }
             setTooltip(null);
         }
     }

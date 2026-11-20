@@ -8,6 +8,51 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 19.11.2026 – Reviewkorrektur PR #46
+
+- Josephs Review mit main `19660ff` abgeglichen und main integriert. Konflikt in ARCHITECTURE unter Erhalt der Main-/Import-/ADR-004-Ergänzungen gelöst. CRC-Karten um Batchabbruch und Ergebniszuordnung ergänzt, Klassendiagramm um Importbericht, Dateiergebnis und Kopierplan erweitert. Main verdrahtet Album- und Importdienst mit derselben Koordinatorinstanz und getrennten Lese-/Import-Workern. [KI-Nachweis](docs/ai-usage/block-3-crc-karten.md). Erneutes Review durch Joseph steht aus.
+
+## Aktueller Arbeitsstand am 18.11.2026 – CRC-Karten und Klassendiagramm (Block 3)
+
+- Fünf [CRC-Karten](docs/design/crc-karten.md) und das [Klassendiagramm](docs/design/klassendiagramm.md) gegen `main` bei `9017bca` abgeglichen. `Bestand` prüft Fotozuordnung, Kapazität und Duplikate. Der Importdienst ist implementiert, die JavaFX-Anbindung des Imports steht auf diesem Stand aus. [KI-Nachweis](docs/ai-usage/block-3-crc-karten.md). Review durch Joseph vorgesehen.
+
+## Aktueller Arbeitsstand am 19.11.2026 – PR #36: integrierter Prüfstand
+
+- #36 enthält den gemergten Fotoimport #38 (`19660ff`). Die integrierten Windows-Prüfungen
+  auf `f1a67e0` und die früheren nativen Testkorrekturen sind in [TESTING.md](TESTING.md)
+  mit Commit, Ergebnissen und Fehlversuchen dokumentiert.
+- Lennart meldet auf `ae8f6cf` 5/5 native Läufe und einen grünen vollständigen JavaFX-Verify
+  aus dem freigegebenen Apple Terminal. Vor den [macOS-Läufen](docs/ENTWICKLUNG.md#macos-apple-terminal-und-berechtigungsprüfung)
+  die Ereignisberechtigung prüfen. Die manuelle Diagnose bleibt ein Opt-in für ungeklärte
+  Zustellungsfehler. Die formale Freigabe erfolgt im GitHub-Review.
+
+## Aktueller Arbeitsstand am 18.11.2026 – PR #36: main-Konflikt lösen
+
+- Bestehenden #36-Head `2a414ec` mit Ziel main `9017bca` (#40) zusammengeführt. Einziger Konflikt in TESTING additiv gelöst; alle 36 #36-/32 main-Abschnitte je einmal erhalten. Produkt-, UI-Test- und Builddateien unverändert; Tooltip-Dateien auch unverändert zum von Lennart geprüften `42929d9`. Nur drei NFA-Testwerkzeugdateien exakt aus main übernommen.
+- Gezielter JDK21-/JavaFX-Verify der betroffenen Datensatz-/Laufkopien-/Sichtprüfungen: **21 bestanden, drei begründete Skips, keine Fehler**, Ende 15:30:36 Europe/Berlin. Kein neuer vollständiger Verify oder nativer Maus-/Mac-/NFA-Zeitnachweis. Details und erhaltene historische Nachweise in TESTING.
+- GitHub zeigt entgegen der angenommenen Freigabe weiterhin **Changes requested** und den offenen Mac-Thread; keine erfolgreiche Mac-Freigabe erfinden. Normal in denselben PR pushen, Konfliktfreiheit/CI prüfen und Lennart den neuen Commit zur Gegenprobe/Freigabe geben. PR für Niklas offen lassen; andere Worktrees/Änderungen und Protokolle unverändert.
+
+## Aktueller Arbeitsstand am 17.11.2026 – PR #36 mit gemergtem #35
+
+- Main lief während der Veröffentlichung durch #35 weiter (`f6e0c4d`, 14:09:50). Im bestehenden #36 integriert, einzigen TESTING-Konflikt additiv mit vollständigem Erhalt beider Eltern gelöst. Prüfcommit `ccd9b8d`, eigener Tooltip-/Testcode unverändert; Main-/Album-Koordinator aus #35 übernommen. Fünf weitere native Windows-JVMs grün; voller JDK21-/JavaFX-Verify **348 bestanden/zwei separate Opt-ins ausgelassen**, Ende 14:21:24, keine Testausschlüsse. [Nachweis](TESTING.md#17112026--pr-36-nach-inzwischen-gemergtem-35-erneut-geprüft).
+- Endgültigen Head in denselben PR pushen, CI prüfen, bestehende Review-Antwort aktualisieren und Lennart erneut zur integrierten Mac-Gegenprobe anfragen. Keine Standard-CI führt die native Probe aus. Alte Änderungen/Messprotokolle erhalten; keine neue Performance-/Mac-/Neustartfreigabe, nicht mergen.
+
+## Aktueller Arbeitsstand am 17.11.2026 – PR #36, native Testkorrektur
+
+- Lennarts Mac-Changes-requested auf `d5a5c27` betrifft die nicht garantierte Robot-Ereignisfolge, laut Kontrollprobe auch in unverändertem main. Testfix `2584059`: Fokus/Geometrie und echte Position, weitere reale Eintrittsbewegung für Hover, danach `MOUSE_MOVED` und sichtbaren richtigen Tooltip abwarten; keine Sleeps/Mac-Skips oder Produktionsänderung. Gesonderte programmgesteuerte Recycling-/Metadatenprobe, nicht als native Abnahme ausgegeben. Fünf frische Windows-Mausläufe grün, voller JDK21-/JavaFX-Verify **320 bestanden/zwei separate Opt-ins ausgelassen**, Ende 14:02:46. [Nachweis](TESTING.md#17112026--pr-36-nativen-tooltip-test-nach-mac-review-korrigiert).
+- Aktuellen main `eac22ce` abgerufen, bereits enthalten; #35 weiterhin offen, nicht vorweg übernommen. Alte Änderungen und Messprotokolle erhalten. In denselben #36 pushen, Reviewpunkt beantworten und Lennart um Mac-Gegenprobe/erneutes Review bitten; Thread bis Gegenprüfung offen lassen. Kein CI-Job führt derzeit den nativen Opt-in-Test aus. Keine neue Performance-/Mac-/Neustartfreigabe.
+
+## Aktueller Arbeitsstand am 17.11.2026 – Tooltip-Vergleich abgeschlossen
+
+- Nach Niklas’ Entsperrung/erneutem Netzanschluss vollständiger JDK21-/JavaFX-Verify ohne Testausschlüsse, Maustests zuerst: **319 bestanden, zwei separate Opt-ins ausgelassen**, Ende 13:02:59. Produktstand `462d1d7` mit unverändertem Code aus `b96efec`; danach nur Dokumentation. Neue Hover-/Recycling-/Metadatenprüfungen erfolgreich. Acht uninstrumentierte Vergleichsläufe: Mittel **4730,9 → 4315,0 ms**, 416 ms/8,8 %, B in vier Paaren schneller, stark streuend. Erste 30 jeweils vollständig bestätigt, B weiterhin 0/4 ≤2 s. Vier separate JFR-Proben: 1000 → 0/1 Tooltip-Konstruktionen, CSS-Maxima B 1,24/1,73 s und Decoder-FX-Rückstau 2,27/2,97 s bleiben. Phasen nicht addieren; keine formale Abnahme.
+- Alte Vorab-/Diagnoseprotokolle erhalten; neue Fehlversuche getrennt dokumentiert. [Vergleichsbericht](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17_Vergleich.md). Hilfreichen kleinen Fix als Folge-PR nach main mit Lennart (`Nufner`) veröffentlichen und CI am Head prüfen; nicht mergen. #32 bereits erneut freigegeben/gemergt. #35 bleibt Tom/Lennart, Main-Koordinator noch nicht enthalten. Nächster Ansatz: leichte zugängliche Darstellung statt voller Grafik für unsichtbare Accessibility-Zellen; formale Mac-/Windows-Serien später auf gemeinsamem Commit.
+
+## Aktueller Arbeitsstand am 17.11.2026 – Tooltip-Kandidat und Nachreview #32
+
+- Nachtrag: Lennart hat #32 gemergt. Neuen main `eac22ce` im Produktbranch integriert, TESTING-Konflikt additiv mit vollständigem Abschnittserhalt gelöst. Produktquellen/Build identisch zur lokalen Messkombination `7fface7`, Werkzeug weiterhin `7f64f77`; keine neuen Tests/Messwerte daraus abgeleitet.
+- #32 auf `7f64f77` erneut freigegeben: Integration #33/#34, unveränderte Werkzeugquellen, vollständiger TESTING-Erhalt und bestätigte Szenenreferenz geprüft; JDK21/JavaFX-Verify 317 bestanden/zwei gesonderte Opt-ins ausgelassen, CI 3/3 grün. Keine NFA-05-Freigabe; Umfang in TESTING.
+- Produktbranch von main `ddad283`, lokaler Kandidat `b96efec`: Tooltips bei Hover/Fokus erzeugen/wiederverwenden, vollständige unabhängige Metadaten, alten Popup beim Recycling schließen/leeren. 276 erfolgreiche Prüfungen im eingeschränkten JavaFX-Verify plus 33 Importfälle separat; native Mausprobe nach erstem Fehlschlag offen. Windows gesperrt, Entsperrung angefordert. Keine neuen Vergleichszeiten/Profile/Tooltip-Sichtfreigabe, daher kein Push/PR. Messstand mit #32: `7fface7`, Aufrufe im [Protokoll](docs/pruefprotokolle/NFA-05_Tooltips_Windows_2026-11-17.md). Alte Vorab-/Diagnoseworktrees unverändert. #35 bleibt Tom/Lennart, produktiver Main-Koordinator noch offen.
+
 ## Aktueller Arbeitsstand am 16.11.2026 – Reviewkorrektur der Kachelgalerie
 
 - Bestehenden PR #33 bei `aa0666b` mit aktuellem main `9695ce3` integriert; TESTING-Konflikt additiv gelöst, alle alten Nachweise erhalten. Letzte Scrollanforderung als Foto-ID unabhängig von Auswahl erhalten, aktuelle Spalten/Höhe und Skinlayout vor Scrollen berücksichtigen, explizite Randposition setzen; sichtbare Auswahl verschiebt den Ausschnitt nicht. Vor-Layout-/Spaltenwechsel-Test am alten Code rot, fünf Wiederholungen mit je drei Fällen am endgültigen Stand grün. Abschließender JDK-21-Verify mit JavaFX-Opt-in: **308 erfolgreich, keine Fehler/Fehlschläge/übersprungen, Ende 18:39:09 Europe/Berlin**, zwölf Fensterausführungen eingeschlossen. Bestehende 1.000er-/Platzhalter-/Modellregressionen bleiben aktiv; Mac-Wiederholungen bei Lennart offen.

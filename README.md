@@ -63,6 +63,7 @@ Jede Änderung: Issue → eigener Branch → Pull Request → Review durch eine 
 | Dokument | Inhalt |
 | --- | --- |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | Anforderungen, Use Cases, Geschäftsregeln, Akzeptanzkriterien |
+| [docs/prototyp/](docs/prototyp/README.md) | Aktueller evolutionärer UI-Prototyp: echte UC-01-/UC-05-Fensteraufnahmen mit App-Commit |
 | [Issues.md](Issues.md) | User-Story-Backlog für v1.0 mit UC-/FA-/AK-Bezügen und Versionsgrenzen |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Schichten, Klassen- und Sequenzdiagramme |
 | [docs/adr/](docs/adr/) | Architekturentscheidungen (ADR-001 Build/Oberfläche, ADR-002 JSON/Datenordner, ADR-003 Ports und Adapter, ADR-004 KI-Komponente als Entwurf/Won't) |

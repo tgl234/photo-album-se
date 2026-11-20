@@ -56,3 +56,21 @@ GitHub-Stand vor der Umsetzung direkt gelesen: #33 auf `68f9339` tatsächlich al
 **Bewertung / tatsächlich geprüft:** neue reguläre JUnit-Prüfungen binden zwei getrennte kleine Dateibestände an echte `Main.Start.init/stop` ohne Fenster; dreizehn neue Fälle prüfen insbesondere Originalschutz, manipulierte/fehlende Dateien, Manifestbindung, Symlink-/nichtleere/falsch platzierte Sperrdateien, Journale und vorhandene/überlappende Ziele. Auf Mac alle dreizehn bestanden. Ein Standardlauf scheiterte vor Testausführung an doppelten generierten Klassen; gesichert und frisch kompiliert. Finaler JDK-21-Standard-Verify: 343 bestanden, null Fehler/Fehlschläge, elf Desktop-/Opt-in-Definitionen ausgelassen (354 insgesamt), Ende 16:24:48 Europe/Berlin. Zwei zusätzliche neue JVMs mit vollständigem gemeinsamen 1.000-Bilder-Bestand, isolierten Kopien und echtem Main-Startcheck samt Nachkontrolle bestanden; ZIP-/Manifest-Hashes unverändert. Details/Fehllauf in [TESTING](../../TESTING.md#17112026--pl-01-isolierte-nfa-05-laufbestände-nach-35-teil-von-14).
 
 **Grenze:** eigene Implementierung und eigene Prüfungen, kein unabhängiges Review. Keine neue GUI-/Bildschirm-/Performance-/Windows-Serie und keine NFA-05-Freigabe; vollständiger Eltern-/Mess-Launcher mit Fenster in diesem Schritt nicht ausgeführt. Reviewer soll besonders Ausnahmeumfang, Manifestbindung, Seriengültigkeit und dokumentierte Cache-/Speicherfolgen prüfen. Kein eigenmächtiger Merge, keine Issue-Schließung oder Teamnachricht.
+
+## 19.11.2026 – Mac-Phasendiagnose und Prüfprotokoll
+
+Lennart beauftragte die lokale NFA-05-Diagnose auf
+aktuellem Main und anschließend die Vorbereitung des Dokumentations-PRs.
+Codex unterstützte Git-, Maven/JDK-21-, JavaFX- und Dateiprüfungen, die temporäre
+Methodeninstrumentierung und den Abgleich der Rohdaten mit dem Prüfprotokoll.
+
+Zwei unveränderte Proben wurden vor und nach dem separaten
+instrumentierten Lauf ausgeführt. Ein Zeitende beim Abschluss der Dekodierung hätte
+die Bildschirmprüfung ausgeklammert. Die bestehenden Sichtkriterien und die Zeit
+bis zur Bildschirmbestätigung blieben erhalten. Die lokale Ergänzung des
+Teststarters wurde vor dem Kontrolllauf zurückgenommen. Die Bestandsprüfung,
+die separate Bildschirmkalibrierung und alle drei Probeläufe wurden tatsächlich
+ausgeführt. Bildnachweise, Zeiten, Prüfsummen und Phasengrenzen wurden abgeglichen.
+Die Proben liefern einen Mac-Diagnosewert für diesen Stand. Die formale
+Plattformabnahme und die Erklärung des früher beobachteten Windows-Rückstaus
+stehen aus. [Prüfprotokoll](../pruefprotokolle/NFA-05_Mac_Diagnose_2026-11-19.md)
