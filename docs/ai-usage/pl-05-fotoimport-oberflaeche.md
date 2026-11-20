@@ -1,5 +1,16 @@
 # KI-Nachweis: PL-05 – Import-Oberfläche (17.–18.11.2026, Niklas)
 
+## 20.11.2026 – Temporäre Dialogdiagnose für #48
+
+Mit Codex und Git den UI-Pfad vom nativen JavaFX-Dialog zum Bericht geprüft und eine
+abschaltbare Diagnose direkt nach der Dialogrückgabe ergänzt. Sie protokolliert nur die
+Basisnamen in Rückgabereihenfolge. Der macOS-Vergleich im echten FrameVault-Fenster ist
+vorbereitet. Die bestehende Importreihenfolge bleibt erhalten.
+
+Windows mit JDK 21: 56 gezielte Import- und JavaFX-Tests bestanden. Im echten FrameVault-Fenster
+mit isoliertem Bestand und fünf künstlichen PNG-Dateien zeigten sortierter Dialog, Diagnose-Log
+und Ergebnisübersicht jeweils 05 → 04 → 03 → 02 → 01. Fünf Übernahmen, Prozessende mit Exit 0.
+
 ## 19.11.2026 – Integration und autorisierter regulärer Merge
 
 - **Auftrag:** #38 vor #36 in den aktuellen Zielbranch integrieren, Konflikte samt Nachweisen

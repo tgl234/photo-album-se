@@ -113,6 +113,25 @@ zusätzlich den `Main.Start`-Lebenszyklus und das Executor-Ende. Die JavaFX-Test
 und beenden jeweils das Toolkit, deshalb getrennte Test-JVMs verwenden (`-DreuseForks=false`).
 Ausgeführte Prüfungen stehen in [TESTING.md](../TESTING.md).
 
+### Temporäre Diagnose der Importreihenfolge (#48)
+
+Die App mit JDK 21 aus einem lokalen Terminal und für diesen Lauf mit einem neuen
+isolierten Datenordner starten. Der folgende Block gilt für macOS.
+
+```sh
+(
+    datenordner=$(mktemp -d "${TMPDIR:-/tmp}/framevault-importfolge.XXXXXX") || exit 1
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dframevault.home=\"$datenordner\" -Dframevault.importReihenfolgeDiagnose=true"
+    ./mvnw -B javafx:run
+)
+```
+
+Ein Album anlegen und fünf künstliche Bilder gemeinsam auswählen. Vor „Öffnen“ die
+sichtbare Reihenfolge und die Auswahlmethode festhalten. Danach die Zeile
+`FRAMEVAULT_IMPORT_DIALOG` und die Reihenfolge im Importbericht desselben Laufs vergleichen.
+Für die umgekehrte Sortierung ein zweites leeres Album verwenden. Die Diagnose protokolliert
+die unveränderte Dialogrückgabe mit Basisnamen und läuft nur mit der angegebenen Eigenschaft.
+
 ### Native Maus- und getrennte Tooltip-Logikprüfung
 
 Für `KachelTooltipJavaFxTest` einen entsperrten Desktop und aktive, nicht minimierte Testfenster bereitstellen. Während der nativen Probe keine Maus-/Tastatureingaben oder Fensterbewegungen. Die Anwendung braucht Platz für ihre 1280×800-Szene. Der Test verwendet `localToScreen` und Robot-Bildschirmkoordinaten direkt; keine zusätzliche Multiplikation mit der Anzeige-Skalierung. Angeforderte und gelesene Zeigerposition sowie die Ereigniskoordinaten werden geprüft. Ein fokussiertes Fenster und `isHover()==true` allein reichen nicht.

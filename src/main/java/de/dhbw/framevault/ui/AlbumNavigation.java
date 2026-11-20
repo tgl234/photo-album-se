@@ -545,6 +545,14 @@ final class AlbumNavigation extends BorderPane {
         auswahl.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("JPEG und PNG", "*.jpg", "*.jpeg", "*.png"),
                 new FileChooser.ExtensionFilter("Alle Dateien", "*.*"));
         List<File> dateien = auswahl.showOpenMultipleDialog(fenster);
+        if (Boolean.getBoolean("framevault.importReihenfolgeDiagnose")) {
+            var rueckgabe = dateien == null ? "abgebrochen" : dateien.stream()
+                    .map(File::getName)
+                    .map(name -> "\"" + name.replace("\\", "\\\\").replace("\"", "\\\"")
+                            .replace("\r", "\\r").replace("\n", "\\n") + "\"")
+                    .toList().toString();
+            System.out.println("FRAMEVAULT_IMPORT_DIALOG " + rueckgabe);
+        }
         return dateien == null ? List.of() : dateien.stream().map(File::toPath).toList();
     }
 
