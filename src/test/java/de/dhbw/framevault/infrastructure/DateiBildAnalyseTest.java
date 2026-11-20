@@ -295,6 +295,20 @@ class DateiBildAnalyseTest {
         pruefeVergleichUndVariante("app0_1.jpg", gueltig, variante);
     }
 
+    // Review Robin (#50): Beim APP0 fängt auch ohne Mindestlängenprüfung die folgende Markenprüfung
+    // die Variante ab. Beim SOS sucht die Analyse danach nur noch die nächste Marke in den
+    // Scandaten; ohne die Prüfung würde eine Länge von 1 dort als vollständig durchgehen.
+    @Test
+    void jpegMitSosSegmentlaengeEinsIstKeinBild() throws IOException {
+        byte[] gueltig = bild("jpg");
+        int sos = segmentPosition(gueltig, 0xDA);
+        byte[] variante = gueltig.clone();
+        variante[sos + 2] = 0x00;
+        variante[sos + 3] = 0x01;
+
+        pruefeVergleichUndVariante("sos_1.jpg", gueltig, variante);
+    }
+
     @Test
     void jpegMitApp0SegmentlaengeUeberDateiendeIstKeinBild() throws IOException {
         byte[] gueltig = jpegMitApp0();
@@ -405,6 +419,18 @@ class DateiBildAnalyseTest {
         assertEquals(0xFF, jpeg[2] & 0xFF, "APP0-Marke erwartet");
         assertEquals(0xE0, jpeg[3] & 0xFF, "APP0-Marke erwartet");
         return jpeg;
+    }
+
+    /** Position der Marke {@code FF <marke>} beim Durchlaufen der Segmentköpfe ab SOI. */
+    private static int segmentPosition(byte[] jpeg, int marke) {
+        int pos = 2;
+        while (pos + 4 <= jpeg.length && (jpeg[pos] & 0xFF) == 0xFF) {
+            if ((jpeg[pos + 1] & 0xFF) == marke) {
+                return pos;
+            }
+            pos += 2 + (((jpeg[pos + 2] & 0xFF) << 8) | (jpeg[pos + 3] & 0xFF));
+        }
+        throw new IllegalStateException("Segment " + Integer.toHexString(marke) + " nicht gefunden");
     }
 
     private static long leseUInt32(byte[] inhalt, int pos) {
