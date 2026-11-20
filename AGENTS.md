@@ -8,6 +8,14 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 19.11.2026 – Reviewkorrektur PR #46
+
+- Josephs Review mit main `19660ff` abgeglichen und main integriert. Konflikt in ARCHITECTURE unter Erhalt der Main-/Import-/ADR-004-Ergänzungen gelöst. CRC-Karten um Batchabbruch und Ergebniszuordnung ergänzt, Klassendiagramm um Importbericht, Dateiergebnis und Kopierplan erweitert. Main verdrahtet Album- und Importdienst mit derselben Koordinatorinstanz und getrennten Lese-/Import-Workern. [KI-Nachweis](docs/ai-usage/block-3-crc-karten.md). Erneutes Review durch Joseph steht aus.
+
+## Aktueller Arbeitsstand am 18.11.2026 – CRC-Karten und Klassendiagramm (Block 3)
+
+- Fünf [CRC-Karten](docs/design/crc-karten.md) und das [Klassendiagramm](docs/design/klassendiagramm.md) gegen `main` bei `9017bca` abgeglichen. `Bestand` prüft Fotozuordnung, Kapazität und Duplikate. Der Importdienst ist implementiert, die JavaFX-Anbindung des Imports steht auf diesem Stand aus. [KI-Nachweis](docs/ai-usage/block-3-crc-karten.md). Review durch Joseph vorgesehen.
+
 ## Aktueller Arbeitsstand am 19.11.2026 – PR #36: integrierter Prüfstand
 
 - #36 enthält den gemergten Fotoimport #38 (`19660ff`). Die integrierten Windows-Prüfungen
