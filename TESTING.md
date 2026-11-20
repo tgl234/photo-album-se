@@ -683,6 +683,16 @@ Reine Dokumentation auf Basis main `9017bca44a5cbbb3157e7456e186c2805681fe63` (#
 **Keine lokalen Anwendungs-/JavaFX-/Performance-Tests ausgeführt:** Deren Ergebnisse würden keine neue fachliche Story-Abnahme belegen. CI des veröffentlichten Dokumentationsheads wird gesondert geprüft. [KI-Nachweis und Entscheidungen](docs/ai-usage/block-2-user-stories.md).
 
 
+## 19.11.2026 – PL-01: lokale Mac-Diagnose für NFA-05 (Teil von #14)
+
+Auf Main `2fbf5f2` bestanden Bestandsprüfung und separate Bildschirmkalibrierung.
+Zwei unveränderte Proben mit dem gemeinsamen v2-Bestand bestätigten die ersten
+30 Vorschauen bei 1280 × 800 logischen Szenenpixeln in **551,15 ms** und **535,56 ms**
+einschließlich Bildschirmprüfung. Die separate instrumentierte Probe erreichte
+**512,52 ms**. Die Nachkontrolle bestätigte Quelle und alle drei Laufkopien.
+Die Zehnerserien auf gemeinsamem Funktionsstand stehen aus.
+[Mac-Diagnose und Evidenz](docs/pruefprotokolle/NFA-05_Mac_Diagnose_2026-11-19.md)
+
 ## 17.11.2026 – PL-01: isolierte NFA-05-Laufbestände nach #35 (Teil von #14)
 
 **Auftrag und Umfang:** ausschließlich Schritt 1 des abgestimmten Folgeplans: Messwerkzeug für die seit #35 beim Main-Start erzeugte `daten/framevault.lock` korrigieren. Basis `db723665f50af0eff361699058e3028780402c0a` (main einschließlich #35/#37), eigener Branch `fix/nfa05-betriebsdateien`. #36 und #38 noch offen; #39 nur im #38-Branch. Keine Produktions-, Requirements-, Build- oder Galerieänderung und keine neue Performance-/Mac-Sichtabnahme.
