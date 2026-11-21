@@ -74,3 +74,16 @@ ausgeführt. Bildnachweise, Zeiten, Prüfsummen und Phasengrenzen wurden abgegli
 Die Proben liefern einen Mac-Diagnosewert für diesen Stand. Die formale
 Plattformabnahme und die Erklärung des früher beobachteten Windows-Rückstaus
 stehen aus. [Prüfprotokoll](../pruefprotokolle/NFA-05_Mac_Diagnose_2026-11-19.md)
+
+## 22.11.2026 – Formale Mac-Zehnerserie und Veröffentlichung
+
+Codex unterstützte die Prüfung der Messvoraussetzungen und den Start des vorhandenen
+Werkzeugs auf dem mit Niklas abgestimmten Stand. Lennart stellte die Messumgebung
+bereit und beauftragte die Veröffentlichung zu #14. Bei 98 % Akku endete die Vorprüfung
+vor der Messung. Die vollständige Serie bei 80 % bestätigte 10/10 Läufe im Zeitlimit.
+Rohdaten, Bildnachweise, Bestände und Kalibrierung wurden abgeglichen.
+
+Für den Doku-PR wurden das [Prüfprotokoll](../pruefprotokolle/NFA-05_Mac_Zehnerserie_2026-11-22.md),
+alle zehn Einzelwerte mit Prüfsummen und eine der zehn bytegleichen Bildschirmaufnahmen
+übernommen. Die lokalen Rohlogs und Laufbestände bleiben archiviert. Die Windows-Werte
+sind als Meldung von Niklas gekennzeichnet. Die Veröffentlichung wiederholt keine Messung.
