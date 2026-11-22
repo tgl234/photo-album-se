@@ -240,3 +240,29 @@ das Quellmanifest verglichen.
 - **Bewertung / Entscheidung:** Änderung des bisherigen Main-Aufrufs bzw. ein vorgetäuschter Bilddienst im normalen Start verworfen. Stattdessen übergebener echter Bilddienst im neuen Konstruktor und expliziter Metadatenpfad im alten Konstruktor; so bleibt der Zwischenstand startbar. Kein `Files.exists`/Lesbarkeitstest im UI, keine Bereinigung oder Speicherung. Dienstfehler bleiben von Bildstatus und JavaFX-Dekodierfehlern unterscheidbar; bei fehlgeschlagenem Einzelabruf bleibt die letzte Metadatenantwort sichtbar.
 - **Tatsächlich geprüft:** Zunächst 46 gezielte Navigation-/Bildladetests. Danach `mvnw.cmd verify -Dframevault.javafxTests=true`: 150 Tests bestanden, darunter fünf echte automatisierte JavaFX-Fenstertests mit `@TempDir`, JSON, JPEG/PNG, fehlender und nicht dekodierbarer Kopie. Abschließend Standard-Verify: 145 erfolgreich, zwei Desktop-Testdefinitionen deaktiviert; die fünf JavaFX-Fälle separat erneut bestanden, mit zusätzlicher Prüfung von Bildmaßen/Pixelzugriff und altem Konstruktor. Oracle JDK 21.0.12.1, Maven 3.9.11, Windows 11 amd64. Details/Befehle in TESTING.md; JavaFX-21-Image-API bei der Implementierung abgeglichen.
 - **Grenzen / nächste Schritte:** Keine manuelle Sichtabnahme, keine Main-Anbindung, kein App-Neustart-/Crash-/Recovery-Nachweis, keine NFA-05-Messung und kein CI-Lauf dieses Branches. Lennart übernimmt Main und reviewed die UI; sichtbaren AK-IMG-01-Ablauf prüfen Lennart und Niklas danach gemeinsam. Commit, Push und PR bleiben bei Niklas.
+
+## 22.11.2026 – PL-05: Fototexte in der Einzelansicht
+
+- **Auftrag:** Aus den für Niklas übernommenen v1.0-Aufgaben Titel und Beschreibung
+  mit den vorhandenen Diensten in die Einzelansicht einbauen. Codex prüfte `main`,
+  die Anforderungen (FA-09, FA-11), das Navigationsmodell und den Koordinatorvertrag.
+- **Entscheidung:** Je Feld ein eigener Speichervorgang über die vorhandene Dienstmethode
+  und den Schreib-Worker. Ein gemeinsamer Speichern-Knopf mit zwei getrennten Dienstaufrufen
+  wurde verworfen, weil nach dem ersten Commit ein Teilerfolg möglich wäre. Die Oberfläche
+  übernimmt die gespeicherte Antwort und hält bei einer Ablehnung den Eingabetext im Dialog.
+- **Prüfung:** Neues Fensterverhalten mit isoliertem JSON-Bestand und simulierbaren
+  Koordinatorausgängen geprüft. Einen Timingfehler im Test behoben und den verbleibenden
+  Tooltip-Fehlschlag auf unverändertem `main` gegengeprüft. Der
+  [Prüfnachweis](../../TESTING.md#22112026--pl-05-fototexte-in-der-einzelansicht-18)
+  nennt die ausgeführten Läufe und ausstehenden Abnahmen.
+
+## 22.11.2026 – #55: Reviewkorrektur der globalen Schreibsperre
+
+- **Auftrag:** Lennarts Review zu `UNKLARER_ZUSTAND` mit Codex reproduzieren und
+  denselben Wiederherstellungszustand wie beim entsprechenden Koordinatorergebnis
+  in der ganzen Oberfläche setzen.
+- **Entscheidung und Prüfung:** Die gemeinsame Sperre steuert Speichern und
+  Eingabe im Dialog. Abbrechen hängt nur vom laufenden Speichervorgang ab. Mit
+  echtem Dateikoordinator und isoliertem JSON-Bestand nachgestellt. Regression
+  vor dem Fix rot, nach dem Fix grün. 88 gezielte Tests bestanden.
+  [Testprotokoll](../../TESTING.md#22112026--55-schreibsperre-bei-unklarem-fototext-bestand).

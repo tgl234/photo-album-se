@@ -43,6 +43,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -59,6 +60,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /** Desktop-Test: explizit mit -Dframevault.javafxTests=true aktivieren; benötigt JavaFX-Fenstersystem. */
 @EnabledIfSystemProperty(named = "framevault.javafxTests", matches = "true")
@@ -431,6 +433,103 @@ class GalerieJavaFxTest {
         }
     }
 
+    @Test
+    void fototexteSpeichernKorrigierenUndAbbrechenBeiUnveraendertemBild() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            String zuLang = "📷".repeat(51);
+            DialogPane titel = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fotoTextAbsenden(titel, zuLang);
+            warte(() -> fx(() -> hatText(titel, "Der Fototitel darf höchstens 50 Zeichen haben.")));
+            assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertEquals(zuLang, fx(() -> ((TextArea) titel.lookup("#foto-text-eingabe")).getText()));
+
+            String grenze = "📷".repeat(50);
+            fotoTextAbsenden(titel, " " + grenze + " ");
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null && hatText(fenster.wurzel(), grenze)));
+
+            DialogPane beschreibung = formularOeffnen(fenster, "Beschreibung bearbeiten …", "Beschreibung bearbeiten");
+            fotoTextAbsenden(beschreibung, "x".repeat(251));
+            warte(() -> fx(() -> hatText(beschreibung, "Die Fotobeschreibung darf höchstens 250 Zeichen haben.")));
+            assertEquals(fenster.jpeg.beschreibung(), fenster.json.laden().foto(fenster.jpeg.id())
+                    .orElseThrow().beschreibung());
+
+            fotoTextAbsenden(beschreibung, "   ");
+            warte(() -> fx(() -> dialog("Beschreibung bearbeiten") == null
+                    && fenster.wurzel().lookup("#foto-beschreibung") instanceof Label text
+                    && text.getText().isEmpty()));
+            DialogPane abbrechen = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fx(() -> {
+                ((TextArea) abbrechen.lookup("#foto-text-eingabe")).setText("Verwerfen");
+                ((Button) abbrechen.lookup("#foto-text-abbrechen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null));
+            fx(() -> {
+                ((Button) fenster.wurzel().lookup("#galerie-zurueck")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().size() == 4));
+            fx(() -> {
+                assertEquals(grenze, fenster.fotos().getFirst().titel().orElseThrow().wert());
+                assertTrue(fenster.fotos().getFirst().beschreibung().isEmpty());
+                assertEquals(fenster.jpeg.id(), ((KachelGalerie) fenster.wurzel().lookup("#galerie")).auswahl().id());
+                return null;
+            });
+            Bestand neu = new JsonBestandSpeicher(ordner).laden();
+            assertEquals(fenster.jpeg.mitTitel(FotoTitel.aus(grenze)).mitBeschreibung(Optional.empty()),
+                    neu.foto(fenster.jpeg.id()).orElseThrow());
+            assertEquals(fenster.png, neu.foto(fenster.png.id()).orElseThrow());
+            assertArrayEquals(fenster.bildVorher, Files.readAllBytes(ordner.resolve(fenster.jpeg.bildDatei().wert())));
+            assertEquals(2, fenster.speicheraufrufe);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InMemoryAenderungskoordinator.Ausgang.class,
+            names = {"BEREINIGUNG_AUSSTEHEND", "WIEDERHERSTELLUNG_ERFORDERLICH"})
+    void fototextSperrtWeitereSchreibaktionenBeiOffenerBereinigungOderWiederherstellung(
+            InMemoryAenderungskoordinator.Ausgang ausgang) throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            fenster.fototextKoordinator.simuliere(ausgang);
+            DialogPane formular = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fotoTextAbsenden(formular, "Neuer Titel");
+            String meldung = ausgang == InMemoryAenderungskoordinator.Ausgang.BEREINIGUNG_AUSSTEHEND
+                    ? AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND : AenderungsMeldungen.WIEDERHERSTELLUNG;
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null && hatText(fenster.wurzel(), meldung)));
+            fx(() -> {
+                assertTrue(fenster.wurzel().lookup("#foto-titel-bearbeiten").isDisabled());
+                assertTrue(fenster.wurzel().lookup("#foto-beschreibung-bearbeiten").isDisabled());
+                ((Button) fenster.wurzel().lookup("#galerie-zurueck")).fire();
+                assertTrue(fenster.wurzel().lookup("#fotos-importieren").isDisabled());
+                return null;
+            });
+        }
+    }
+
+    private static void oeffneFoto(Fenster fenster) {
+        fx(() -> {
+            fenster.fotoWaehlen(fenster.jpeg);
+            ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
+            return null;
+        });
+        warte(() -> fx(() -> {
+            Node knopf = fenster.wurzel().lookup("#foto-titel-bearbeiten");
+            return knopf != null && !knopf.isDisabled();
+        }));
+    }
+
+    private static void fotoTextAbsenden(DialogPane formular, String text) {
+        fx(() -> {
+            ((TextArea) formular.lookup("#foto-text-eingabe")).setText(text);
+            ((Button) formular.lookup("#foto-text-speichern")).fire();
+            return null;
+        });
+    }
+
     private static Button button(Parent wurzel, String text) {
         return wurzel.lookupAll(".button").stream().filter(node -> node instanceof Button button
                 && text.equals(button.getText())).map(Button.class::cast).findFirst().orElseThrow();
@@ -474,6 +573,7 @@ class GalerieJavaFxTest {
         private final FrameVaultApp app;
         private final Stage stage;
         private final JsonBestandSpeicher json;
+        private final InMemoryAenderungskoordinator fototextKoordinator;
         private volatile boolean schreibFehler;
         private volatile int speicheraufrufe;
         private final byte[] jsonVorher;
@@ -511,10 +611,11 @@ class GalerieJavaFxTest {
                     json.speichern(bestand);
                 }
             };
+            fototextKoordinator = new InMemoryAenderungskoordinator(nurLesen);
             app = fx(() -> importAktiv
                     ? new FrameVaultApp(TestDaten.albumService(nurLesen),
                             new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)),
-                            new ImportService(nurLesen, new InMemoryAenderungskoordinator(nurLesen), new DateiBildAnalyse()), hintergrund)
+                            new ImportService(nurLesen, fototextKoordinator, new DateiBildAnalyse()), hintergrund)
                     : galerie
                     ? new FrameVaultApp(TestDaten.albumService(nurLesen),
                             new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)), hintergrund)

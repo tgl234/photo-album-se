@@ -1206,3 +1206,44 @@ Niklas hat die Anwendung mit `.\mvnw.cmd javafx:run` gestartet und die damalige 
 **UC-02 / FA-06 – Album anzeigen:** Das Öffnen eines ausgewählten Albums und die Anzeige seiner Fotoeinträge wurden mit Testdaten geprüft. Damit ist der Anzeigeanteil von **AK-06.1** abgedeckt. Für die vollständige Abnahme muss derselbe Ablauf mit einem tatsächlich gespeicherten Album und zwei zugeordneten Fotos geprüft werden.
 
 Für spätere Integrations- und Abnahmetests bleiben die Anzeige echter Bilddateien, das erneute Laden nach einem Neustart und die Performanceprüfung nach **NFA-05** offen. Der dokumentierte lokale Lauf erfolgte unter Windows mit JDK 25. Ein Start mit JDK 21, ein Start auf macOS sowie Review und CI-Ergebnis für diesen Änderungsstand sind separat nachzuweisen.
+
+## 22.11.2026 – PL-05: Fototexte in der Einzelansicht (#18)
+
+Die Einzelansicht ruft für Titel und Beschreibung jeweils den vorhandenen ImportService
+im Schreib-Worker auf. Nach erfolgreichem Speichern übernehmen Einzelansicht und Galerie
+die zurückgegebene Textfassung. Die Regeln für Leerraum und Unicode-Codepoints bleiben im Dienst.
+
+Drei neue JavaFX-Fälle verwenden isolierte JSON- und Bilddateien und einen kontrollierten
+Koordinator. Geprüft wurden Vorbelegung, Speichern eines Titels mit 50 Emoji, Ablehnung
+zu langer Titel und Beschreibungen, Löschen einer Beschreibung durch Leerraum, Abbruch
+sowie Bestand, Fotoauswahl und unveränderte Bildkopie nach dem Dialog. Die beiden
+D6-Fälle prüfen den Hinweis und die Schreibsperre bei ausstehender Bereinigung und
+erforderlicher Wiederherstellung.
+
+| Prüfung unter Windows und Oracle JDK 21.0.12.1 | Ergebnis |
+| --- | --- |
+| Gezielte Import- und Navigationstests mit JavaFX-Opt-in | 63 bestanden |
+| JavaFX-Verify mit getrennten Forks nach Korrektur eines zu frühen UI-Zugriffs im neuen Test | 392 bestanden, 4 übersprungen, 1 Fehlschlag. Alle 16 Galerie-Fälle bestanden. Der bestehende native Tooltip-Test erhielt beim Mausaustritt keine bestätigte Bewegung. |
+| Derselbe native Tooltip-Test auf unverändertem `main` (`1e11efd`) | Gleicher Fehlschlag beim Mausaustritt. |
+| Standard-Verify mit deaktivierten JavaFX-Opt-ins | Build erfolgreich, 359 bestanden, 25 übersprungen. |
+
+Die macOS-Gegenprobe und die gemeinsame v1.0-Prüfung mit dem späteren Entfernungsdienst
+stehen aus. [KI-Nachweis](docs/ai-usage/pl-05-galerie.md#22112026--pl-05-fototexte-in-der-einzelansicht).
+
+## 22.11.2026 – #55: Schreibsperre bei unklarem Fototext-Bestand
+
+Der neue `MainJavaFxTest` startet die Anwendung mit isoliertem Bestand und echtem
+Dateikoordinator. Nach dem Öffnen eines Fotos verschiebt der Test die aktive
+`framevault-data.json` in eine Sicherungsdatei. Beim anschließenden Speicherversuch wirft der JSON-Speicher
+`UNKLARER_ZUSTAND`, bevor der Planer ausgeführt wird.
+
+Vor der Korrektur war der Test rot, weil Speichern erneut verfügbar wurde. Danach
+blieb der Dialog mit Wiederherstellungshinweis geöffnet. Eingabe und Speichern
+waren deaktiviert, Abbrechen war verfügbar. Nach dem Schließen blieben beide
+Textaktionen und der Import gesperrt. Die aktive Bestandsdatei wurde nicht neu
+angelegt. Sicherung, Original und FrameVault-Kopie blieben bytegleich.
+
+Unter Windows/JDK 21 bestanden die 88 gezielten Dienst-, Navigations-, Import-
+und JavaFX-Tests mit getrennten Forks. Der Standard-Verify war mit 359 erfolgreichen
+Tests und 26 übersprungenen Opt-ins grün. Der native Tooltip-Test gehört zum
+vorherigen Prüfstand. Das macOS-Nachreview für die Korrektur steht aus.
