@@ -7,9 +7,21 @@ Auf `2fbf5f2` mit gemeinsamem v2-Archiv, Scene 1280 × 800 bei 200 % Skalierung,
 32 GB, Windows 11 Home). **9/10 in höchstens 2.000 ms**, die neun erfolgreichen Läufe bei
 953,304–1.325,734 ms. Lauf 1 brauchte 6.808,149 ms und 46 Bildschirmaufnahmen; vermutet wird
 eine anfängliche Überdeckung durch PowerShell (nicht belegt). Je Lauf 30 Vorschauen vollständig
-sichtbar, Exit 0, Bestand unverändert. Akkustand vor und nach der Serie nicht protokolliert.
+sichtbar, Exit 0, Bestand unverändert. Das Zeitkriterium ist auf diesem Gerät erfüllt; der
+vereinbarte Akkubereich 40–80 % ist nicht belegt (Akkustand nicht protokolliert), und das
+Windows-Referenzgerät für die Abnahme ist noch offen.
 Einzelwerte, Bedingungen, Vorabproben und Vergleich mit Mac und Niklas' Gerät im
 [Prüfprotokoll](docs/pruefprotokolle/NFA-05_Windows_Zehnerserie_Tom_2026-11-22.md).
+
+## 22.11.2026 – NFA-05: formale Mac-Zehnerserie auf 2fbf5f2 (#14)
+
+Mit gemeinsamer v2-Last, Scene 1280 × 800 bei 2× Skalierung, Akku 80 % und deaktiviertem
+Energiesparmodus kalibriert und zehn frische JVMs gemessen. **10/10 in höchstens 2.000 ms**,
+457,454–540,136 ms inklusive Bildschirmprüfung. Je Lauf 30 Vorschauen vollständig sichtbar,
+Exit 0 und unveränderter Bestand. Die Einzelwerte, Messbedingungen und der
+Sichtnachweis stehen im [Prüfprotokoll](docs/pruefprotokolle/NFA-05_Mac_Zehnerserie_2026-11-22.md).
+Niklas meldete für Windows auf demselben Stand 0/10 bei 4,59–7,46 s. Die Windows-Rohdaten
+und die Ursachenklärung stehen aus.
 
 ## 19.11.2026 – #45: Tooltip-Nachweise aus main integrieren
 

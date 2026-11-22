@@ -95,6 +95,14 @@ dokumentiert zwei unveränderte Einzelproben und eine separate Phasenprobe auf
 `2fbf5f2` mit dem gemeinsamen v2-Archiv. Der entsprechende Windows-Probelauf
 und die formalen Zehnerserien stehen aus.
 
+### Formale Referenzmessungen auf `2fbf5f2`
+
+Die [Mac-Zehnerserie vom 22.11.2026](pruefprotokolle/NFA-05_Mac_Zehnerserie_2026-11-22.md)
+erreichte 10/10 Läufe innerhalb von 2.000 ms (457,454–540,136 ms) mit v2-Bestand,
+1280 × 800 logischen Szenenpixeln und vollständiger Bildschirmprüfung. Niklas meldete
+für Windows auf demselben Stand 0/10 (4,59–7,46 s). Der Rohdatenvergleich und die
+Klärung der Windows-Zeitüberschreitung stehen aus.
+
 ## Übergabepunkte für Niklas
 
 - UI-Kachelgalerie und Kontrastkorrektur stammen von Niklas und sind mit #33 integriert. Der Messcode setzt weiterhin `#alben`, `#album-oeffnen` und einen Parent mit `#galerie` voraus. Die Vorschauen verwenden wie bisher echte `Image`-Datei-URLs; es werden keine zusätzlichen IDs an Kacheln verlangt. Änderungen dieser vorhandenen Einstiegspunkte vor Integration abgleichen.

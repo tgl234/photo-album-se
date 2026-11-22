@@ -6,7 +6,12 @@ Teil von [#14](https://github.com/tgl234/photo-album-se/issues/14), ergänzt die
 [`2fbf5f222ebaf81e14d9403a89c377a6788480d5`](https://github.com/tgl234/photo-album-se/commit/2fbf5f222ebaf81e14d9403a89c377a6788480d5)
 mit dem [NFA-05-Messwerkzeug](../NFA-05.md) im Modus `messen`.
 
-**Serie auf diesem Gerät bestanden.** In **9 von 10 Läufen** waren bei 1.000 Fotos die ersten
+**Fazit:** Das Zeitkriterium ist **auf diesem Gerät erfüllt** (9 von 10 Läufen). Damit ist
+NFA-05 für Windows aber **nicht abgenommen**: Der vereinbarte Akkubereich 40–80 % ist nicht
+belegt, weil der Akkustand vor und nach der Serie nicht protokolliert wurde, und welches Gerät
+als Windows-Referenz für die Abnahme gilt, ist noch offen.
+
+In **9 von 10 Läufen** waren bei 1.000 Fotos die ersten
 30 Vorschauen innerhalb von 2.000 ms vollständig und gleichzeitig ohne Scrollen sichtbar.
 Gefordert sind mindestens 9 von 10. Die neun erfolgreichen Läufe lagen bei
 **953,304–1.325,734 ms**, der Median aller zehn Läufe bei **1.171,697 ms**. Lauf 1 lag mit
@@ -76,10 +81,25 @@ Die Java-25-Proben verletzen die Messbedingung „JDK 21“ und dienen nur als H
 | --- | --- | --- |
 | MacBook Air M4 (Lennart) | 10/10, 457–540 ms | [#53](https://github.com/tgl234/photo-album-se/pull/53) |
 | Windows, Core Ultra 7 155U (Tom) | **9/10**, 953–1.326 ms (Lauf 1: 6.808 ms) | dieses Protokoll |
-| Windows, Core Ultra 7 155H (Niklas) | 0/10, 4,59–7,46 s, jeweils 2 Aufnahmen | laut Niklas, Rohbelege über #53 |
+| Windows, Core Ultra 7 155H (Niklas) | 0/10, 4,59–7,46 s, jeweils 2 Aufnahmen | Rohbelege im Archiv auf `docs/nfa05-windows-rohbelege` |
 
 Beide Windows-Serien nutzen denselben Commit, dasselbe v2-Archiv und 1280 × 800 bei 200 %.
-Bei Niklas brauchte jeder Lauf nur zwei Aufnahmen, die Zeit entsteht also vor der
-Bildschirmprüfung; bei Toms Gerät liegen die Läufe 2–10 deutlich darunter. **Welche Einstellung
-oder Komponente den Unterschied verursacht, ist offen.** Welches Gerät als Windows-Referenz für
-die Abnahme gilt, legt das Team gemeinsam fest.
+Dass zwei Bildschirmaufnahmen je Lauf genügten, sagt allein nichts darüber, wann die erste
+Aufnahme begann oder wie lange sie dauerte. Belegt wird die Verzögerung **vor** der ersten
+Aufnahme durch Niklas' zwei instrumentierte Phasenproben vom 22.11.2026 (gleicher Commit und
+Bestand, Oracle JDK 21.0.12.1, Java-Kindprozess ohne Konsolenfenster, Energieschema
+„Ausbalanciert“, laut Niklas am Netz; Rohdaten: `phasenproben_2026-11-22/diagnose-evidenz.json`
+im Archiv [`NFA05_Windows_Laufvergleich_Niklas.zip`](https://github.com/tgl234/photo-album-se/blob/2373263b1ed056286075c71c9513e836b74738b2/NFA05_Windows_Laufvergleich_Niklas.zip)
+auf dem Branch `docs/nfa05-windows-rohbelege`):
+
+| Phasenprobe | Galerieknoten bereit | Erste 30 geometrisch vollständig (vor der ersten Aufnahme) | Ende-zu-Ende | Danach bis zur Bestätigung |
+| ---: | ---: | ---: | ---: | ---: |
+| Lauf 2 | 642,974 ms | 7.251,790 ms | 7.706,884 ms | 455,094 ms |
+| Lauf 3 | 583,201 ms | 4.846,913 ms | 5.568,562 ms | 721,649 ms |
+
+Auf Niklas' Gerät vergehen also mehrere Sekunden, bis die ersten 30 Vorschauen überhaupt
+geometrisch vollständig vorliegen; Bildschirmaufnahme und Auswertung kosten danach unter einer
+Sekunde. Für Toms Gerät liegen keine Phasenproben vor; seine Werte lassen sich deshalb nur als
+Ende-zu-Ende-Zeiten vergleichen. **Welche Einstellung oder Komponente den Unterschied
+verursacht, ist offen.** Welches Gerät als Windows-Referenz für die Abnahme gilt, legt das Team
+gemeinsam fest.
