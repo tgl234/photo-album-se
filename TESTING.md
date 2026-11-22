@@ -1,5 +1,15 @@
 # FrameVault – Testprotokoll
 
+## 22.11.2026 – NFA-05: formale Mac-Zehnerserie auf 2fbf5f2 (#14)
+
+Mit gemeinsamer v2-Last, Scene 1280 × 800 bei 2× Skalierung, Akku 80 % und deaktiviertem
+Energiesparmodus kalibriert und zehn frische JVMs gemessen. **10/10 in höchstens 2.000 ms**,
+457,454–540,136 ms inklusive Bildschirmprüfung. Je Lauf 30 Vorschauen vollständig sichtbar,
+Exit 0 und unveränderter Bestand. Die Einzelwerte, Messbedingungen und der
+Sichtnachweis stehen im [Prüfprotokoll](docs/pruefprotokolle/NFA-05_Mac_Zehnerserie_2026-11-22.md).
+Niklas meldete für Windows auf demselben Stand 0/10 bei 4,59–7,46 s. Die Windows-Rohdaten
+und die Ursachenklärung stehen aus.
+
 ## 19.11.2026 – #45: Tooltip-Nachweise aus main integrieren
 
 Den Merge von #36 auf `main` (`4984cf2`) in den Prototyp-Branch übernommen. Der Konflikt in

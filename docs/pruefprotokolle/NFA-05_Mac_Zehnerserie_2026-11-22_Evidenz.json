@@ -1,0 +1,235 @@
+{
+  "zeitpunktUtc": "2026-11-21T23:03:10.474339Z",
+  "modus": "abnahme",
+  "funktionscommit": "2fbf5f222ebaf81e14d9403a89c377a6788480d5",
+  "messgrenzeNanosekunden": 2000000000,
+  "mindestensErforderlicheErfolge": 9,
+  "innerhalb2000Ms": 10,
+  "macReferenzserieBestanden": true,
+  "dauerNanos": {
+    "minimum": 457453500,
+    "median": 476935708.0,
+    "maximum": 540136209
+  },
+  "umgebung": {
+    "modell": "MacBook Air Mac16,13",
+    "prozessor": "Apple M4 (10 Kerne)",
+    "ramGiB": 16,
+    "os": "Mac OS X 26.6.2",
+    "osBuild": "25G83",
+    "arch": "aarch64",
+    "jdk": "21.0.8+9-b1038.72",
+    "jdkAnbieter": "JetBrains s.r.o.",
+    "javafx": "21.0.6+3",
+    "maven": "3.9.11",
+    "sceneLogischePixel": [
+      1280,
+      800
+    ],
+    "panelPhysischePixel": [
+      2880,
+      1864
+    ],
+    "javaFxBildschirm": [
+      {
+        "scaleY": 2.0,
+        "scaleX": 2.0,
+        "dpi": 133.0,
+        "bounds": "Rectangle2D [minX=0.0, minY=0.0, maxX=1710.0, maxY=1107.0, width=1710.0, height=1107.0]"
+      }
+    ],
+    "stromversorgung": "Akku",
+    "akkustandVorherProzent": 80,
+    "akkustandNachherProzent": 80,
+    "stromquellenwechsel": false,
+    "energiesparmodus": false,
+    "jvmHeapMiB": [
+      256,
+      1024
+    ],
+    "cache": "Frische JVM; kein Vorschau-Vorladen. OS-Dateicache nicht geleert."
+  },
+  "bestand": {
+    "fotos": 1000,
+    "jpeg": 500,
+    "png": 500,
+    "zipSha256": "553b200fffda20737d89b6857e7b8f0b5eb546024e0a2b88824567366c5502bf",
+    "manifestSha256": "e756cda90c04331709f384bcf8509f7b262e259d4fb5e01ac4ef9d8aa71e1eaf",
+    "ausgangsbestandUnveraendert": true,
+    "alleLaufbestaendeUnveraendert": true,
+    "dateienJeBestandInklusiveManifest": 2002,
+    "gepruefteEindeutigeDateiInodesMitBetriebsdateien": 22032
+  },
+  "kalibrierung": {
+    "tests": 1,
+    "fehler": 0,
+    "fehlgeschlagen": 0,
+    "uebersprungen": 0
+  },
+  "sichtnachweis": {
+    "datei": "NFA-05_Mac_Zehnerserie_2026-11-22_Sichtnachweis.png",
+    "sha256": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855",
+    "alleZehnDateienBytegleich": true
+  },
+  "lokaleRohbelegeSha256": {
+    "serieJson": "9eaf4af30c552087159bb94d4c2742b770c2ba0547e346991df6eaf4fd15a4bf",
+    "integritaetsnachpruefungJson": "57e0f488de149ed70689c03837a611502fd4dd3b6bd0d0b525c507b27ce034ec",
+    "mavenLog": "e871f420dcfaa9af8ab2eb2969df18b87910d8ca9d5c71836275f41c8bb3e358",
+    "kalibrierungXml": "d64894fa9c8bcea123aa005cc6f2f64456ea073754393e71e1296a977434e878",
+    "energieVorherLog": "473c5fefe733edb2602402d3f9995b291dfbd86b8209729410f26f75e2418903",
+    "energieWaehrendLog": "cf1fee970da96c5e163da3726591c7db34db2ebeba69b0ae7297350ff7e7e633",
+    "energieNachherLog": "906f2e3a166101906344706448101758a30fb975ed05d1901ca259ef5c407d7d"
+  },
+  "laeufe": [
+    {
+      "lauf": 1,
+      "dauerNanos": 495381250,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 7928,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "88095e8fd787f0d062be98696f3a00c18a24f3b57f72ece3ef727acdebc7b24a",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 2,
+      "dauerNanos": 478369542,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 7942,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "7b9f8c2ee8da4a7a1a3666c3fc03982cf645dc52b20ce4da05bb007b365c5261",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 3,
+      "dauerNanos": 540136209,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 7951,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "97e5b8a9c7c2e8821254465f0b07beeea2d011c673c6a080ddacd90358de44a4",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 4,
+      "dauerNanos": 481144458,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8001,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "e8a0168075fbfba5b1b18e68fa83d53a8fba701d812d9e16144b3e2dd3349545",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 5,
+      "dauerNanos": 467248250,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8046,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "599f79b961792c5b19cdd48379415e2c3deeea07d4e626fd70ca51f969270c05",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 6,
+      "dauerNanos": 457453500,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8060,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "3a6303705294eb789e4857ffd91f7c8e57c05aea9aac1e9a4b227680f3f68ddb",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 7,
+      "dauerNanos": 477154541,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8071,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "41934b230132fece8ba473a13ad04b3b21ab56e92fd0b37a1a3f1af1fff5b30f",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 8,
+      "dauerNanos": 461917625,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8086,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "a88a2e842a11ffffc0f23530d23981ee91d66bfe8059abce89402c38fba70261",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 9,
+      "dauerNanos": 476716875,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8092,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "8e7d9d0c60e681b785c55047066d6e6015e0cde146b2dcda8f09ed2c5595c071",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    },
+    {
+      "lauf": 10,
+      "dauerNanos": 466413708,
+      "status": "INNERHALB_2000_MS",
+      "prozessId": 8112,
+      "sichtbareVorschauen": 30,
+      "bildschirmaufnahmen": 2,
+      "exitCode": 0,
+      "laufbestandUnveraendert": true,
+      "leereBetriebsdatei": true,
+      "rohdateienSha256": {
+        "laufJson": "f904310ec7ea6c9f236e00ca51adde5f218405074e8a1ad4373da6eb86e2d070",
+        "sichtnachweisPng": "5386d2cfc69e0803b35e54ff0f22655d8eff7eeb8432034ab46c8aa4f830d855"
+      }
+    }
+  ]
+}
