@@ -13,6 +13,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.concurrent.Task;
+import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonType;
@@ -31,32 +32,37 @@ final class FotoTextFormular {
             ReadOnlyBooleanProperty schreibsperre, Runnable wiederherstellungSperren) {
         Dialog<AenderungsErgebnis<Photo>> dialog = new Dialog<>();
         dialog.setTitle(feld + " bearbeiten");
-        if (besitzer != null) {
-            dialog.initOwner(besitzer);
-        }
+        FrameVaultStil.dialog(dialog, besitzer);
         TextArea eingabe = new TextArea(startwert);
         eingabe.setId("foto-text-eingabe");
         eingabe.setAccessibleText(feld);
         eingabe.setPrefColumnCount(32);
         eingabe.setPrefRowCount(zeilen);
         eingabe.setWrapText(true);
-        Label beschriftung = new Label(feld + " (optional, höchstens " + grenze + " Zeichen)");
+        Label beschriftung = new Label(feld);
         beschriftung.setLabelFor(eingabe);
 
+        Label laenge = new Label("Maximal " + grenze + " Zeichen");
+        laenge.getStyleClass().add("leiser-text");
+
         Label hinweis = new Label();
+        hinweis.getStyleClass().add("formular-meldung");
         hinweis.setId("foto-text-hinweis");
         hinweis.setWrapText(true);
         hinweis.setMaxWidth(400);
         hinweis.visibleProperty().bind(hinweis.textProperty().isNotEmpty());
         hinweis.managedProperty().bind(hinweis.visibleProperty());
-        dialog.getDialogPane().setContent(new VBox(8, beschriftung, eingabe, hinweis));
+        dialog.getDialogPane().setContent(new VBox(8, beschriftung, eingabe, laenge, hinweis));
         ButtonType speichernTyp = new ButtonType("Speichern", ButtonType.OK.getButtonData());
         dialog.getDialogPane().getButtonTypes().setAll(speichernTyp, ButtonType.CANCEL);
         Node speichernKnopf = dialog.getDialogPane().lookupButton(speichernTyp);
         speichernKnopf.setId("foto-text-speichern");
+        speichernKnopf.getStyleClass().add("aktion-primaer");
         Node abbrechen = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
         abbrechen.setId("foto-text-abbrechen");
         BooleanProperty speichert = new SimpleBooleanProperty(false);
+        PseudoClass beschaeftigt = PseudoClass.getPseudoClass("beschaeftigt");
+        speichert.addListener((q, alt, neu) -> hinweis.pseudoClassStateChanged(beschaeftigt, neu));
         speichernKnopf.disableProperty().bind(speichert.or(schreibsperre));
         eingabe.disableProperty().bind(speichernKnopf.disableProperty());
         abbrechen.disableProperty().bind(speichert);

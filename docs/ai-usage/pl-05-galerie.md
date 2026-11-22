@@ -4,6 +4,19 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 22.11.2026 – PL-05: FrameVault-Design
+
+- **Auftrag:** Niklas bat um einen visuellen Entwurf für die JavaFX-Masken und
+  anschließend um dessen Umsetzung und vollständige Prüfung. Codex setzte
+  den freigegebenen Entwurf als gemeinsames Stylesheet und JavaFX-Layout um.
+- **Entscheidung:** Graphitflächen, Mint für primäre Aktionen und Fokus und
+  Koralle für bestätigtes Löschen. Statt eines Bildes als Dialogoberfläche
+  bleiben Eingaben, Hinweise und Schaltflächen interaktive JavaFX-Controls.
+  Der Dateidialog bleibt systemnativ.
+- **Prüfung:** Codex prüfte Build, Testläufe und Fensteraufnahmen mit lokalem
+  Beispielbestand. Die native Tooltip-Probe wurde auf einem Stand vor dem
+  Design gegengeprüft. [Testprotokoll](../../TESTING.md#22112026--pl-05-framevault-design-unter-windows-18).
+
 ## 19.11.2026 – #36: macOS-Prüfanleitung aktualisieren
 
 - **Auftrag und Werkzeuge:** Codex hat PR-Stand und CI mit GitHub abgeglichen, Apples

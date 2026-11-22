@@ -22,14 +22,13 @@ final class BildVorschau extends StackPane {
         ansicht.setPreserveRatio(true);
         ansicht.setAccessibleText("Foto");
         Label hinweis = new Label();
-        // Auch innerhalb einer markierten Kachel auf dem hellen Platzhalter lesbar halten.
-        hinweis.setStyle("-fx-text-fill: #202020;");
+        hinweis.getStyleClass().add("bildplatzhalter");
         hinweis.setWrapText(true);
         hinweis.maxWidthProperty().bind(Bindings.max(1, widthProperty().subtract(16)));
         getChildren().addAll(ansicht, hinweis);
         setMinSize(volleAufloesung ? 0 : breite, hoehe);
         setPrefSize(breite, hoehe);
-        setStyle("-fx-background-color: #eeeeee; -fx-padding: 8;");
+        getStyleClass().add("bildvorschau");
         modell = new BildVorschauModell<>(
                 (datei, geladen, fehler) -> lade(datei, volleAufloesung ? 0 : breite,
                         volleAufloesung ? 0 : hoehe, geladen, fehler),

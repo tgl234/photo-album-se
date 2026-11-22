@@ -24,6 +24,7 @@ final class ImportErgebnisFenster {
         fenster.setTitle("Fotoimport – " + albumName);
         VBox inhalt = inhalt(ausgabe);
         Button schliessen = new Button("Schließen");
+        schliessen.getStyleClass().add("aktion-primaer");
         schliessen.setOnAction(e -> fenster.close());
         inhalt.getChildren().add(schliessen);
         fenster.setScene(new Scene(inhalt, 900, 420));
@@ -32,14 +33,19 @@ final class ImportErgebnisFenster {
 
     static VBox inhalt(ImportAblauf.Ausgabe ausgabe) {
         VBox inhalt = new VBox(12);
-        inhalt.setPadding(new Insets(16));
+        FrameVaultStil.anwenden(inhalt);
+        inhalt.setPadding(new Insets(20));
         if (ausgabe.bericht() == null) {
             inhalt.getChildren().add(text(ausgabe.fehler()));
             return inhalt;
         }
         var bericht = ausgabe.bericht();
         inhalt.getChildren().add(text(ImportMeldungen.zusammenfassung(bericht)));
-        bericht.abbruch().ifPresent(grund -> inhalt.getChildren().add(text(ImportMeldungen.abbruch(grund))));
+        bericht.abbruch().ifPresent(grund -> {
+            Label hinweis = text(ImportMeldungen.abbruch(grund));
+            hinweis.getStyleClass().add("warn-hinweis");
+            inhalt.getChildren().add(hinweis);
+        });
         TableView<ImportErgebnis> tabelle = new TableView<>();
         tabelle.setId("import-ergebnisse");
         tabelle.setAccessibleText("Importergebnis in Eingabereihenfolge");

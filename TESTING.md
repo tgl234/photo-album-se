@@ -1,5 +1,25 @@
 # FrameVault – Testprotokoll
 
+## 22.11.2026 – PL-05: FrameVault-Design unter Windows (#18)
+
+Auf Basis von `91c0a82` mit Windows 11, JDK 21 und isolierten Testbeständen geprüft.
+
+- `mvnw.cmd -B -o verify`: 359 bestanden, 26 konfigurierte Skips, keine Fehler.
+  Das gebaute JAR enthält das Stylesheet.
+- Vollständiger Lauf mit `-Dframevault.javafxTests=true -DreuseForks=false`:
+  393 bestanden, vier gesonderte Opt-ins ausgelassen, ein Fehler. Bei der ersten
+  nativen Mausbewegung der Tooltip-Probe blieb der Zeiger stehen und die Szene
+  erhielt kein Mausereignis. Die Wiederholung auf dem unveränderten Stand
+  `1e11efd` scheiterte an derselben Stelle. Testklasse, Kachelcode und Build
+  sind dort identisch zur Basis des Designbranches. Der programmgesteuerte
+  Test für Fokus und Kachelrecycling war grün.
+- Windows-Sichtprobe mit Beispielbildern: Albumübersicht, Galerie, Fotoansicht
+  und Titeldialog bei 1280 × 800 logischen Szenenpixeln. Bei schmalem Fenster
+  (687 Szenenpixel) wechselt die Metadatenkarte unter das Bild. Die bestehenden
+  Geometrietests bestätigen 30 vollständig sichtbare Vorschauen bei 1280 × 800.
+- Der Lauf belegt die Windows-Oberfläche und ihr Verhalten mit Testdaten.
+  Die macOS-Sichtprüfung und eine NFA-05-Zeitmessung auf diesem Stand stehen aus.
+
 ## 22.11.2026 – NFA-05: formale Windows-Zehnerserie auf Toms Laptop (#14)
 
 Auf `2fbf5f2` mit gemeinsamem v2-Archiv, Scene 1280 × 800 bei 200 % Skalierung, Temurin

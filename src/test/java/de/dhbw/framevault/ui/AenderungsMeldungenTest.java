@@ -18,7 +18,7 @@ class AenderungsMeldungenTest {
     @Test
     void alleMeldungenHabenHoechstens50Woerter() {
         List<String> texte = List.of(
-                AenderungsMeldungen.loeschFrage("x".repeat(50), 1000),
+                AenderungsMeldungen.loeschFrage("x".repeat(50), 1000) + " " + AenderungsMeldungen.ALBUM_ORIGINALE,
                 AenderungsMeldungen.sperrHinweis(StartZustand.BEREINIGUNG_AUSSTEHEND),
                 AenderungsMeldungen.sperrHinweis(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH),
                 AenderungsMeldungen.fehler(new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.GESPERRT), "x"),
@@ -35,7 +35,7 @@ class AenderungsMeldungenTest {
         String frage = AenderungsMeldungen.loeschFrage("Urlaub", 3);
         assertTrue(frage.contains("„Urlaub“"));
         assertTrue(frage.contains("3 Fotos"));
-        assertTrue(frage.contains("Originaldateien bleiben erhalten"));
+        assertTrue(AenderungsMeldungen.ALBUM_ORIGINALE.contains("Originaldateien bleiben erhalten"));
         assertTrue(AenderungsMeldungen.loeschFrage("Urlaub", 1).contains("1 Foto "));
     }
 

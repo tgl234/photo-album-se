@@ -271,6 +271,7 @@ class ImportJavaFxTest {
         Fenster() {
             fx(() -> {
                 nav = new AlbumNavigation(alben, bilder, importe, worker, hintergrund.importe(), (owner, album) -> dateien);
+                FrameVaultStil.anwenden(nav);
                 stage = new Stage(); stage.setScene(new Scene(nav, 1280, 800)); stage.show();
                 return null;
             });

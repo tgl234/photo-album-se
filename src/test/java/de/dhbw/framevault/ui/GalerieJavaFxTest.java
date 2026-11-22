@@ -114,7 +114,7 @@ class GalerieJavaFxTest {
                             .filter(node -> node instanceof Label label && hinweis.equals(label.getText()))
                             .map(Label.class::cast).findFirst().orElseThrow();
                     kachel.applyCss();
-                    assertEquals(Color.web("#202020"), meldung.getTextFill());
+                    assertEquals(Color.web("#aebacf"), meldung.getTextFill());
                 }
                 ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
                 return null;
@@ -231,7 +231,9 @@ class GalerieJavaFxTest {
                 galerie.scrollTo(fotos.getFirst());
                 galerie.scrollTo(fotos.getLast());
                 Stage neu = new Stage();
-                neu.setScene(new Scene(new StackPane(galerie), 1280, 800));
+                StackPane wurzel = new StackPane(galerie);
+                FrameVaultStil.anwenden(wurzel);
+                neu.setScene(new Scene(wurzel, 1280, 800));
                 neu.show();
                 return neu;
             });
@@ -440,6 +442,15 @@ class GalerieJavaFxTest {
             oeffneFoto(fenster);
             String zuLang = "📷".repeat(51);
             DialogPane titel = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fx(() -> {
+                titel.applyCss();
+                assertEquals("Titel bearbeiten", ((Label) titel.getHeader()).getText());
+                assertEquals(Color.web("#202833"), titel.getBackground().getFills().getFirst().getFill());
+                assertEquals(Color.web("#91e8c2"), button(titel, "Speichern")
+                        .getBackground().getFills().getFirst().getFill());
+                assertTrue(((Button) titel.lookup("#foto-text-abbrechen")).isCancelButton());
+                return null;
+            });
             fotoTextAbsenden(titel, zuLang);
             warte(() -> fx(() -> hatText(titel, "Der Fototitel darf höchstens 50 Zeichen haben.")));
             assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));

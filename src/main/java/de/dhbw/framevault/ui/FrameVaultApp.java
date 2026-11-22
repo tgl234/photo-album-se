@@ -7,6 +7,7 @@ import java.util.concurrent.Executor;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
 /**
@@ -46,7 +47,11 @@ public final class FrameVaultApp {
 
     public void anzeigen(Stage stage) {
         BorderPane wurzel = new BorderPane(navigation);
-        wurzel.setPadding(new Insets(24));
+        FrameVaultStil.anwenden(wurzel);
+        wurzel.setPadding(new Insets(17, 24, 17, 24));
+        HBox markenleiste = FrameVaultStil.markenleiste();
+        BorderPane.setMargin(markenleiste, new Insets(0, 0, 11, 0));
+        wurzel.setTop(markenleiste);
 
         stage.setTitle(TITEL);
         stage.setMinWidth(520);
