@@ -1,5 +1,16 @@
 # FrameVault – Testprotokoll
 
+## 22.11.2026 – NFA-05: formale Windows-Zehnerserie auf Toms Laptop (#14)
+
+Auf `2fbf5f2` mit gemeinsamem v2-Archiv, Scene 1280 × 800 bei 200 % Skalierung, Temurin
+21.0.13 und Akkubetrieb kalibriert und zehn frische JVMs gemessen (Intel Core Ultra 7 155U,
+32 GB, Windows 11 Home). **9/10 in höchstens 2.000 ms**, die neun erfolgreichen Läufe bei
+953,304–1.325,734 ms. Lauf 1 brauchte 6.808,149 ms und 46 Bildschirmaufnahmen; vermutet wird
+eine anfängliche Überdeckung durch PowerShell (nicht belegt). Je Lauf 30 Vorschauen vollständig
+sichtbar, Exit 0, Bestand unverändert. Akkustand vor und nach der Serie nicht protokolliert.
+Einzelwerte, Bedingungen, Vorabproben und Vergleich mit Mac und Niklas' Gerät im
+[Prüfprotokoll](docs/pruefprotokolle/NFA-05_Windows_Zehnerserie_Tom_2026-11-22.md).
+
 ## 19.11.2026 – #45: Tooltip-Nachweise aus main integrieren
 
 Den Merge von #36 auf `main` (`4984cf2`) in den Prototyp-Branch übernommen. Der Konflikt in
