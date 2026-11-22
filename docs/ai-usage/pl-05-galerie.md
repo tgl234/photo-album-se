@@ -255,3 +255,14 @@ das Quellmanifest verglichen.
   Tooltip-Fehlschlag auf unverändertem `main` gegengeprüft. Der
   [Prüfnachweis](../../TESTING.md#22112026--pl-05-fototexte-in-der-einzelansicht-18)
   nennt die ausgeführten Läufe und ausstehenden Abnahmen.
+
+## 22.11.2026 – #55: Reviewkorrektur der globalen Schreibsperre
+
+- **Auftrag:** Lennarts Review zu `UNKLARER_ZUSTAND` mit Codex reproduzieren und
+  denselben Wiederherstellungszustand wie beim entsprechenden Koordinatorergebnis
+  in der ganzen Oberfläche setzen.
+- **Entscheidung und Prüfung:** Die gemeinsame Sperre steuert Speichern und
+  Eingabe im Dialog. Abbrechen hängt nur vom laufenden Speichervorgang ab. Mit
+  echtem Dateikoordinator und isoliertem JSON-Bestand nachgestellt. Regression
+  vor dem Fix rot, nach dem Fix grün. 88 gezielte Tests bestanden.
+  [Testprotokoll](../../TESTING.md#22112026--55-schreibsperre-bei-unklarem-fototext-bestand).

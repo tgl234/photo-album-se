@@ -472,20 +472,25 @@ final class AlbumNavigation extends BorderPane {
 
     private void fotoTextBearbeiten(String feld, int grenze, int zeilen, String startwert,
                                     Function<String, AenderungsErgebnis<Photo>> speichern) {
-        FotoTextFormular.zeigen(fenster(), feld, grenze, zeilen, startwert, schreibWorker, speichern)
+        FotoTextFormular.zeigen(fenster(), feld, grenze, zeilen, startwert, schreibWorker, speichern, gesperrt,
+                () -> fotoSchreibsperreSetzen(AenderungsMeldungen.WIEDERHERSTELLUNG))
                 .ifPresent(ergebnis -> {
                     switch (ergebnis) {
                         case AenderungsErgebnis.Abgeschlossen<Photo> ok -> modell.fotoAktualisieren(ok.wert());
                         case AenderungsErgebnis.BereinigungAusstehend<Photo> ok -> {
-                            fotoSchreibsperre = AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND;
+                            fotoSchreibsperreSetzen(AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND);
                             modell.fotoAktualisieren(ok.wert());
                         }
                         case AenderungsErgebnis.WiederherstellungErforderlich<Photo> unklar ->
-                                fotoSchreibsperre = AenderungsMeldungen.WIEDERHERSTELLUNG;
+                                fotoSchreibsperreSetzen(AenderungsMeldungen.WIEDERHERSTELLUNG);
                         case AenderungsErgebnis.NichtUebernommen<Photo> ignoriert -> { }
                     }
-                    importZustandAnzeigen();
                 });
+    }
+
+    private void fotoSchreibsperreSetzen(String hinweis) {
+        fotoSchreibsperre = hinweis;
+        importZustandAnzeigen();
     }
 
     private Button fotoWechsel(String text, String id, List<Photo> fotos, int position) {

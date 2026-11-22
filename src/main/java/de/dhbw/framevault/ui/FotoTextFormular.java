@@ -9,6 +9,9 @@ import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
@@ -24,7 +27,8 @@ final class FotoTextFormular {
     private FotoTextFormular() { }
 
     static Optional<AenderungsErgebnis<Photo>> zeigen(Window besitzer, String feld, int grenze,
-            int zeilen, String startwert, Executor worker, Function<String, AenderungsErgebnis<Photo>> speichern) {
+            int zeilen, String startwert, Executor worker, Function<String, AenderungsErgebnis<Photo>> speichern,
+            ReadOnlyBooleanProperty schreibsperre, Runnable wiederherstellungSperren) {
         Dialog<AenderungsErgebnis<Photo>> dialog = new Dialog<>();
         dialog.setTitle(feld + " bearbeiten");
         if (besitzer != null) {
@@ -52,11 +56,13 @@ final class FotoTextFormular {
         speichernKnopf.setId("foto-text-speichern");
         Node abbrechen = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
         abbrechen.setId("foto-text-abbrechen");
+        BooleanProperty speichert = new SimpleBooleanProperty(false);
+        speichernKnopf.disableProperty().bind(speichert.or(schreibsperre));
         eingabe.disableProperty().bind(speichernKnopf.disableProperty());
-        abbrechen.disableProperty().bind(speichernKnopf.disableProperty());
+        abbrechen.disableProperty().bind(speichert);
         dialog.setResultConverter(typ -> null);
         dialog.setOnCloseRequest(ereignis -> {
-            if (speichernKnopf.isDisabled()) {
+            if (speichert.get()) {
                 ereignis.consume();
             }
         });
@@ -66,14 +72,15 @@ final class FotoTextFormular {
                 return;
             }
             String text = eingabe.getText();
-            speichere(dialog, speichernKnopf, hinweis, worker, () -> speichern.apply(text));
+            speichere(dialog, speichert, hinweis, worker, () -> speichern.apply(text), wiederherstellungSperren);
         });
         dialog.setOnShown(ereignis -> Platform.runLater(eingabe::requestFocus));
         return dialog.showAndWait();
     }
 
-    private static void speichere(Dialog<AenderungsErgebnis<Photo>> dialog, Node speichern,
-            Label hinweis, Executor worker, Supplier<AenderungsErgebnis<Photo>> auftrag) {
+    private static void speichere(Dialog<AenderungsErgebnis<Photo>> dialog, BooleanProperty speichert,
+            Label hinweis, Executor worker, Supplier<AenderungsErgebnis<Photo>> auftrag,
+            Runnable wiederherstellungSperren) {
         Task<AenderungsErgebnis<Photo>> task = new Task<>() {
             @Override
             protected AenderungsErgebnis<Photo> call() {
@@ -84,7 +91,7 @@ final class FotoTextFormular {
             if (!dialog.isShowing()) {
                 return;
             }
-            speichern.setDisable(false);
+            speichert.set(false);
             var ergebnis = task.getValue();
             if (ergebnis.uebernommen() || ergebnis instanceof AenderungsErgebnis.WiederherstellungErforderlich<?>) {
                 dialog.setResult(ergebnis);
@@ -99,18 +106,28 @@ final class FotoTextFormular {
         });
         task.setOnFailed(ereignis -> {
             if (dialog.isShowing()) {
-                speichern.setDisable(false);
-                hinweis.setText(meldung(task.getException()));
+                fehlgeschlagen(speichert, hinweis, task.getException(), wiederherstellungSperren);
             }
         });
-        speichern.setDisable(true);
+        speichert.set(true);
         hinweis.setText("Wird gespeichert …");
         try {
             worker.execute(task);
         } catch (RuntimeException fehler) {
-            speichern.setDisable(false);
+            fehlgeschlagen(speichert, hinweis, fehler, wiederherstellungSperren);
+        }
+    }
+
+    private static void fehlgeschlagen(BooleanProperty speichert, Label hinweis, Throwable fehler,
+                                      Runnable wiederherstellungSperren) {
+        if (fehler instanceof SpeicherFehler speicherfehler
+                && speicherfehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+            wiederherstellungSperren.run();
+            hinweis.setText(AenderungsMeldungen.WIEDERHERSTELLUNG);
+        } else {
             hinweis.setText(meldung(fehler));
         }
+        speichert.set(false);
     }
 
     private static String meldung(Throwable fehler) {

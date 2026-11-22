@@ -1229,3 +1229,21 @@ erforderlicher Wiederherstellung.
 
 Die macOS-Gegenprobe und die gemeinsame v1.0-Prüfung mit dem späteren Entfernungsdienst
 stehen aus. [KI-Nachweis](docs/ai-usage/pl-05-galerie.md#22112026--pl-05-fototexte-in-der-einzelansicht).
+
+## 22.11.2026 – #55: Schreibsperre bei unklarem Fototext-Bestand
+
+Der neue `MainJavaFxTest` startet die Anwendung mit isoliertem Bestand und echtem
+Dateikoordinator. Nach dem Öffnen eines Fotos verschiebt der Test die aktive
+`framevault-data.json` in eine Sicherungsdatei. Beim anschließenden Speicherversuch wirft der JSON-Speicher
+`UNKLARER_ZUSTAND`, bevor der Planer ausgeführt wird.
+
+Vor der Korrektur war der Test rot, weil Speichern erneut verfügbar wurde. Danach
+blieb der Dialog mit Wiederherstellungshinweis geöffnet. Eingabe und Speichern
+waren deaktiviert, Abbrechen war verfügbar. Nach dem Schließen blieben beide
+Textaktionen und der Import gesperrt. Die aktive Bestandsdatei wurde nicht neu
+angelegt. Sicherung, Original und FrameVault-Kopie blieben bytegleich.
+
+Unter Windows/JDK 21 bestanden die 88 gezielten Dienst-, Navigations-, Import-
+und JavaFX-Tests mit getrennten Forks. Der Standard-Verify war mit 359 erfolgreichen
+Tests und 26 übersprungenen Opt-ins grün. Der native Tooltip-Test gehört zum
+vorherigen Prüfstand. Das macOS-Nachreview für die Korrektur steht aus.
