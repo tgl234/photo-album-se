@@ -37,6 +37,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | PL-01 – Main-Anbindung | [pl-01-main-anbindung.md](pl-01-main-anbindung.md) | Umsetzung, Main-Regression und Mac-Sicht-/Neustartprüfung vom 12.11.2026 |
 | PL-05 – D6-Bestandsprüfung | [pl-05-d6-bestandspruefung.md](pl-05-d6-bestandspruefung.md) | Historischer Nachweis vom 09.11. mit vollständigen Nachträgen vom 10./12.11.; Konfliktabgleich vom 16.11. für PR #27 |
 | PL-01 – Bildanzeige-Service | [pl-01-bildanzeige-service.md](pl-01-bildanzeige-service.md) | Kurzangaben und Einzelnachweis vom 09.11.2026 |
+| Block 3 – CRC-Karten und Klassendiagramm | [block-3-crc-karten.md](block-3-crc-karten.md) | Entwurf und Quellcodeabgleich vom 18.11.2026 |
 | Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |
 | D6 – Koordinatorvertrag und Fake | [d6-koordinator-vertrag.md](d6-koordinator-vertrag.md) | Kurzangaben vom 10.11.2026 |

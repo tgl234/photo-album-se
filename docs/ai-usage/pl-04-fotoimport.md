@@ -8,7 +8,7 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 
 ## Kurzangaben
 
-- **Zeitraum:** 06.–17.11.2026
+- **Zeitraum:** 06.–20.11.2026
 - **Person:** Joseph
 - **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5)
 - **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport und Fototexten, Anbindung an den Änderungskoordinator (D6)
@@ -50,6 +50,24 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 - **Review Lennart (PR #37):** Kein Produktionsfehler, aber eine Lücke im Testnachweis. Der KI-Entwurf hatte AK-10.5 nur mit einer einzelnen, von vornherein scheiternden Datei belegt; der zentrale Fall, dass ein früherer Erfolg im selben Batch einen späteren Kopierfehler übersteht, fehlte. Außerdem prüfte der Entwurf die Journalfreiheit erst nach `beimStartPruefen()`, das selbst bereinigen kann, und hatte den SHA-256-Abgleich und Originalschutz für das JPEG weggelassen, obwohl das Protokoll beide Fotos als geprüft beschrieb. Ergänzt: gemischter Batch Erfolg → Fehler nach echter Kopie über den Hook `nachBildoperation` → Erfolg, Journal- und `.tmp`-Prüfung vor der Startprüfung, JPEG-Hash und -Original. `Closes #17` im PR durch `Teil von #17` ersetzt, bis die Issue-Checkliste abgeglichen ist.
 - **Entscheidung:** Übernommen. Die Anbindung des `ImportService` in `Main` folgt als eigener PR mit derselben Koordinatorinstanz wie der `AlbumService` (Tom, 17.11.) und dem Konstruktor `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor)` (Niklas, Lennart, 17.11.).
 - **Eigene Prüfung:** `.\mvnw.cmd verify`, Windows 11, OpenJDK 25, Maven 3.9.11: auf main `eac22ce` 312 Tests, nach Übernahme von main `f6e0c4d` und den Reviewpunkten 341 Tests, jeweils 0 Fehler, 11 übersprungen (JavaFX- und NFA-05-Opt-ins). Kein JDK-21-, macOS- oder UI-Lauf durch mich; Lennart hat `28b6754` unter Mac/JDK 21 geprüft.
+
+## 17.11.2026 – ImportService in Main (PR #39 auf #38)
+
+- **Aufgabe:** Den `ImportService` in `Main` mit derselben `DateiAenderungskoordinator`-Instanz wie den `AlbumService` erzeugen und an Niklas' Konstruktor von `FrameVaultApp` übergeben (Vorgabe Tom und Lennart, Absprache mit Niklas am 17.11.).
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5), wie oben.
+- **Ergebnis:** Drei Zeilen in `Main`: Feld, Erzeugung mit `speicher`, `koordinator` und `DateiBildAnalyse`, Übergabe an den Vierer-Konstruktor. PR #39 zielte auf Niklas' Branch, damit er Dateidialog und Neustart in #38 prüfen konnte; Niklas hat ihn freigegeben, ich habe ihn gemergt, #38 ist inzwischen auf main. Niklas hat danach einen eigenen Import-Executor ergänzt (Robins Reviewpunkt zum Albumwechsel während des Imports).
+- **Kritische Bewertung:** Den Dateidialog und den Neustart in der echten App habe ich nicht geprüft, das hat Niklas in #38 übernommen. Der KI-Nachweis wurde bewusst nicht in #39 ergänzt, weil #37 dieselbe Datei änderte und sonst ein Konflikt in Niklas' Branch entstanden wäre; er folgt hier.
+- **Eigene Prüfung:** `.\mvnw.cmd verify` auf #38-Stand `d919ec8` mit der Änderung, Windows 11, OpenJDK 25: 357 Tests, 0 Fehler, 16 Opt-ins übersprungen; zusätzlich `MainJavaFxTest` mit `-Dframevault.javafxTests=true` grün.
+
+## 19.11.2026 – Sequenzdiagramm „Foto hinzufügen“ (Block 3)
+
+- **Aufgabe:** Sequenzdiagramm „Foto hinzufügen“ mit Duplikat-Fehlerpfad, passend zum echten `ImportService` (Aufgabenverteilung Tom, 18.11.; Review Niklas). Ablage als Mermaid unter [docs/design/sequenz-foto-hinzufuegen.md](../design/sequenz-foto-hinzufuegen.md).
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5), wie oben.
+- **Auftrag (gekürzt):** „Review ist abgeschickt, mach mit dem Sequenzdiagramm weiter.“
+- **Ergebnis:** Ein Sequenzdiagramm vom Dateidialog bis zum `ImportBericht` mit Schleife je Datei, abgelehnter Analyse, Duplikat unter der Koordinatorsperre vor jeder Kopie und erfolgreicher Übernahme bis zum Commitpunkt. Dazu eine Tabelle, die jede Nachricht einer vorhandenen Operation und Zuständigkeit zuordnet, und eine Tabelle der übrigen Koordinator-Ausgänge.
+- **Kritische Bewertung:** Das Diagramm wurde aus dem Code von main `19660ff` abgeleitet (`ImportAblauf`, `ImportService`, `DateiAenderungskoordinator`, `Bestand`, `DateiBildAblage`) und nicht aus Folienbeispielen. Abweichend vom Folienbeispiel prüft nicht ein `Album`-Objekt die Regeln, sondern `Bestand.pruefeHinzufuegen`; das entspricht Datenvertrag H. Der erste Entwurf enthielt Semikolons in Notizen, die Mermaid als Trennzeichen liest, und abweichende Nachrichtennummern in der Tabelle; beides vor dem Commit korrigiert. Interne Schritte des Dateikoordinators (Journalinhalt, `.tmp`-Kopie, Recovery-Ordner) sind bewusst zusammengefasst.
+- **Eigene Prüfung:** Diagramm lokal mit Mermaid 10.9.1 im Browser gerendert, ohne Syntaxfehler. Alle relativen Links geprüft. Kein Code geändert, deshalb kein Maven-Lauf. Review durch Niklas steht aus.
+- **Nachtrag 20.11.2026 – Review Niklas (#49):** Der Entwurf endete beim Bericht an die Oberfläche und zeigte die Kapazitätsablehnung nur als Zusatzgrund. Ergänzt aus `ImportAblauf.abschliessen`, `AlbumNavigation.importAbgeschlossen` und `AlbumNavigationModell.nachImportLaden`: Abschluss auf dem JavaFX-Thread, Neuladen der Galerie über `BildAnzeigeService.bilderVon` nur nach mindestens einem Erfolg und nur für das geöffnete Zielalbum, nicht modales Ergebnisfenster, Sonderfälle Einzelfoto offen und anderes Album. Eigener Zweig „Album voll, kein Duplikat“. Nummern der Zuordnungstabelle neu vergeben, main `60ccc98` integriert und den Architekturverweis auf die Datei gesetzt (#46 inzwischen gemergt). Erneut mit Mermaid 10.9.1 gerendert, Links geprüft; kein Maven-Lauf.
 
 ## 19.11.2026 – COV-06-Regressionstests für die Bildanalyse
 

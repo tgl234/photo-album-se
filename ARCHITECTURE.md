@@ -1,6 +1,6 @@
 # FrameVault – Architektur
 
-Stand: 18.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern), [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md) (KI-Komponente, Entwurf, Won't)
+Stand: 19.11.2026 · Grundlage: REQUIREMENTS.md v2.3, [Datenvertrag](docs/DATENVERTRAG.md) · Entscheidungen: [ADR-001](docs/adr/ADR-001-build-und-oberflaeche.md) (Build und Oberfläche), [ADR-002](docs/adr/ADR-002-json-und-datenordner.md) (JSON und Datenordner), [ADR-003](docs/adr/ADR-003-schichten-ports-adapter.md) (Schichten mit Ports und Adaptern), [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md) (KI-Komponente, Entwurf, Won't)
 
 Dieses Dokument beschreibt den **implementierten** Stand einschließlich der Main-Anbindung (Teil von #14). Geplante, noch nicht umgesetzte Teile sind ausdrücklich als „geplant“ markiert.
 
@@ -35,6 +35,7 @@ Abhängigkeiten zeigen nur nach innen. Die Domäne kennt weder JavaFX noch Datei
 flowchart TB
     subgraph ui["ui (JavaFX)"]
         App[FrameVaultApp] --> Nav[AlbumNavigation] --> Modell[AlbumNavigationModell]
+        Nav --> IA[ImportAblauf]
     end
     subgraph application["application"]
         AS[AlbumService]
@@ -55,8 +56,9 @@ flowchart TB
         DAN[DateiBildAnalyse]
         MEM[InMemoryBestandSpeicher / InMemoryAenderungskoordinator]
     end
-    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & BILD & JSON & DBA & DAK
+    Main["Main.Start (Verdrahtung)"] -.erzeugt.-> App & AS & IS & BILD & JSON & DBA & DAK & DAN
     Modell --> AS & BILD
+    IA --> IS
     BILD --> BS & BA
     AS --> BS & AK
     IS --> BS & AK & AN
@@ -77,128 +79,11 @@ flowchart TB
 
 ## 2 Klassendiagramm (Domäne und Anwendung)
 
-```mermaid
-classDiagram
-    direction LR
-    class AlbumService {
-        +alle() List~Album~
-        +fotosVon(AlbumId) List~Photo~
-        +erstellen(String) AenderungsErgebnis~NamensErgebnis~
-        +umbenennen(AlbumId, String) AenderungsErgebnis~NamensErgebnis~
-        +loeschInfo(AlbumId) LoeschInfo
-        +loeschen(AlbumId) AenderungsErgebnis~Album~
-        +beimStartPruefen() StartZustand
-        +bearbeitungsZustand() StartZustand
-    }
-    class BestandSpeicher {
-        <<interface>>
-        +laden() Bestand
-        +speichern(Bestand)
-    }
-    class BildAblage {
-        <<interface>>
-        +uebernehmen(Path, PhotoId, Bildformat, Sha256) BildPfad
-        +verwerfen(BildPfad)
-        +existiert(BildPfad) boolean
-        +aufloesen(BildPfad) Path
-    }
-    class ImportService {
-        +importiere(AlbumId, List~Path~) ImportBericht
-        +aendereTitel(PhotoId, String) AenderungsErgebnis~Photo~
-        +aendereBeschreibung(PhotoId, String) AenderungsErgebnis~Photo~
-    }
-    class Aenderungskoordinator {
-        <<interface>>
-        +ausfuehren(Aenderungsplaner~T~) AenderungsErgebnis~T~
-        +beimStartPruefen() StartZustand
-    }
-    class Aenderungsplaner {
-        <<interface>>
-        +planen(Bestand) Plan~T~
-    }
-    class Plan {
-        +neu Bestand
-        +neueKopien List~NeueKopie~
-        +zuEntfernen List~BildPfad~
-        +wert T
-    }
-    class AenderungsErgebnis {
-        <<sealed>>
-        Abgeschlossen
-        BereinigungAusstehend
-        NichtUebernommen
-        WiederherstellungErforderlich
-    }
-    class BildAnalyse {
-        <<interface>>
-        +analysiere(Path) Ergebnis
-    }
-    class NamensErgebnis {
-        +album Album
-        +eingegebenerName String
-        +angepasst() boolean
-        +hinweis() String
-    }
-    class Bestand {
-        +alben List~Album~
-        +fotos List~Photo~
-        +naechsteImportPosition long
-        +albenSortiert() List~Album~
-        +fotosVon(AlbumId) List~Photo~
-        +namensKollision(AlbumName, AlbumId) Optional~Album~
-        +pruefeHinzufuegen(AlbumId, Sha256) Set~HinzufuegenFehler~
-        +mitAlbum(Album) Bestand
-        +mitUmbenanntemAlbum(AlbumId, AlbumName) Bestand
-        +mitFoto(Photo) Bestand
-    }
-    class Album {
-        +id AlbumId
-        +name AlbumName
-        +erstelltAm Instant
-    }
-    class AlbumName {
-        +wert String
-        +vergleichsSchluessel() String
-        +mitAnhangEins() Optional~AlbumName~
-    }
-    class Photo {
-        +id PhotoId
-        +albumId AlbumId
-        +bildDatei BildPfad
-        +format Bildformat
-        +sha256 Sha256
-        +groesseBytes long
-        +originalDateiname String
-        +titel Optional~FotoTitel~
-        +beschreibung Optional~FotoBeschreibung~
-        +importPosition long
-        +importiertAm Instant
-    }
-    AlbumService --> BestandSpeicher : liest
-    AlbumService --> Aenderungskoordinator : schreibt
-    ImportService --> BestandSpeicher : liest
-    ImportService --> Aenderungskoordinator : schreibt
-    ImportService --> BildAnalyse : prüft Datei
-    Aenderungskoordinator ..> Aenderungsplaner : ruft unter Sperre
-    Aenderungsplaner ..> Plan : liefert
-    Aenderungskoordinator ..> AenderungsErgebnis : liefert
-    DateiAenderungskoordinator ..|> Aenderungskoordinator
-    InMemoryAenderungskoordinator ..|> Aenderungskoordinator
-    DateiBildAnalyse ..|> BildAnalyse
-    AlbumService ..> NamensErgebnis
-    BestandSpeicher ..> Bestand
-    Bestand "1" *-- "0..*" Album
-    Bestand "1" *-- "0..*" Photo
-    Album --> AlbumName
-    Photo --> "1" Album : albumId
-    JsonBestandSpeicher ..|> BestandSpeicher
-    InMemoryBestandSpeicher ..|> BestandSpeicher
-    DateiBildAblage ..|> BildAblage
-```
+Das [Klassendiagramm unter `docs/design/`](docs/design/klassendiagramm.md) zeigt Domäne, Anwendungsdienste, Ports und Dateiadapter. Die [CRC-Karten](docs/design/crc-karten.md) beschreiben die Verantwortlichkeiten der fünf Kernrollen.
 
-In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt erst mit CR-1 in v1.1.
+In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt mit CR-1 in v1.1.
 
-Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Geplante Folgearbeit (Block 3, #42):** CRC-Karten und Klassendiagramm (Robin) sowie die Sequenz „Foto hinzufügen“ mit Duplikat-Fehlerpfad (Joseph) kommen in eigenen PRs unter `docs/design/`; der Ordner existiert noch nicht.
+Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Block 3 (#42):** CRC-Karten und Klassendiagramm liegen unter `docs/design/`. Die [Sequenz „Foto hinzufügen“](docs/design/sequenz-foto-hinzufuegen.md) mit Duplikat-Fehlerpfad liegt ebenfalls dort.
 
 ## 3 Sequenz: Album erstellen mit Namenskollision (UC-01, GR-02) – implementiert
 
