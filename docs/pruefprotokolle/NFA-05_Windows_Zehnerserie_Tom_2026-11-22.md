@@ -95,7 +95,7 @@ auf dem Branch `docs/nfa05-windows-rohbelege`):
 | Phasenprobe | Galerieknoten bereit | Erste 30 geometrisch vollständig (vor der ersten Aufnahme) | Ende-zu-Ende | Danach bis zur Bestätigung |
 | ---: | ---: | ---: | ---: | ---: |
 | Lauf 2 | 642,974 ms | 7.251,790 ms | 7.706,884 ms | 455,094 ms |
-| Lauf 3 | 583,201 ms | 4.846,913 ms | 5.568,562 ms | 721,649 ms |
+| Lauf 3 | 583,202 ms | 4.846,913 ms | 5.568,562 ms | 721,649 ms |
 
 Auf Niklas' Gerät vergehen also mehrere Sekunden, bis die ersten 30 Vorschauen überhaupt
 geometrisch vollständig vorliegen; Bildschirmaufnahme und Auswertung kosten danach unter einer
