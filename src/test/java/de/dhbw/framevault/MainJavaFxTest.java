@@ -10,6 +10,7 @@ import de.dhbw.framevault.infrastructure.JsonBestandSpeicher;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
@@ -20,8 +21,10 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -50,6 +53,15 @@ class MainJavaFxTest {
 
     @Test
     void mainZeigtVerwalteteKopieUndBeendetSeinenExecutor() throws Exception {
+        mainPruefen(false);
+    }
+
+    @Test
+    void unklarerLadezustandBeimFototextSperrtSchreibenAuchNachAbbruch() throws Exception {
+        mainPruefen(true);
+    }
+
+    private void mainPruefen(boolean fototextSperre) throws Exception {
         Path daten = temp.resolve("daten");
         Path original = temp.resolve("kuenstliches-original.png");
         BufferedImage bild = new BufferedImage(32, 16, BufferedImage.TYPE_INT_RGB);
@@ -104,11 +116,21 @@ class MainJavaFxTest {
                 assertEquals("Main-Testbeschreibung", ((Label) wurzel.lookup("#foto-beschreibung")).getText());
                 return null;
             });
+            if (fototextSperre) {
+                pruefeFototextSperre(daten, wurzel, gestartet);
+            }
         } finally {
             Stage offen = stage;
             fx(() -> {
                 main.stop();
-                if (offen != null) { offen.close(); }
+                if (offen != null) {
+                    for (Window window : List.copyOf(Window.getWindows())) {
+                        if (window instanceof Stage dialog && dialog.getOwner() == offen) {
+                            dialog.hide();
+                        }
+                    }
+                    offen.close();
+                }
                 return null;
             });
             if (vorher == null) { System.clearProperty(Datenordner.EIGENSCHAFT); }
@@ -117,9 +139,56 @@ class MainJavaFxTest {
         warte(() -> Thread.getAllStackTraces().keySet().stream()
                 .noneMatch(thread -> thread.isAlive() && (thread.getName().equals("framevault-laden")
                         || thread.getName().equals("framevault-import"))));
-        assertArrayEquals(jsonVorher, Files.readAllBytes(daten.resolve("framevault-data.json")));
+        String bestandsdatei = fototextSperre ? "framevault-data.json.bak" : "framevault-data.json";
+        assertArrayEquals(jsonVorher, Files.readAllBytes(daten.resolve(bestandsdatei)));
         assertArrayEquals(originalVorher, Files.readAllBytes(original));
         assertArrayEquals(originalVorher, Files.readAllBytes(ablage.aufloesen(pfad)));
+    }
+
+    private static void pruefeFototextSperre(Path daten, Parent wurzel, Stage besitzer) throws Exception {
+        Path bestand = daten.resolve("framevault-data.json");
+        Files.move(bestand, daten.resolve("framevault-data.json.bak"));
+
+        Platform.runLater(() -> ((Button) wurzel.lookup("#foto-titel-bearbeiten")).fire());
+        warte(() -> fx(() -> titelDialog(besitzer) != null));
+        Parent formular = fx(() -> titelDialog(besitzer));
+        fx(() -> {
+            ((TextArea) formular.lookup("#foto-text-eingabe")).setText("Titel in unklarem Zustand");
+            ((Button) formular.lookup("#foto-text-speichern")).fire();
+            return null;
+        });
+        warte(() -> fx(() -> formular.lookup("#foto-text-hinweis") instanceof Label hinweis
+                && hinweis.getText().contains("Bitte FrameVault schließen")));
+        fx(() -> {
+            assertTrue(formular.lookup("#foto-text-speichern").isDisabled(),
+                    "Bei unklarem Ladezustand darf Speichern nicht wieder freigegeben werden");
+            assertTrue(formular.lookup("#foto-text-eingabe").isDisabled());
+            Button abbrechen = (Button) formular.lookup("#foto-text-abbrechen");
+            assertFalse(abbrechen.isDisabled(), "Der Dialog muss sich trotz Schreibsperre schließen lassen");
+            abbrechen.fire();
+            return null;
+        });
+
+        warte(() -> fx(() -> titelDialog(besitzer) == null
+                && wurzel.lookup("#foto-schreibsperre") instanceof Label hinweis
+                && hinweis.getText().contains("Weitere Änderungen sind gesperrt")));
+        fx(() -> {
+            assertTrue(wurzel.lookup("#foto-titel-bearbeiten").isDisabled());
+            assertTrue(wurzel.lookup("#foto-beschreibung-bearbeiten").isDisabled());
+            assertEquals("Main-Testfoto", ((Label) wurzel.lookup("#foto-titel")).getText());
+            ((Button) wurzel.lookup("#galerie-zurueck")).fire();
+            return null;
+        });
+        warte(() -> fx(() -> wurzel.lookup("#fotos-importieren") instanceof Button importieren
+                && importieren.isDisabled()));
+        assertFalse(Files.exists(bestand));
+        assertFalse(Files.exists(daten.resolve("framevault-aenderung.json")));
+    }
+
+    private static Parent titelDialog(Stage besitzer) {
+        return Window.getWindows().stream().filter(window -> window instanceof Stage stage && stage.isShowing()
+                && stage.getOwner() == besitzer && "Titel bearbeiten".equals(stage.getTitle()))
+                .map(window -> window.getScene().getRoot()).findFirst().orElse(null);
     }
 
     private static ListView<?> liste(Parent wurzel, String id) {

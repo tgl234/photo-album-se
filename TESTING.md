@@ -1,5 +1,28 @@
 # FrameVault – Testprotokoll
 
+## 22.11.2026 – NFA-05: formale Windows-Zehnerserie auf Toms Laptop (#14)
+
+Auf `2fbf5f2` mit gemeinsamem v2-Archiv, Scene 1280 × 800 bei 200 % Skalierung, Temurin
+21.0.13 und Akkubetrieb kalibriert und zehn frische JVMs gemessen (Intel Core Ultra 7 155U,
+32 GB, Windows 11 Home). **9/10 in höchstens 2.000 ms**, die neun erfolgreichen Läufe bei
+953,304–1.325,734 ms. Lauf 1 brauchte 6.808,149 ms und 46 Bildschirmaufnahmen; vermutet wird
+eine anfängliche Überdeckung durch PowerShell (nicht belegt). Je Lauf 30 Vorschauen vollständig
+sichtbar, Exit 0, Bestand unverändert. Das Zeitkriterium ist auf diesem Gerät erfüllt; der
+vereinbarte Akkubereich 40–80 % ist nicht belegt (Akkustand nicht protokolliert), und das
+Windows-Referenzgerät für die Abnahme ist noch offen.
+Einzelwerte, Bedingungen, Vorabproben und Vergleich mit Mac und Niklas' Gerät im
+[Prüfprotokoll](docs/pruefprotokolle/NFA-05_Windows_Zehnerserie_Tom_2026-11-22.md).
+
+## 22.11.2026 – NFA-05: formale Mac-Zehnerserie auf 2fbf5f2 (#14)
+
+Mit gemeinsamer v2-Last, Scene 1280 × 800 bei 2× Skalierung, Akku 80 % und deaktiviertem
+Energiesparmodus kalibriert und zehn frische JVMs gemessen. **10/10 in höchstens 2.000 ms**,
+457,454–540,136 ms inklusive Bildschirmprüfung. Je Lauf 30 Vorschauen vollständig sichtbar,
+Exit 0 und unveränderter Bestand. Die Einzelwerte, Messbedingungen und der
+Sichtnachweis stehen im [Prüfprotokoll](docs/pruefprotokolle/NFA-05_Mac_Zehnerserie_2026-11-22.md).
+Niklas meldete für Windows auf demselben Stand 0/10 bei 4,59–7,46 s. Die Windows-Rohdaten
+und die Ursachenklärung stehen aus.
+
 ## 19.11.2026 – PL-04: COV-06-Regressionstests für `DateiBildAnalyse` (Teil von #17)
 
 **Geändert:** nur [DateiBildAnalyseTest](src/test/java/de/dhbw/framevault/infrastructure/DateiBildAnalyseTest.java), Produktionscode unverändert. Sechs neue Fälle nach [COV-06](docs/COVERAGE.md) mit synthetischen 40 × 30-Bildern: PNG mit 12-Byte-`IHDR` und neu berechneter CRC-32, PNG mit erstem Block `IHDX` (Länge 13, CRC passend), PNG mit `IHDR`-Länge gleich Dateilänge, JPEG mit `APP0`-Segmentlänge 1 und 65.535 sowie – nach Robins Review – JPEG mit `SOS`-Segmentlänge 1. Je Fall wird die gültige Vergleichsdatei akzeptiert, die Variante als `KEIN_BILD` abgelehnt, und beide Dateien bleiben bytegleich. Zusätzlich muss schon die Strukturprüfung `istVollstaendig` die Variante ablehnen.
@@ -18,7 +41,7 @@ Ein erster Entwurf prüfte nur über `analysiere`; dabei blieben alle fünf Muta
 
 **Abdeckung `DateiBildAnalyse`** (JaCoCo, nur `DateiBildAnalyseTest`, sonst unveränderter Stand main `2fbf5f2`): vorher 34/132 Zweige und 15/128 Zeilen nicht ausgeführt, nachher 30/132 und 13/128. Zeilen 142, 152 und 197 jetzt mit allen Zweigen. Offen bleiben u. a. Zeile 160 (`IEND` mit Daten bzw. ohne `IDAT`) und Füll-/Restart-Marken im JPEG (176–193, 219–221); dafür hat COV-06 keine Varianten vorgegeben.
 
-**Tatsächlich ausgeführt:** `.\mvnw.cmd clean verify`, Windows 11 amd64, Oracle OpenJDK 25 (`25+36-3489`) mit Compilerziel Java 21, Maven 3.9.11, Ende 21:07:22 Europe/Berlin; Surefire-XML-Summe nach Löschen von `target`: **387 Tests, 0 Fehler/Fehlschläge, 23 übersprungen**. Nach der Reviewkorrektur erneut: **388 Tests, 0 Fehler/Fehlschläge, 23 übersprungen** (20.11.2026, Ende 22:29:58), Abdeckung unverändert 30/132 Zweige. (JavaFX- und Mess-Opt-ins ohne `-Dframevault.javafxTests=true`). Die gleiche Abdeckung von 30/132 Zweigen zeigt auch der vollständige Lauf. Kein JDK-21- oder macOS-Lauf durch mich.
+**Tatsächlich ausgeführt:** `.\mvnw.cmd clean verify`, Windows 11 amd64, Oracle OpenJDK 25 (`25+36-3489`) mit Compilerziel Java 21, Maven 3.9.11, Ende 21:07:22 Europe/Berlin; Surefire-XML-Summe nach Löschen von `target`: **387 Tests, 0 Fehler/Fehlschläge, 23 übersprungen**. Nach der Reviewkorrektur erneut: **388 Tests, 0 Fehler/Fehlschläge, 23 übersprungen** (20.11.2026, Ende 22:29:58), Abdeckung unverändert 30/132 Zweige. Nach Integration von main `91c0a82` (u. a. #49, #54, #55) erneut `clean verify` am 23.11.2026, Ende 20:13:22: **391 Tests, 0 Fehler/Fehlschläge, 26 übersprungen** (Opt-ins); Konflikt in TESTING additiv gelöst, alle Abschnitte beider Seiten erhalten. (JavaFX- und Mess-Opt-ins ohne `-Dframevault.javafxTests=true`). Die gleiche Abdeckung von 30/132 Zweigen zeigt auch der vollständige Lauf. Kein JDK-21- oder macOS-Lauf durch mich.
 
 ## 19.11.2026 – #45: Tooltip-Nachweise aus main integrieren
 
@@ -1203,3 +1226,44 @@ Niklas hat die Anwendung mit `.\mvnw.cmd javafx:run` gestartet und die damalige 
 **UC-02 / FA-06 – Album anzeigen:** Das Öffnen eines ausgewählten Albums und die Anzeige seiner Fotoeinträge wurden mit Testdaten geprüft. Damit ist der Anzeigeanteil von **AK-06.1** abgedeckt. Für die vollständige Abnahme muss derselbe Ablauf mit einem tatsächlich gespeicherten Album und zwei zugeordneten Fotos geprüft werden.
 
 Für spätere Integrations- und Abnahmetests bleiben die Anzeige echter Bilddateien, das erneute Laden nach einem Neustart und die Performanceprüfung nach **NFA-05** offen. Der dokumentierte lokale Lauf erfolgte unter Windows mit JDK 25. Ein Start mit JDK 21, ein Start auf macOS sowie Review und CI-Ergebnis für diesen Änderungsstand sind separat nachzuweisen.
+
+## 22.11.2026 – PL-05: Fototexte in der Einzelansicht (#18)
+
+Die Einzelansicht ruft für Titel und Beschreibung jeweils den vorhandenen ImportService
+im Schreib-Worker auf. Nach erfolgreichem Speichern übernehmen Einzelansicht und Galerie
+die zurückgegebene Textfassung. Die Regeln für Leerraum und Unicode-Codepoints bleiben im Dienst.
+
+Drei neue JavaFX-Fälle verwenden isolierte JSON- und Bilddateien und einen kontrollierten
+Koordinator. Geprüft wurden Vorbelegung, Speichern eines Titels mit 50 Emoji, Ablehnung
+zu langer Titel und Beschreibungen, Löschen einer Beschreibung durch Leerraum, Abbruch
+sowie Bestand, Fotoauswahl und unveränderte Bildkopie nach dem Dialog. Die beiden
+D6-Fälle prüfen den Hinweis und die Schreibsperre bei ausstehender Bereinigung und
+erforderlicher Wiederherstellung.
+
+| Prüfung unter Windows und Oracle JDK 21.0.12.1 | Ergebnis |
+| --- | --- |
+| Gezielte Import- und Navigationstests mit JavaFX-Opt-in | 63 bestanden |
+| JavaFX-Verify mit getrennten Forks nach Korrektur eines zu frühen UI-Zugriffs im neuen Test | 392 bestanden, 4 übersprungen, 1 Fehlschlag. Alle 16 Galerie-Fälle bestanden. Der bestehende native Tooltip-Test erhielt beim Mausaustritt keine bestätigte Bewegung. |
+| Derselbe native Tooltip-Test auf unverändertem `main` (`1e11efd`) | Gleicher Fehlschlag beim Mausaustritt. |
+| Standard-Verify mit deaktivierten JavaFX-Opt-ins | Build erfolgreich, 359 bestanden, 25 übersprungen. |
+
+Die macOS-Gegenprobe und die gemeinsame v1.0-Prüfung mit dem späteren Entfernungsdienst
+stehen aus. [KI-Nachweis](docs/ai-usage/pl-05-galerie.md#22112026--pl-05-fototexte-in-der-einzelansicht).
+
+## 22.11.2026 – #55: Schreibsperre bei unklarem Fototext-Bestand
+
+Der neue `MainJavaFxTest` startet die Anwendung mit isoliertem Bestand und echtem
+Dateikoordinator. Nach dem Öffnen eines Fotos verschiebt der Test die aktive
+`framevault-data.json` in eine Sicherungsdatei. Beim anschließenden Speicherversuch wirft der JSON-Speicher
+`UNKLARER_ZUSTAND`, bevor der Planer ausgeführt wird.
+
+Vor der Korrektur war der Test rot, weil Speichern erneut verfügbar wurde. Danach
+blieb der Dialog mit Wiederherstellungshinweis geöffnet. Eingabe und Speichern
+waren deaktiviert, Abbrechen war verfügbar. Nach dem Schließen blieben beide
+Textaktionen und der Import gesperrt. Die aktive Bestandsdatei wurde nicht neu
+angelegt. Sicherung, Original und FrameVault-Kopie blieben bytegleich.
+
+Unter Windows/JDK 21 bestanden die 88 gezielten Dienst-, Navigations-, Import-
+und JavaFX-Tests mit getrennten Forks. Der Standard-Verify war mit 359 erfolgreichen
+Tests und 26 übersprungenen Opt-ins grün. Der native Tooltip-Test gehört zum
+vorherigen Prüfstand. Das macOS-Nachreview für die Korrektur steht aus.

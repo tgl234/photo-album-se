@@ -42,6 +42,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |
 | D6 – Koordinatorvertrag und Fake | [d6-koordinator-vertrag.md](d6-koordinator-vertrag.md) | Kurzangaben vom 10.11.2026 |
 | Block 3 – Review des Klassendiagramms, ADR-004 | [architektur-klassendiagramm-review.md](architektur-klassendiagramm-review.md) | Toms Nachweis vom 18.11.2026 mit übernommenen, verworfenen und zurückgestellten Vorschlägen |
+| NFA-05 – Windows-Messung (Tom) | [pl-02-nfa05-windows-messung.md](pl-02-nfa05-windows-messung.md) | Toms Nachweis vom 22.11.2026 zu Messbefehlen, Kalibrierfehlern und Auswertung |
 
 ## Historischer Kontext und diese Umstellung
 

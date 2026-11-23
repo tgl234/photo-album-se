@@ -148,6 +148,27 @@ final class AlbumNavigationModell {
         }
     }
 
+    /** Aktualisiert die gespeicherten Texte in Einzelansicht und Galerie bei unveränderter Bildkopie. */
+    void fotoAktualisieren(Photo foto) {
+        if (geschlossen || zustand.album() == null || !zustand.album().id().equals(foto.albumId())
+                || zustand.fotos().stream().noneMatch(alt -> alt.id().equals(foto.id()))) {
+            return;
+        }
+        var fotos = zustand.fotos().stream().map(alt -> alt.id().equals(foto.id()) ? foto : alt).toList();
+        var bilder = zustand.bilder().stream().map(alt -> mitFototext(alt, foto)).toList();
+        FotoZustand detail = zustand.foto();
+        if (detail != null && detail.foto().id().equals(foto.id())) {
+            BildAnzeige bild = detail.bild() == null ? null : mitFototext(detail.bild(), foto);
+            detail = new FotoZustand(foto, bild, detail.laedt(), detail.fehler());
+        }
+        anzeigen(new Zustand(zustand.alben(), zustand.auswahl(), zustand.album(),
+                fotos, bilder, detail, zustand.laedt(), zustand.fehler()));
+    }
+
+    private static BildAnzeige mitFototext(BildAnzeige bild, Photo foto) {
+        return bild.foto().id().equals(foto.id()) ? new BildAnzeige(foto, bild.status(), bild.datei()) : bild;
+    }
+
     /** Eine Importantwort gehört immer ihrem ursprünglichen Album, auch nach einem Wechsel. */
     void nachImportLaden(AlbumId ziel) {
         if (geschlossen || zustand.album() == null || !zustand.album().id().equals(ziel)) {
@@ -224,7 +245,7 @@ final class AlbumNavigationModell {
         }
     }
 
-    private static String grund(RuntimeException fehler) {
+    static String grund(RuntimeException fehler) {
         if (fehler instanceof SpeicherFehler speicherFehler) {
             if (speicherFehler instanceof SpeicherFehler.OrdnerpfadBelegt) {
                 // Nur dieser feste Nutzertext wird übernommen, keine beliebigen Ausnahmetexte.

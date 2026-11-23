@@ -1,5 +1,6 @@
 package de.dhbw.framevault.ui;
 
+import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.ImportService;
@@ -7,6 +8,7 @@ import de.dhbw.framevault.application.ImportErgebnis;
 import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
+import de.dhbw.framevault.domain.FotoBeschreibung;
 import de.dhbw.framevault.domain.FotoTitel;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -32,6 +35,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -60,6 +64,9 @@ final class AlbumNavigation extends BorderPane {
     private AlbumId fotoAuswahlAlbum;
     private PhotoId fotoAuswahl;
     private final ImportAblauf importAblauf;
+    private final ImportService fototexte;
+    private final Executor schreibWorker;
+    private String fotoSchreibsperre = "";
     private final Button importieren = new Button("Fotos importieren …");
     private final Button importErgebnis = new Button("Importergebnis …");
     private final Label importHinweis = new Label();
@@ -98,6 +105,8 @@ final class AlbumNavigation extends BorderPane {
         this.service = service;
         this.hintergrund = hintergrund;
         this.dateiauswahl = dateiauswahl;
+        fototexte = importe.orElse(null);
+        schreibWorker = importWorker;
         this.loeschAblauf = new AlbumLoeschAblauf(service, hintergrund, Platform::runLater,
                 new AlbumLoeschAblauf.Oberflaeche() {
                     @Override
@@ -413,7 +422,18 @@ final class AlbumNavigation extends BorderPane {
         BildVorschau bild = neueVorschau(640, 360, true);
         bild.setId("einzelbild");
         VBox inhalt = new VBox(12, zurueck, ueberschrift(zustand.album().name().wert()),
-                metadaten(foto.foto()), new HBox(8, vorheriges, naechstes, neuLaden), bild);
+                metadaten(foto.foto()), new HBox(8, vorheriges, naechstes, neuLaden));
+        if (fototexte != null) {
+            inhalt.getChildren().add(fotoTextAktionen(foto));
+            Label sperre = new Label();
+            sperre.setId("foto-schreibsperre");
+            sperre.setWrapText(true);
+            sperre.textProperty().bind(sperrHinweis.textProperty());
+            sperre.visibleProperty().bind(sperre.textProperty().isNotEmpty());
+            sperre.managedProperty().bind(sperre.visibleProperty());
+            inhalt.getChildren().add(sperre);
+        }
+        inhalt.getChildren().add(bild);
         if (foto.laedt()) {
             bild.hinweis("Foto wird geladen …");
         } else if (!foto.fehler().isEmpty()) {
@@ -428,6 +448,49 @@ final class AlbumNavigation extends BorderPane {
         rollen.setFitToWidth(true);
         setCenter(rollen);
         zurueck.requestFocus();
+    }
+
+    private FlowPane fotoTextAktionen(AlbumNavigationModell.FotoZustand zustand) {
+        Photo foto = zustand.foto();
+        Button titel = new Button("Titel bearbeiten …");
+        titel.setId("foto-titel-bearbeiten");
+        titel.setOnAction(ereignis -> fotoTextBearbeiten("Titel", FotoTitel.MAX_LAENGE, 2,
+                foto.titel().map(FotoTitel::wert).orElse(""), text -> fototexte.aendereTitel(foto.id(), text)));
+        Button beschreibung = new Button("Beschreibung bearbeiten …");
+        beschreibung.setId("foto-beschreibung-bearbeiten");
+        beschreibung.setOnAction(ereignis -> fotoTextBearbeiten("Beschreibung", FotoBeschreibung.MAX_LAENGE, 5,
+                foto.beschreibung().map(FotoBeschreibung::wert).orElse(""),
+                text -> fototexte.aendereBeschreibung(foto.id(), text)));
+        FlowPane aktionen = new FlowPane(8, 8, titel, beschreibung);
+        if (zustand.laedt() || !zustand.fehler().isEmpty()) {
+            aktionen.setDisable(true);
+        } else {
+            aktionen.disableProperty().bind(gesperrt);
+        }
+        return aktionen;
+    }
+
+    private void fotoTextBearbeiten(String feld, int grenze, int zeilen, String startwert,
+                                    Function<String, AenderungsErgebnis<Photo>> speichern) {
+        FotoTextFormular.zeigen(fenster(), feld, grenze, zeilen, startwert, schreibWorker, speichern, gesperrt,
+                () -> fotoSchreibsperreSetzen(AenderungsMeldungen.WIEDERHERSTELLUNG))
+                .ifPresent(ergebnis -> {
+                    switch (ergebnis) {
+                        case AenderungsErgebnis.Abgeschlossen<Photo> ok -> modell.fotoAktualisieren(ok.wert());
+                        case AenderungsErgebnis.BereinigungAusstehend<Photo> ok -> {
+                            fotoSchreibsperreSetzen(AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND);
+                            modell.fotoAktualisieren(ok.wert());
+                        }
+                        case AenderungsErgebnis.WiederherstellungErforderlich<Photo> unklar ->
+                                fotoSchreibsperreSetzen(AenderungsMeldungen.WIEDERHERSTELLUNG);
+                        case AenderungsErgebnis.NichtUebernommen<Photo> ignoriert -> { }
+                    }
+                });
+    }
+
+    private void fotoSchreibsperreSetzen(String hinweis) {
+        fotoSchreibsperre = hinweis;
+        importZustandAnzeigen();
     }
 
     private Button fotoWechsel(String text, String id, List<Photo> fotos, int position) {
@@ -495,6 +558,9 @@ final class AlbumNavigation extends BorderPane {
     }
 
     private String schreibSperre() {
+        if (!fotoSchreibsperre.isEmpty()) {
+            return fotoSchreibsperre;
+        }
         return importAblauf == null ? AenderungsMeldungen.sperrHinweis(service.bearbeitungsZustand())
                 : importAblauf.sperrHinweis();
     }
