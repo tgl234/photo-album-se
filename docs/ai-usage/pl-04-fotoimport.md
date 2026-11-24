@@ -8,10 +8,10 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 
 ## Kurzangaben
 
-- **Zeitraum:** 06.–19.11.2026
+- **Zeitraum:** 06.–24.11.2026
 - **Person:** Joseph
 - **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5)
-- **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport und Fototexten, Anbindung an den Änderungskoordinator (D6)
+- **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport, Fototexten und Foto entfernen, Anbindung an den Änderungskoordinator (D6)
 - **Übernommen:** Antworten A–M nach Abstimmung im Team; Klassen und Tests nach Datenvertrag und Koordinatorvertrag
 - **Verworfen / geändert:** **Verworfen:** eigene Fassungen von `FotoTitel`/`FotoBeschreibung`/`Bildformat`, die Toms Klassen auf `main` gedoppelt hätten. **Nicht freigegeben:** direkter Übernahmeweg Kopie → Speichern → Verwerfen (Lennart, Tom); ersetzt durch Toms `Aenderungskoordinator` (PR #24). **Korrigiert:** gescheitertes Verwerfen wurde still übergangen (Lennart); `BildAnalyse` akzeptierte abgeschnittene und beschädigte Bilder (Review Niklas, PR #19); Ladefehler im Koordinator fehlte im Abbruchkonzept (Tom, Lennart); unveränderte Fototexte wurden vor der Koordinatorsperre als abgeschlossen gemeldet (Review Lennart, PR #30).
 - **Eigene Prüfung:** `.\mvnw.cmd verify` unter Windows; siehe Einzelnachweis
@@ -68,3 +68,12 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 - **Kritische Bewertung:** Das Diagramm wurde aus dem Code von main `19660ff` abgeleitet (`ImportAblauf`, `ImportService`, `DateiAenderungskoordinator`, `Bestand`, `DateiBildAblage`) und nicht aus Folienbeispielen. Abweichend vom Folienbeispiel prüft nicht ein `Album`-Objekt die Regeln, sondern `Bestand.pruefeHinzufuegen`; das entspricht Datenvertrag H. Der erste Entwurf enthielt Semikolons in Notizen, die Mermaid als Trennzeichen liest, und abweichende Nachrichtennummern in der Tabelle; beides vor dem Commit korrigiert. Interne Schritte des Dateikoordinators (Journalinhalt, `.tmp`-Kopie, Recovery-Ordner) sind bewusst zusammengefasst.
 - **Eigene Prüfung:** Diagramm lokal mit Mermaid 10.9.1 im Browser gerendert, ohne Syntaxfehler. Alle relativen Links geprüft. Kein Code geändert, deshalb kein Maven-Lauf. Review durch Niklas steht aus.
 - **Nachtrag 20.11.2026 – Review Niklas (#49):** Der Entwurf endete beim Bericht an die Oberfläche und zeigte die Kapazitätsablehnung nur als Zusatzgrund. Ergänzt aus `ImportAblauf.abschliessen`, `AlbumNavigation.importAbgeschlossen` und `AlbumNavigationModell.nachImportLaden`: Abschluss auf dem JavaFX-Thread, Neuladen der Galerie über `BildAnzeigeService.bilderVon` nur nach mindestens einem Erfolg und nur für das geöffnete Zielalbum, nicht modales Ergebnisfenster, Sonderfälle Einzelfoto offen und anderes Album. Eigener Zweig „Album voll, kein Duplikat“. Nummern der Zuordnungstabelle neu vergeben, main `60ccc98` integriert und den Architekturverweis auf die Datei gesetzt (#46 inzwischen gemergt). Erneut mit Mermaid 10.9.1 gerendert, Links geprüft; kein Maven-Lauf.
+
+## 24.11.2026 – Foto entfernen im Dienst (UC-07, GR-15)
+
+- **Aufgabe:** Anwendungsdienst für „Foto entfernen“ über den vorhandenen Koordinator, damit Niklas seine Löschmaske anbinden kann (Restplan Lennart, 24.11.).
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5), wie oben.
+- **Auftrag (gekürzt):** „Lies dir den Chat durch, mach weiter und sag mir, was ich machen muss.“
+- **Ergebnis:** `Bestand.ohneFoto`, `ImportService.entferne(AlbumId, PhotoId)` mit `Plan.mitEntfernen` nach dem Muster von `AlbumService.loeschen`, Datenvertrag „Joseph N“, 18 Tests in Domäne, Dienst und Integration mit echtem Dateikoordinator.
+- **Kritische Bewertung:** Platzierung im `ImportService` statt im `AlbumService`, weil dort schon die Fototexte liegen (Fotoanwendung laut Umsetzungsplan). Die `AlbumId` im Aufruf ist für v1.0 fachlich redundant, verhindert aber, dass eine veraltete Anzeige ein Foto eines anderen Albums entfernt, und passt zur v1.1-Regel, bei der nur eine Zuordnung entfernt wird. Vor dem Commit geprüft, ob eine schon fehlende Kopie das Entfernen blockiert: Der Koordinator überspringt sie, ein Test sichert das ab. Ein eigener Absturztest für das Einzelfoto fehlt; der Koordinator ist dafür beim Albumlöschen geprüft.
+- **Eigene Prüfung:** Siehe TESTING, Abschnitt 24.11.2026. Oberfläche und macOS nicht geprüft.
