@@ -1,0 +1,335 @@
+/* FrameVault: matte Galerie-Oberfläche. Die Farbwerte gelten auch für eigene Popup-Fenster. */
+.framevault,
+.framevault-tooltip {
+    -fv-hintergrund: #151a22;
+    -fv-flaeche: #202833;
+    -fv-eingabe: #181f29;
+    -fv-hover: #2b3748;
+    -fv-linie: #48566b;
+    -fv-text: #f2f5fa;
+    -fv-leise: #aebacf;
+    -fv-mint: #91e8c2;
+    -fv-mint-hell: #aaf1d4;
+    -fv-tinte: #13251f;
+    -fv-koralle: #f5a6a1;
+    -fv-koralle-hell: #ffc1bb;
+    -fv-warnung: #f3cb86;
+    -fx-base: -fv-flaeche;
+    -fx-background: -fv-hintergrund;
+    -fx-control-inner-background: -fv-eingabe;
+    -fx-accent: -fv-mint;
+    -fx-focus-color: -fv-mint;
+    -fx-faint-focus-color: transparent;
+    -fx-text-base-color: -fv-text;
+    -fx-text-background-color: -fv-text;
+    -fx-font-size: 14px;
+    -fx-font-family: "System";
+}
+.framevault {
+    -fx-background-color: -fv-hintergrund;
+}
+.framevault .label {
+    -fx-text-fill: -fv-text;
+}
+.framevault .leiser-text {
+    -fx-text-fill: -fv-leise;
+}
+.framevault .warn-hinweis {
+    -fx-text-fill: -fv-warnung;
+}
+.framevault .formular-meldung {
+    -fx-text-fill: -fv-koralle;
+}
+.framevault .formular-meldung:beschaeftigt {
+    -fx-text-fill: -fv-leise;
+}
+.framevault .seiten-titel {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+}
+.framevault .markenleiste {
+    -fx-padding: 0 0 11 0;
+    -fx-border-color: transparent transparent -fv-linie transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.framevault .rahmenzeichen {
+    -fx-stroke: -fv-mint;
+    -fx-stroke-width: 2;
+    -fx-fill: transparent;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.framevault .wortmarke {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.framevault .button {
+    -fx-background-color: -fv-flaeche;
+    -fx-background-insets: 0;
+    -fx-background-radius: 9;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-text-fill: -fv-text;
+    -fx-font-weight: bold;
+    -fx-padding: 7 13 7 13;
+    -fx-cursor: hand;
+}
+.framevault .button:hover {
+    -fx-background-color: -fv-hover;
+}
+.framevault .button:pressed {
+    -fx-background-color: -fv-eingabe;
+}
+.framevault .button.aktion-primaer {
+    -fx-background-color: -fv-mint;
+    -fx-border-color: -fv-mint;
+    -fx-text-fill: -fv-tinte;
+}
+.framevault .button.aktion-primaer:hover {
+    -fx-background-color: -fv-mint-hell;
+}
+.framevault .button.aktion-primaer:pressed {
+    -fx-background-color: #74c8a2;
+}
+.framevault .button.aktion-loeschen {
+    -fx-background-color: -fv-koralle;
+    -fx-border-color: -fv-koralle;
+    -fx-text-fill: #2d1a1d;
+}
+.framevault .button.aktion-loeschen:hover {
+    -fx-background-color: -fv-koralle-hell;
+}
+.framevault .button.aktion-loeschen:pressed {
+    -fx-background-color: #dd8885;
+}
+.framevault .button:focused,
+.framevault .button.aktion-primaer:focused,
+.framevault .button.aktion-loeschen:focused {
+    -fx-border-color: -fv-mint;
+    -fx-background-insets: 2;
+}
+.framevault .button:disabled,
+.framevault .button.aktion-primaer:disabled,
+.framevault .button.aktion-loeschen:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: -fv-eingabe;
+    -fx-border-color: #353f51;
+    -fx-text-fill: #8998af;
+    -fx-cursor: default;
+}
+.framevault .text-field,
+.framevault .text-area {
+    -fx-background-color: -fv-eingabe;
+    -fx-background-insets: 0;
+    -fx-background-radius: 9;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-text-fill: -fv-text;
+    -fx-prompt-text-fill: -fv-leise;
+    -fx-highlight-fill: -fv-mint;
+    -fx-highlight-text-fill: -fv-tinte;
+    -fx-padding: 8 11 8 11;
+}
+.framevault .text-area > .scroll-pane,
+.framevault .text-area .content {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.framevault .text-field:focused,
+.framevault .text-area:focused {
+    -fx-border-color: -fv-mint;
+    -fx-effect: dropshadow(gaussian, #91e8c24c, 5, 0.3, 0, 0);
+}
+.framevault .text-field:disabled,
+.framevault .text-area:disabled {
+    -fx-opacity: 0.76;
+}
+.framevault .list-view,
+.framevault .scroll-pane,
+.framevault .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+.framevault .list-view {
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 8;
+}
+.framevault .list-view:focused {
+    -fx-border-color: -fv-mint;
+}
+.framevault .list-cell {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-text-fill: -fv-text;
+}
+.framevault .album-eintrag {
+    -fx-padding: 3 0 3 0;
+}
+.framevault .album-karte {
+    -fx-background-color: -fv-flaeche;
+    -fx-background-radius: 11;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 11;
+    -fx-padding: 12 15 12 15;
+}
+.framevault .album-eintrag:filled:hover .album-karte {
+    -fx-background-color: -fv-hover;
+}
+.framevault .album-eintrag:selected .album-karte {
+    -fx-background-color: #263c3b;
+    -fx-border-color: -fv-mint;
+}
+.framevault .album-name {
+    -fx-font-weight: bold;
+}
+.framevault .album-symbol {
+    -fx-background-color: -fv-eingabe;
+    -fx-background-radius: 7;
+    -fx-padding: 7;
+}
+.framevault .foto-kachel,
+.framevault .foto-kachel:hover,
+.framevault .foto-kachel:disabled {
+    -fx-padding: 4;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-width: 2;
+    -fx-background-color: -fv-flaeche;
+    -fx-border-color: -fv-flaeche;
+}
+.framevault .foto-kachel:hover {
+    -fx-background-color: -fv-hover;
+    -fx-border-color: -fv-linie;
+}
+.framevault .foto-kachel:ausgewaehlt {
+    -fx-background-color: #263c3b;
+    -fx-border-color: -fv-mint;
+}
+.framevault .kachel-titel {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.framevault .kachel-marke {
+    -fx-text-fill: -fv-mint;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.framevault .bildvorschau {
+    -fx-background-color: -fv-eingabe;
+    -fx-background-radius: 6;
+}
+.framevault .bildplatzhalter {
+    -fx-text-fill: -fv-leise;
+    -fx-font-size: 12px;
+}
+.framevault .foto-daten {
+    -fx-background-color: -fv-flaeche;
+    -fx-background-radius: 11;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 11;
+    -fx-padding: 12 15 12 15;
+}
+.framevault .foto-titel {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+.framevault .scroll-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 0 1 0 1;
+}
+.framevault .scroll-bar .track {
+    -fx-background-color: transparent;
+}
+.framevault .scroll-bar .thumb {
+    -fx-background-color: #536175;
+    -fx-background-radius: 6;
+    -fx-background-insets: 2;
+}
+.framevault .scroll-bar .thumb:hover {
+    -fx-background-color: #78879e;
+}
+.framevault .scroll-bar .increment-button,
+.framevault .scroll-bar .decrement-button,
+.framevault .scroll-bar .increment-arrow,
+.framevault .scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.framevault .table-view {
+    -fx-background-color: -fv-flaeche;
+    -fx-background-insets: 0;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4;
+    -fx-table-cell-border-color: transparent;
+}
+.framevault .table-view .column-header-background,
+.framevault .table-view .column-header,
+.framevault .table-view .filler {
+    -fx-background-color: -fv-hover;
+}
+.framevault .table-view .column-header .label {
+    -fx-alignment: center-left;
+    -fx-padding: 0 8 0 8;
+}
+.framevault .table-view .table-row-cell {
+    -fx-background-color: -fv-flaeche;
+    -fx-background-insets: 0;
+}
+.framevault .table-view .table-row-cell:filled:odd {
+    -fx-background-color: -fv-eingabe;
+}
+.framevault .table-view .table-row-cell:filled:selected {
+    -fx-background-color: #263c3b;
+}
+.framevault .table-view .table-cell {
+    -fx-padding: 6 8 6 8;
+}
+.framevault.framevault-dialog {
+    -fx-background-color: -fv-flaeche;
+    -fx-background-insets: 0;
+    -fx-background-radius: 15;
+    -fx-border-color: #607086;
+    -fx-border-radius: 15;
+    -fx-border-width: 1;
+    -fx-padding: 24;
+}
+.framevault-dialog .dialog-titel {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 15 0;
+}
+.framevault-dialog .button-bar {
+    -fx-border-color: -fv-linie transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 12 0 0 0;
+}
+.framevault-dialog .button-bar > .container {
+    -fx-padding: 0;
+}
+.framevault-dialog .button-bar .button {
+    -fx-padding: 9 14 9 14;
+}
+.framevault-dialog .original-hinweis {
+    -fx-background-color: -fv-eingabe;
+    -fx-background-radius: 9;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 9;
+    -fx-padding: 9 11 9 11;
+}
+.framevault-tooltip {
+    -fx-background-color: #303c50;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -fv-linie;
+    -fx-border-radius: 8;
+    -fx-text-fill: -fv-text;
+    -fx-padding: 8 10 8 10;
+    -fx-font-size: 13px;
+}

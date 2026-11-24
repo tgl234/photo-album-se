@@ -4,6 +4,31 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
+
+- **Auftrag:** Lennarts Reviewbefund unter Windows nachvollziehen und den
+  sichtbaren Tastaturfokus in beiden Listen wiederherstellen.
+- **Entscheidung:** Codex ergänzte einen gemeinsamen CSS-Rahmen um die Listen.
+  Die Auswahlmarkierung auf Karten und Kacheln bleibt davon unabhängig. Ein
+  transparenter Rahmen ohne Fokus reserviert dieselbe Fläche.
+- **Prüfung:** Neue JavaFX-Fälle für Tab und Umschalt+Tab schlugen vor dem Fix
+  in beiden Ansichten fehl und bestanden danach. Der Standardlauf und die
+  Galerietests mit 30 sichtbaren Kacheln blieben grün.
+  [Testprotokoll](../../TESTING.md#24112026--56-tastaturfokus-in-albumliste-und-galerie).
+
+## 22.11.2026 – PL-05: FrameVault-Design
+
+- **Auftrag:** Niklas bat um einen visuellen Entwurf für die JavaFX-Masken und
+  anschließend um dessen Umsetzung und vollständige Prüfung. Codex setzte
+  den freigegebenen Entwurf als gemeinsames Stylesheet und JavaFX-Layout um.
+- **Entscheidung:** Graphitflächen, Mint für primäre Aktionen und Fokus und
+  Koralle für bestätigtes Löschen. Statt eines Bildes als Dialogoberfläche
+  bleiben Eingaben, Hinweise und Schaltflächen interaktive JavaFX-Controls.
+  Der Dateidialog bleibt systemnativ.
+- **Prüfung:** Codex prüfte Build, Testläufe und Fensteraufnahmen mit lokalem
+  Beispielbestand. Die native Tooltip-Probe wurde auf einem Stand vor dem
+  Design gegengeprüft. [Testprotokoll](../../TESTING.md#22112026--pl-05-framevault-design-unter-windows-18).
+
 ## 19.11.2026 – #36: macOS-Prüfanleitung aktualisieren
 
 - **Auftrag und Werkzeuge:** Codex hat PR-Stand und CI mit GitHub abgeglichen, Apples

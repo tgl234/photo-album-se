@@ -9,7 +9,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
-import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -17,6 +16,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -49,10 +49,7 @@ final class AlbumFormular {
             Function<Consumer<AlbumFormularModell.Zustand>, AlbumFormularModell> modellFabrik) {
         Dialog<NamensErgebnis> dialog = new Dialog<>();
         dialog.setTitle(titel);
-        dialog.setHeaderText(null);
-        if (besitzer != null) {
-            dialog.initOwner(besitzer);
-        }
+        FrameVaultStil.dialog(dialog, besitzer);
 
         TextField name = new TextField(startwert);
         name.setPromptText("z. B. Urlaub 2026");
@@ -61,7 +58,7 @@ final class AlbumFormular {
         Label fehler = new Label();
         fehler.setWrapText(true);
         fehler.setMaxWidth(420);
-        fehler.setStyle("-fx-text-fill: #b00020;");
+        fehler.getStyleClass().add("formular-meldung");
         fehler.setVisible(false);
         fehler.setManaged(false);
         ProgressIndicator fortschritt = new ProgressIndicator();
@@ -70,10 +67,16 @@ final class AlbumFormular {
 
         ButtonType speichernTyp = new ButtonType(aktion, ButtonType.OK.getButtonData());
         dialog.getDialogPane().getButtonTypes().addAll(speichernTyp, ButtonType.CANCEL);
-        VBox inhalt = new VBox(8, new Label("Albumname (1–50 Zeichen):"), new HBox(8, name, fortschritt), fehler);
-        inhalt.setPadding(new Insets(12, 4, 4, 4));
+        Label beschriftung = new Label("Albumname");
+        beschriftung.setLabelFor(name);
+        Label laenge = new Label("1 bis 50 Zeichen");
+        laenge.getStyleClass().add("leiser-text");
+        HBox.setHgrow(name, Priority.ALWAYS);
+        fortschritt.managedProperty().bind(fortschritt.visibleProperty());
+        VBox inhalt = new VBox(8, beschriftung, new HBox(8, name, fortschritt), laenge, fehler);
         dialog.getDialogPane().setContent(inhalt);
         Node speichern = dialog.getDialogPane().lookupButton(speichernTyp);
+        speichern.getStyleClass().add("aktion-primaer");
         Node abbrechen = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
 
         Anzeige anzeige = new Anzeige(dialog, name, fehler, fortschritt, speichern, abbrechen);

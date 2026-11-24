@@ -19,6 +19,8 @@ final class AenderungsMeldungen {
             "Änderungen sind gerade gesperrt, weil eine frühere Speicherung nicht vollständig abgeschlossen wurde. "
                     + "Bitte FrameVault neu starten.";
 
+    static final String ALBUM_ORIGINALE = "Deine Originaldateien bleiben erhalten.";
+
     private AenderungsMeldungen() {
     }
 
@@ -26,7 +28,7 @@ final class AenderungsMeldungen {
     static String loeschFrage(String albumName, int anzahlFotos) {
         String fotos = anzahlFotos == 1 ? "1 Foto" : anzahlFotos + " Fotos";
         return "Album „" + albumName + "“ mit " + fotos + " löschen? Die Fotos und ihre Kopien in FrameVault "
-                + "werden gelöscht; deine Originaldateien bleiben erhalten. Das lässt sich nicht rückgängig machen.";
+                + "werden endgültig gelöscht.";
     }
 
     /** Hinweis für die Übersicht, solange Änderungen gesperrt sind; leer, wenn erlaubt. */

@@ -329,6 +329,7 @@ class KachelTooltipJavaFxTest {
                 // durch die vorhandene Desktop-Zeigerposition erhalten.
                 galerie.setMouseTransparent(!nativeMaus);
                 Stage s = new Stage();
+                FrameVaultStil.anwenden(galerie);
                 s.setScene(new Scene(galerie, 1280, 800));
                 s.show(); s.centerOnScreen(); s.toFront(); s.requestFocus();
                 galerie.applyCss(); galerie.layout();

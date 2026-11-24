@@ -21,9 +21,11 @@ import java.util.concurrent.Executor;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -38,6 +40,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.stage.FileChooser;
@@ -131,6 +134,7 @@ final class AlbumNavigation extends BorderPane {
         importAblauf = importe.map(dienst -> new ImportAblauf(service, dienst, importWorker, Platform::runLater,
                 this::importZustandAnzeigen, this::importAbgeschlossen)).orElse(null);
         importieren.setId("fotos-importieren");
+        importieren.getStyleClass().add("aktion-primaer");
         importieren.setOnAction(event -> dateienWaehlen());
         importErgebnis.setId("import-ergebnis-oeffnen");
         importErgebnis.setOnAction(event -> {
@@ -140,13 +144,22 @@ final class AlbumNavigation extends BorderPane {
             }
         });
         importHinweis.setWrapText(true);
+        importHinweis.getStyleClass().add("warn-hinweis");
         importHinweis.visibleProperty().bind(importHinweis.textProperty().isNotEmpty());
         importHinweis.managedProperty().bind(importHinweis.visibleProperty());
         albumListe.setPlaceholder(leerHinweis);
         albumListe.setId("alben");
         albumListe.setAccessibleText("Alben");
         albumListe.setCellFactory(liste -> new ListCell<>() {
+            private final Label name = new Label();
+            private final HBox karte = new HBox(12, new StackPane(FrameVaultStil.rahmenzeichen()), name);
             {
+                getStyleClass().add("album-eintrag");
+                karte.setAlignment(Pos.CENTER_LEFT);
+                karte.getStyleClass().add("album-karte");
+                karte.getChildren().getFirst().getStyleClass().add("album-symbol");
+                name.getStyleClass().add("album-name");
+                name.setWrapText(true);
                 setOnMouseClicked(event -> {
                     if (event.getButton() == MouseButton.PRIMARY
                             && event.getClickCount() == 2 && !isEmpty()) {
@@ -158,8 +171,10 @@ final class AlbumNavigation extends BorderPane {
             @Override
             protected void updateItem(Album album, boolean leer) {
                 super.updateItem(album, leer);
-                setText(leer || album == null ? null
-                        : album.name().wert());
+                boolean sichtbar = !leer && album != null;
+                name.setText(sichtbar ? album.name().wert() : "");
+                setAccessibleText(sichtbar ? album.name().wert() : null);
+                setGraphic(sichtbar ? karte : null);
             }
         });
         albumListe.setOnKeyPressed(event -> {
@@ -182,6 +197,7 @@ final class AlbumNavigation extends BorderPane {
         aktualisieren.setOnAction(event -> modell.uebersichtLaden());
 
         Button neu = new Button("Neues Album …");
+        neu.getStyleClass().add("aktion-primaer");
         neu.disableProperty().bind(albumListe.disabledProperty().or(gesperrt));
         neu.setOnAction(event -> albumErstellen());
         Button umbenennen = new Button("Umbenennen …");
@@ -194,13 +210,13 @@ final class AlbumNavigation extends BorderPane {
                 .or(albumListe.disabledProperty()).or(gesperrt));
         loeschen.setOnAction(event -> auswahlLoeschen());
         sperrHinweis.setWrapText(true);
-        sperrHinweis.setStyle("-fx-text-fill: #8a4b00;");
+        sperrHinweis.getStyleClass().add("warn-hinweis");
         sperrHinweis.visibleProperty().bind(gesperrt);
         sperrHinweis.managedProperty().bind(gesperrt);
 
-        uebersicht = new VBox(12, ueberschrift("Albumübersicht"),
-                new Label("Album auswählen und öffnen oder ein neues Album anlegen."), sperrHinweis, status,
-                albumListe, new HBox(8, oeffnen, neu, umbenennen, loeschen, aktualisieren));
+        uebersicht = new VBox(13, ueberschrift("Albumübersicht"),
+                new FlowPane(8, 8, neu, oeffnen, umbenennen, loeschen, aktualisieren),
+                sperrHinweis, status, albumListe);
         VBox.setVgrow(albumListe, Priority.ALWAYS);
         setCenter(uebersicht);
         modell.uebersichtLaden();
@@ -231,10 +247,7 @@ final class AlbumNavigation extends BorderPane {
         ergebnis.filter(NamensErgebnis::angepasst).ifPresent(e -> {
             Alert hinweis = new Alert(Alert.AlertType.INFORMATION, e.hinweis(), ButtonType.OK);
             hinweis.setTitle("Name angepasst");
-            hinweis.setHeaderText(null);
-            if (fenster() != null) {
-                hinweis.initOwner(fenster());
-            }
+            FrameVaultStil.dialog(hinweis, fenster());
             hinweis.showAndWait();
         });
     }
@@ -252,15 +265,16 @@ final class AlbumNavigation extends BorderPane {
     /** Bestätigung mit Name, Fotoanzahl und Originalschutz (GR-08); „Abbrechen“ ist Standard. */
     private void loeschenBestaetigen(AlbumService.LoeschInfo info, Runnable loeschen, Runnable abbrechen) {
         ButtonType loeschenTyp = new ButtonType("Löschen", ButtonType.OK.getButtonData());
+        String folgen = AenderungsMeldungen.loeschFrage(info.album().name().wert(), info.anzahlFotos());
         Alert frage = new Alert(Alert.AlertType.CONFIRMATION,
-                AenderungsMeldungen.loeschFrage(info.album().name().wert(), info.anzahlFotos()),
-                loeschenTyp, ButtonType.CANCEL);
+                folgen + " " + AenderungsMeldungen.ALBUM_ORIGINALE, loeschenTyp, ButtonType.CANCEL);
+        frage.getDialogPane().setContent(new VBox(12, FrameVaultStil.dialogText(folgen),
+                FrameVaultStil.originalHinweis(AenderungsMeldungen.ALBUM_ORIGINALE)));
         frage.setTitle("Album löschen");
-        frage.setHeaderText(null);
-        if (fenster() != null) {
-            frage.initOwner(fenster());
-        }
-        ((Button) frage.getDialogPane().lookupButton(loeschenTyp)).setDefaultButton(false);
+        FrameVaultStil.dialog(frage, fenster());
+        Button bestaetigen = (Button) frage.getDialogPane().lookupButton(loeschenTyp);
+        bestaetigen.getStyleClass().add("aktion-loeschen");
+        bestaetigen.setDefaultButton(false);
         ((Button) frage.getDialogPane().lookupButton(ButtonType.CANCEL)).setDefaultButton(true);
         if (frage.showAndWait().filter(loeschenTyp::equals).isPresent()) {
             loeschen.run();
@@ -272,10 +286,7 @@ final class AlbumNavigation extends BorderPane {
     private void hinweisZeigen(String text, boolean fehler) {
         Alert hinweis = new Alert(fehler ? Alert.AlertType.ERROR : Alert.AlertType.INFORMATION, text, ButtonType.OK);
         hinweis.setTitle("Album löschen");
-        hinweis.setHeaderText(null);
-        if (fenster() != null) {
-            hinweis.initOwner(fenster());
-        }
+        FrameVaultStil.dialog(hinweis, fenster());
         hinweis.showAndWait();
     }
 
@@ -334,9 +345,9 @@ final class AlbumNavigation extends BorderPane {
 
         VBox albumStatus = new VBox(8);
         zeigeStatus(albumStatus, zustand, "Fotoeinträge werden geladen …");
-        HBox aktionen = new HBox(8, zurueck);
+        FlowPane aktionen = new FlowPane(8, 8, zurueck);
         if (importAblauf != null) { aktionen.getChildren().addAll(importieren, importErgebnis); }
-        VBox albumAnsicht = new VBox(12, aktionen, ueberschrift(album.name().wert()), albumStatus);
+        VBox albumAnsicht = new VBox(8, aktionen, ueberschrift(album.name().wert()), albumStatus);
         if (importAblauf != null) { albumAnsicht.getChildren().add(importHinweis); }
         if (zustand.laedt() || !zustand.fehler().isEmpty()) {
             setCenter(albumAnsicht);
@@ -395,7 +406,7 @@ final class AlbumNavigation extends BorderPane {
         neuLaden.setId("album-neu-laden");
         neuLaden.setOnAction(event -> modell.erneutLaden());
         albumAnsicht.getChildren().addAll(new Label(fotoAnzahl(zustand.fotos().size())), galerie,
-                new HBox(8, fotoOeffnen, neuLaden));
+                new FlowPane(8, 8, fotoOeffnen, neuLaden));
         VBox.setVgrow(galerie, Priority.ALWAYS);
         setCenter(albumAnsicht);
     }
@@ -421,19 +432,30 @@ final class AlbumNavigation extends BorderPane {
         neuLaden.setOnAction(event -> modell.erneutLaden());
         BildVorschau bild = neueVorschau(640, 360, true);
         bild.setId("einzelbild");
-        VBox inhalt = new VBox(12, zurueck, ueberschrift(zustand.album().name().wert()),
-                metadaten(foto.foto()), new HBox(8, vorheriges, naechstes, neuLaden));
+        VBox inhalt = new VBox(12, zurueck, ueberschrift(zustand.album().name().wert()));
+        VBox details = metadaten(foto.foto());
+        details.getStyleClass().add("foto-daten");
         if (fototexte != null) {
-            inhalt.getChildren().add(fotoTextAktionen(foto));
+            details.getChildren().add(fotoTextAktionen(foto));
             Label sperre = new Label();
             sperre.setId("foto-schreibsperre");
+            sperre.getStyleClass().add("warn-hinweis");
             sperre.setWrapText(true);
             sperre.textProperty().bind(sperrHinweis.textProperty());
             sperre.visibleProperty().bind(sperre.textProperty().isNotEmpty());
             sperre.managedProperty().bind(sperre.visibleProperty());
-            inhalt.getChildren().add(sperre);
+            details.getChildren().add(sperre);
         }
-        inhalt.getChildren().add(bild);
+        // Neben dem Bild, bei kleinen Fensterbreiten darunter.
+        FlowPane fotoBereich = new FlowPane(14, 14, bild, details);
+        bild.prefWidthProperty().bind(Bindings.max(1,
+                fotoBereich.widthProperty().subtract(Bindings.when(
+                        fotoBereich.widthProperty().greaterThanOrEqualTo(880)).then(329).otherwise(0))));
+        details.prefWidthProperty().bind(Bindings.when(
+                fotoBereich.widthProperty().greaterThanOrEqualTo(880)).then(315.0)
+                .otherwise(fotoBereich.widthProperty()));
+        details.setMinWidth(0);
+        inhalt.getChildren().addAll(new FlowPane(8, 8, vorheriges, naechstes, neuLaden), fotoBereich);
         if (foto.laedt()) {
             bild.hinweis("Foto wird geladen …");
         } else if (!foto.fehler().isEmpty()) {
@@ -507,11 +529,16 @@ final class AlbumNavigation extends BorderPane {
         Label titel = new Label(foto.titel().map(FotoTitel::wert).orElse("Ohne Titel"));
         titel.setId("foto-titel");
         titel.setWrapText(true);
-        titel.setStyle("-fx-font-weight: bold;");
+        titel.getStyleClass().add("foto-titel");
         Label beschreibung = new Label(foto.beschreibung().map(text -> text.wert()).orElse(""));
         beschreibung.setId("foto-beschreibung");
         beschreibung.setWrapText(true);
-        return new VBox(4, titel, new Label(foto.originalDateiname()), beschreibung);
+        Label dateiname = new Label(foto.originalDateiname());
+        dateiname.getStyleClass().add("leiser-text");
+        dateiname.setWrapText(true);
+        beschreibung.visibleProperty().bind(beschreibung.textProperty().isNotEmpty());
+        beschreibung.managedProperty().bind(beschreibung.visibleProperty());
+        return new VBox(8, titel, dateiname, beschreibung);
     }
 
     private BildVorschau neueVorschau(double breite, double hoehe, boolean volleAufloesung) {
@@ -548,7 +575,7 @@ final class AlbumNavigation extends BorderPane {
 
     private static Label ueberschrift(String text) {
         Label label = new Label(text);
-        label.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+        label.getStyleClass().add("seiten-titel");
         label.setWrapText(true);
         return label;
     }

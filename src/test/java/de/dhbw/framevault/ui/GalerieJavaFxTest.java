@@ -114,7 +114,7 @@ class GalerieJavaFxTest {
                             .filter(node -> node instanceof Label label && hinweis.equals(label.getText()))
                             .map(Label.class::cast).findFirst().orElseThrow();
                     kachel.applyCss();
-                    assertEquals(Color.web("#202020"), meldung.getTextFill());
+                    assertEquals(Color.web("#aebacf"), meldung.getTextFill());
                 }
                 ((Button) fenster.wurzel().lookup("#foto-oeffnen")).fire();
                 return null;
@@ -231,7 +231,9 @@ class GalerieJavaFxTest {
                 galerie.scrollTo(fotos.getFirst());
                 galerie.scrollTo(fotos.getLast());
                 Stage neu = new Stage();
-                neu.setScene(new Scene(new StackPane(galerie), 1280, 800));
+                StackPane wurzel = new StackPane(galerie);
+                FrameVaultStil.anwenden(wurzel);
+                neu.setScene(new Scene(wurzel, 1280, 800));
                 neu.show();
                 return neu;
             });
@@ -263,6 +265,55 @@ class GalerieJavaFxTest {
                     bild instanceof ImageView view && view.isVisible() && view.getImage() != null
                     && !view.getImage().isError() && view.getImage().getProgress() == 1
                     && view.getImage().getPixelReader() != null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void tabFokusIstGetrenntVonDerBleibendenAuswahlSichtbar(boolean galerie) throws Exception {
+        try (Fenster fenster = new Fenster(true)) {
+            fenster.uebersichtBereit(1);
+            if (galerie) {
+                fenster.oeffneAlbum();
+            }
+
+            warte(() -> fx(fenster.stage::isFocused));
+            fx(() -> {
+                ListView<?> liste;
+                Button nachbar;
+                if (galerie) {
+                    fenster.fotoWaehlen(fenster.jpeg);
+                    liste = (ListView<?>) fenster.wurzel().lookup("#galerie-zeilen");
+                    nachbar = (Button) fenster.wurzel().lookup("#foto-oeffnen");
+                } else {
+                    fenster.alben().getSelectionModel().select(fenster.album);
+                    liste = fenster.alben();
+                    nachbar = button(fenster.wurzel(), "Aktualisieren");
+                }
+
+                nachbar.requestFocus();
+                fenster.wurzel().applyCss();
+                var insetsOhneFokus = liste.getInsets();
+                nachbar.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
+                        galerie, false, false, false));
+                assertSame(liste, fenster.stage.getScene().getFocusOwner());
+                fenster.wurzel().applyCss();
+                assertNotNull(liste.getBorder(), "Eine fokussierte Liste braucht einen sichtbaren Ring");
+                assertEquals(Color.web("#91e8c2"), liste.getBorder().getStrokes().getFirst().getTopStroke());
+                assertEquals(insetsOhneFokus, liste.getInsets());
+
+                liste.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
+                        !galerie, false, false, false));
+                assertSame(nachbar, fenster.stage.getScene().getFocusOwner());
+                fenster.wurzel().applyCss();
+                assertEquals(Color.TRANSPARENT, liste.getBorder().getStrokes().getFirst().getTopStroke());
+                if (galerie) {
+                    assertEquals(fenster.jpeg, ((KachelGalerie) fenster.wurzel().lookup("#galerie")).auswahl());
+                } else {
+                    assertEquals(fenster.album, fenster.alben().getSelectionModel().getSelectedItem());
+                }
+                return null;
+            });
+        }
     }
 
     @Test
@@ -440,6 +491,15 @@ class GalerieJavaFxTest {
             oeffneFoto(fenster);
             String zuLang = "📷".repeat(51);
             DialogPane titel = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fx(() -> {
+                titel.applyCss();
+                assertEquals("Titel bearbeiten", ((Label) titel.getHeader()).getText());
+                assertEquals(Color.web("#202833"), titel.getBackground().getFills().getFirst().getFill());
+                assertEquals(Color.web("#91e8c2"), button(titel, "Speichern")
+                        .getBackground().getFills().getFirst().getFill());
+                assertTrue(((Button) titel.lookup("#foto-text-abbrechen")).isCancelButton());
+                return null;
+            });
             fotoTextAbsenden(titel, zuLang);
             warte(() -> fx(() -> hatText(titel, "Der Fototitel darf höchstens 50 Zeichen haben.")));
             assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));

@@ -15,6 +15,7 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Button;
@@ -32,6 +33,7 @@ import javafx.scene.layout.VBox;
 
 /** Fotoauswahl in virtualisierten Kachelreihen; lädt nur die angezeigten Reihen. */
 final class KachelGalerie extends BorderPane {
+    private static final PseudoClass AUSGEWAEHLT = PseudoClass.getPseudoClass("ausgewaehlt");
     private static final int MAX_SPALTEN = 6;
     private static final int ERSTE_VORSCHAUEN = 30;
     private static final double MIN_KACHELBREITE = 150;
@@ -186,7 +188,7 @@ final class KachelGalerie extends BorderPane {
 
         KachelZeile() {
             setPadding(new Insets(2));
-            setStyle("-fx-background-color: transparent;");
+            getStyleClass().add("galerie-zeile");
             for (int i = 0; i < MAX_SPALTEN; i++) {
                 Kachel kachel = new Kachel();
                 kacheln.add(kachel);
@@ -231,6 +233,7 @@ final class KachelGalerie extends BorderPane {
     private final class Kachel extends Button {
         private final BildVorschau vorschau = new BildVorschau(180, 100, false);
         private final Label titel = new Label();
+        private final Label marke = new Label("✓");
         private Photo foto;
         private Photo geladenesFoto;
         private Tooltip metadatenHinweis;
@@ -244,9 +247,12 @@ final class KachelGalerie extends BorderPane {
             setFocusTraversable(false);
             vorschau.setMinSize(0, 0);
             vorschau.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-            titel.setStyle("-fx-text-fill: #202020;");
+            titel.getStyleClass().add("kachel-titel");
             titel.setMaxWidth(Double.MAX_VALUE);
-            VBox inhalt = new VBox(3, vorschau, titel);
+            marke.getStyleClass().add("kachel-marke");
+            marke.managedProperty().bind(marke.visibleProperty());
+            HBox.setHgrow(titel, Priority.ALWAYS);
+            VBox inhalt = new VBox(3, vorschau, new HBox(5, titel, marke));
             VBox.setVgrow(vorschau, Priority.ALWAYS);
             inhalt.prefHeightProperty().bind(zeilen.fixedCellSizeProperty().subtract(16));
             setGraphic(inhalt);
@@ -285,7 +291,7 @@ final class KachelGalerie extends BorderPane {
 
         private void hinweisBereitstellen() {
             if (geschlossen || foto == null) { return; }
-            if (metadatenHinweis == null) { metadatenHinweis = new Tooltip(); }
+            if (metadatenHinweis == null) { metadatenHinweis = FrameVaultStil.tooltip(); }
             metadatenHinweis.setText(getAccessibleText());
             setTooltip(metadatenHinweis);
         }
@@ -304,9 +310,8 @@ final class KachelGalerie extends BorderPane {
 
         void auswahlAnzeigen() {
             boolean markiert = foto != null && foto.equals(auswahl());
-            setStyle("-fx-padding: 4; -fx-background-radius: 3; -fx-border-radius: 3; -fx-border-width: 2;"
-                    + "-fx-background-color: " + (markiert ? "#dbeafe" : "#f5f5f5") + ";"
-                    + "-fx-border-color: " + (markiert ? "#1d4ed8" : "#c7c7c7") + ";");
+            pseudoClassStateChanged(AUSGEWAEHLT, markiert);
+            marke.setVisible(markiert);
         }
 
         void bereinigen() {
@@ -316,6 +321,7 @@ final class KachelGalerie extends BorderPane {
             setId(null);
             setAccessibleText(null);
             titel.setText("");
+            auswahlAnzeigen();
             if (metadatenHinweis != null) {
                 metadatenHinweis.hide();
                 metadatenHinweis.setText("");
