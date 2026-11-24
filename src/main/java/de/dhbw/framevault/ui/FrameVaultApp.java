@@ -1,9 +1,14 @@
 package de.dhbw.framevault.ui;
 
+import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.ImportService;
+import de.dhbw.framevault.domain.AlbumId;
+import de.dhbw.framevault.domain.PhotoId;
+import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.BiFunction;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
@@ -43,6 +48,13 @@ public final class FrameVaultApp {
     public FrameVaultApp(AlbumService service, BildAnzeigeService bilder, ImportService importe,
                          Executor lesen, Executor importieren) {
         navigation = new AlbumNavigation(service, bilder, importe, lesen, importieren);
+    }
+
+    /** Übergabepunkt für die koordinierte v1.0-Entfernung des gewählten Fotos. */
+    public FrameVaultApp(AlbumService service, BildAnzeigeService bilder, ImportService importe,
+                         Executor lesen, Executor schreiben,
+                         BiFunction<AlbumId, PhotoId, AenderungsErgebnis<?>> entfernen) {
+        navigation = new AlbumNavigation(service, bilder, importe, lesen, schreiben, Optional.of(entfernen));
     }
 
     public void anzeigen(Stage stage) {

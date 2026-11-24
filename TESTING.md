@@ -1,5 +1,39 @@
 # FrameVault – Testprotokoll
 
+## 24.11.2026 – PL-05: Fotoentfernung mit produktiver Anbindung (#18)
+
+Lokaler Kombinationsstand aus #57 (`89817dd`), dem Design und der
+Fokuskorrektur aus #56 (`ca22de3`) sowie der vorbereiteten Löschmaske.
+`Main.Start` übergibt `ImportService::entferne` mit dem bereits
+gemeinsam genutzten Dateikoordinator.
+
+- #57 allein, Windows/JDK 21 mit `mvnw.cmd -B -o verify`: 383 bestanden,
+  26 konfigurierte Skips. Im Kombinationsstand: 383 bestanden, 31 Skips.
+- 38 gezielte Fälle aus `MainJavaFxTest`, `GalerieJavaFxTest`,
+  `ImportJavaFxTest` und `FotoEntfernenIntegrationTest` bestanden.
+  Die neuen Main-Fälle prüften Abbruch, bestätigte Löschung der verwalteten
+  Kopie und Metadaten, unverändertes externes Original und die globale
+  Schreibsperre bei unklarem Ladezustand. Die Diensttests prüften auch
+  Rollback und nachgeholte Bereinigung beim Neustart.
+- Die gemeinsame Abnahme unter Windows und macOS am integrierten Commit
+  und die Usability-Sitzungen mit Testpersonen stehen aus.
+
+### Erneute Prüfung am 26.11.2026 auf Basis von main `bea4a11`
+
+Der UI-Commit ist auf den gemergten Dienst aus #57 und die integrierten
+Wiederanlaufkorrekturen aus #59 und #60 übertragen. Beim Zusammenführen
+blieben alle bestehenden Testabschnitte erhalten.
+
+- Windows 11, JDK 21, `mvnw.cmd -B -o verify`: 415 bestanden, 31
+  konfigurierte Skips und keine Fehler.
+- Mit aktiviertem JavaFX: 65 gezielte Fälle bestanden. Darunter der
+  echte App-Start mit Abbruch und Bestätigung, Kopielöschung,
+  bytegleiches Original und die Schreibsperre bei unklarem Ladezustand.
+  Die Dienst- und Koordinatortests decken auch Rollback, Bereinigung
+  und Wiederanlauf ab.
+- Tom und Lennart prüfen den gemeinsamen `main`-Commit nach dem UI-Merge
+  manuell unter Windows und macOS.
+
 ## 25.11.2026 – PL-02: Albumformular sperrt bei unklarem Speicherzustand (Befund aus #59)
 
 Behebt den in #59 dokumentierten und von Lennart bestätigten Befund. Neue Tests:

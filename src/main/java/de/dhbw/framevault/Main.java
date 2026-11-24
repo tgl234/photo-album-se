@@ -54,7 +54,8 @@ public final class Main {
 
         @Override
         public void start(Stage stage) {
-            fenster = new FrameVaultApp(alben, bilder, importe, hintergrund.lesen(), hintergrund.importe());
+            fenster = new FrameVaultApp(alben, bilder, importe, hintergrund.lesen(), hintergrund.importe(),
+                    importe::entferne);
             fenster.anzeigen(stage);
         }
 
