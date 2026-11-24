@@ -1285,6 +1285,7 @@ Gezielter Lauf der drei Klassen unter Windows 11, OpenJDK 25 (Ziel Java 21): 18 
 grün. Der erste vollständige `clean verify` scheiterte am Löschen von `target` (Datei durch
 OneDrive bzw. offene Shell gesperrt), nicht an Tests. Wiederholung nach Löschen von `target`:
 `.\mvnw.cmd -q clean verify` mit 403 Tests, 0 Fehlern, 26 übersprungenen Opt-ins, Ende 24.11.2026
-19:14:28 Europe/Berlin (Basis main `91c0a82`).
+19:14:28 Europe/Berlin (Basis main `91c0a82`). Nach Integration von main `a4b4103` (#50):
+409 Tests, 0 Fehler, 26 übersprungen, Ende 24.11.2026 19:18:41 Europe/Berlin.
 Nicht geprüft: Absturz zwischen Commit und Bereinigung beim Entfernen eines einzelnen Fotos
 (bisher nur für das Albumlöschen im Koordinatortest), macOS, die Oberfläche.
