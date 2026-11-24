@@ -1,5 +1,21 @@
 # FrameVault – Testprotokoll
 
+## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
+
+Lennarts macOS-Review bestätigte die Dialoge und nativen Tooltips auf `04746ce`
+und meldete den fehlenden Fokusrahmen in beiden Listen. Mit Windows 11 und
+JDK 21 bestätigten zwei neue JavaFX-Fälle den Fehler. Nach der Korrektur
+zeigen beide Listen beim Fokuswechsel per Tab bzw. Umschalt+Tab einen
+eigenen Rahmen. Die Auswahl bleibt bestehen und der Listeninnenraum bleibt
+beim Fokuswechsel gleich groß.
+
+- Gezielter JavaFX-Lauf mit `GalerieJavaFxTest`, `MainJavaFxTest` und
+  `ImportJavaFxTest`: 28 bestanden, einschließlich der 30 vollständig
+  sichtbaren Vorschauen bei 1280 × 800.
+- `mvnw.cmd -B -o verify`: 359 bestanden und 27 konfigurierte Skips.
+  Die macOS-Sichtprüfung des neuen Fokusrahmens steht aus.
+  [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/56#discussion_r4660004228).
+
 ## 22.11.2026 – PL-05: FrameVault-Design unter Windows (#18)
 
 Auf Basis von `91c0a82` mit Windows 11, JDK 21 und isolierten Testbeständen geprüft.

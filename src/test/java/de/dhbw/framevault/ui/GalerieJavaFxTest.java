@@ -267,6 +267,55 @@ class GalerieJavaFxTest {
                     && view.getImage().getPixelReader() != null));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void tabFokusIstGetrenntVonDerBleibendenAuswahlSichtbar(boolean galerie) throws Exception {
+        try (Fenster fenster = new Fenster(true)) {
+            fenster.uebersichtBereit(1);
+            if (galerie) {
+                fenster.oeffneAlbum();
+            }
+
+            warte(() -> fx(fenster.stage::isFocused));
+            fx(() -> {
+                ListView<?> liste;
+                Button nachbar;
+                if (galerie) {
+                    fenster.fotoWaehlen(fenster.jpeg);
+                    liste = (ListView<?>) fenster.wurzel().lookup("#galerie-zeilen");
+                    nachbar = (Button) fenster.wurzel().lookup("#foto-oeffnen");
+                } else {
+                    fenster.alben().getSelectionModel().select(fenster.album);
+                    liste = fenster.alben();
+                    nachbar = button(fenster.wurzel(), "Aktualisieren");
+                }
+
+                nachbar.requestFocus();
+                fenster.wurzel().applyCss();
+                var insetsOhneFokus = liste.getInsets();
+                nachbar.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
+                        galerie, false, false, false));
+                assertSame(liste, fenster.stage.getScene().getFocusOwner());
+                fenster.wurzel().applyCss();
+                assertNotNull(liste.getBorder(), "Eine fokussierte Liste braucht einen sichtbaren Ring");
+                assertEquals(Color.web("#91e8c2"), liste.getBorder().getStrokes().getFirst().getTopStroke());
+                assertEquals(insetsOhneFokus, liste.getInsets());
+
+                liste.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
+                        !galerie, false, false, false));
+                assertSame(nachbar, fenster.stage.getScene().getFocusOwner());
+                fenster.wurzel().applyCss();
+                assertEquals(Color.TRANSPARENT, liste.getBorder().getStrokes().getFirst().getTopStroke());
+                if (galerie) {
+                    assertEquals(fenster.jpeg, ((KachelGalerie) fenster.wurzel().lookup("#galerie")).auswahl());
+                } else {
+                    assertEquals(fenster.album, fenster.alben().getSelectionModel().getSelectedItem());
+                }
+                return null;
+            });
+        }
+    }
+
     @Test
     void pfeiltastenUndEnterErhaltenDieFotoauswahl() throws Exception {
         try (Fenster fenster = new Fenster(true)) {

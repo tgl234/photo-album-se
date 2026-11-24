@@ -4,6 +4,18 @@ Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernomm
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
 
+## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
+
+- **Auftrag:** Lennarts Reviewbefund unter Windows nachvollziehen und den
+  sichtbaren Tastaturfokus in beiden Listen wiederherstellen.
+- **Entscheidung:** Codex ergänzte einen gemeinsamen CSS-Rahmen um die Listen.
+  Die Auswahlmarkierung auf Karten und Kacheln bleibt davon unabhängig. Ein
+  transparenter Rahmen ohne Fokus reserviert dieselbe Fläche.
+- **Prüfung:** Neue JavaFX-Fälle für Tab und Umschalt+Tab schlugen vor dem Fix
+  in beiden Ansichten fehl und bestanden danach. Der Standardlauf und die
+  Galerietests mit 30 sichtbaren Kacheln blieben grün.
+  [Testprotokoll](../../TESTING.md#24112026--56-tastaturfokus-in-albumliste-und-galerie).
+
 ## 22.11.2026 – PL-05: FrameVault-Design
 
 - **Auftrag:** Niklas bat um einen visuellen Entwurf für die JavaFX-Masken und

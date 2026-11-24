@@ -155,6 +155,12 @@
 }
 .framevault .list-view {
     -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 8;
+}
+.framevault .list-view:focused {
+    -fx-border-color: -fv-mint;
 }
 .framevault .list-cell {
     -fx-background: transparent;
