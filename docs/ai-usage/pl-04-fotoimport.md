@@ -8,7 +8,7 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 
 ## Kurzangaben
 
-- **Zeitraum:** 06.–19.11.2026
+- **Zeitraum:** 06.–20.11.2026
 - **Person:** Joseph
 - **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5)
 - **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport und Fototexten, Anbindung an den Änderungskoordinator (D6)
@@ -68,3 +68,12 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 - **Kritische Bewertung:** Das Diagramm wurde aus dem Code von main `19660ff` abgeleitet (`ImportAblauf`, `ImportService`, `DateiAenderungskoordinator`, `Bestand`, `DateiBildAblage`) und nicht aus Folienbeispielen. Abweichend vom Folienbeispiel prüft nicht ein `Album`-Objekt die Regeln, sondern `Bestand.pruefeHinzufuegen`; das entspricht Datenvertrag H. Der erste Entwurf enthielt Semikolons in Notizen, die Mermaid als Trennzeichen liest, und abweichende Nachrichtennummern in der Tabelle; beides vor dem Commit korrigiert. Interne Schritte des Dateikoordinators (Journalinhalt, `.tmp`-Kopie, Recovery-Ordner) sind bewusst zusammengefasst.
 - **Eigene Prüfung:** Diagramm lokal mit Mermaid 10.9.1 im Browser gerendert, ohne Syntaxfehler. Alle relativen Links geprüft. Kein Code geändert, deshalb kein Maven-Lauf. Review durch Niklas steht aus.
 - **Nachtrag 20.11.2026 – Review Niklas (#49):** Der Entwurf endete beim Bericht an die Oberfläche und zeigte die Kapazitätsablehnung nur als Zusatzgrund. Ergänzt aus `ImportAblauf.abschliessen`, `AlbumNavigation.importAbgeschlossen` und `AlbumNavigationModell.nachImportLaden`: Abschluss auf dem JavaFX-Thread, Neuladen der Galerie über `BildAnzeigeService.bilderVon` nur nach mindestens einem Erfolg und nur für das geöffnete Zielalbum, nicht modales Ergebnisfenster, Sonderfälle Einzelfoto offen und anderes Album. Eigener Zweig „Album voll, kein Duplikat“. Nummern der Zuordnungstabelle neu vergeben, main `60ccc98` integriert und den Architekturverweis auf die Datei gesetzt (#46 inzwischen gemergt). Erneut mit Mermaid 10.9.1 gerendert, Links geprüft; kein Maven-Lauf.
+
+## 19.11.2026 – COV-06-Regressionstests für die Bildanalyse
+
+- **Aufgabe:** Die in [COVERAGE.md](../COVERAGE.md) als COV-06 beschriebenen Varianten als dauerhafte Regressionstests in `DateiBildAnalyseTest` umsetzen.
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5).
+- **Ergebnis:** Sechs Testfälle (fünf zunächst, der SOS-Fall nach Robins Review) mit gemeinsamer Hilfe `pruefeVergleichUndVariante`, Gegenprobe per temporärer Mutation der fünf Abwehrbedingungen, Abdeckungsvergleich vor/nach, Doku in TESTING und COVERAGE.
+- **Kritische Bewertung:** Der erste KI-Entwurf prüfte nur über `analysiere`, wie in COV-06 beschrieben. Erst die von der KI selbst vorgeschlagene Mutationsprobe zeigte, dass diese Tests einen Wegfall der Längenabwehr nicht bemerken, weil der Decoder dieselben Dateien ablehnt; zusätzlich lief eine gewählte Länge `0xFFFFFFFF` beim Cast über. Korrigiert durch direkte Prüfung von `istVollstaendig` und eine Länge im `int`-Bereich. Die KI hielt beide JPEG-Mutationen für allgemein äquivalent. Robin hat im Review (#50) gezeigt, dass das für die Mindestlänge nur bei der getesteten `APP0`-Variante gilt; beim `SOS` würde ohne die Prüfung eine Länge von 1 akzeptiert. Aussage in TESTING, COVERAGE und hier eingeschränkt und um einen `SOS`-Fall ergänzt, der diese Mutation jetzt rot macht. „Segment über Dateiende“ bleibt äquivalent.
+- **Entscheidung:** Übernommen. Zwei zusätzliche PNG-Varianten über COV-06 hinaus, weil sie die restlichen Zweige in 142/152 mit geringem Aufwand absichern. Keine Varianten für Zeile 160 und JPEG-Füllmarken ergänzt, da nicht beauftragt.
+- **Eigene Prüfung:** `.\mvnw.cmd clean verify`, Windows 11, OpenJDK 25, Maven 3.9.11: 387 Tests, 0 Fehler, 23 übersprungen; nach der Reviewkorrektur 388 Tests, 0 Fehler, 23 übersprungen (20.11.2026); nach Integration von main `91c0a82` 391 Tests, 0 Fehler, 26 übersprungen (23.11.2026). Kein JDK-21- oder macOS-Lauf durch mich; Robin hat den ersten Stand unter Windows/JDK 21 geprüft.

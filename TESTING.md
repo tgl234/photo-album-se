@@ -23,6 +23,26 @@ Sichtnachweis stehen im [Prüfprotokoll](docs/pruefprotokolle/NFA-05_Mac_Zehners
 Niklas meldete für Windows auf demselben Stand 0/10 bei 4,59–7,46 s. Die Windows-Rohdaten
 und die Ursachenklärung stehen aus.
 
+## 19.11.2026 – PL-04: COV-06-Regressionstests für `DateiBildAnalyse` (Teil von #17)
+
+**Geändert:** nur [DateiBildAnalyseTest](src/test/java/de/dhbw/framevault/infrastructure/DateiBildAnalyseTest.java), Produktionscode unverändert. Sechs neue Fälle nach [COV-06](docs/COVERAGE.md) mit synthetischen 40 × 30-Bildern: PNG mit 12-Byte-`IHDR` und neu berechneter CRC-32, PNG mit erstem Block `IHDX` (Länge 13, CRC passend), PNG mit `IHDR`-Länge gleich Dateilänge, JPEG mit `APP0`-Segmentlänge 1 und 65.535 sowie – nach Robins Review – JPEG mit `SOS`-Segmentlänge 1. Je Fall wird die gültige Vergleichsdatei akzeptiert, die Variante als `KEIN_BILD` abgelehnt, und beide Dateien bleiben bytegleich. Zusätzlich muss schon die Strukturprüfung `istVollstaendig` die Variante ablehnen.
+
+**Gegenprobe (Mutation, Produktionscode danach per Skript zurückgesetzt):** Jede Abwehrbedingung einzeln entfernt und `DateiBildAnalyseTest` ausgeführt.
+
+| Entfernte Bedingung | Ergebnis |
+| --- | --- |
+| Zeile 142: Blocklänge über Dateiende | rot (`pngMitBlocklaengeUeberDateiendeIstKeinBild`) |
+| Zeile 152: `IHDR`-Länge 13 | rot (`pngMitZwoelfByteIhdrUndGueltigerPruefsummeIstKeinBild`) |
+| Zeile 152: `IHDR` als erster Block | rot (`pngOhneIhdrAlsErstenBlockIstKeinBild`) |
+| Zeile 197: Segmentlänge < 2 | erst grün, nach Review rot (`jpegMitSosSegmentlaengeEinsIstKeinBild`); für die `APP0`-Variante äquivalent, nicht allgemein |
+| Zeile 197: Segment über Dateiende | grün – äquivalent für alle Marken: hinter dem Dateiende enden die Segmentschleife und die Scansuche jeweils mit `false` |
+
+Ein erster Entwurf prüfte nur über `analysiere`; dabei blieben alle fünf Mutationen grün, weil der nachgelagerte Decoder dieselben Varianten ebenfalls ablehnt. Daher die direkte Prüfung von `istVollstaendig` und für Zeile 142 eine Länge innerhalb des `int`-Bereichs (ein Wert von `0xFFFFFFFF` wäre beim Cast übergelaufen und von der CRC-Prüfung abgefangen worden). **Korrektur nach Review Robin (#50, 20.11.2026):** Die erste Fassung nannte beide JPEG-Bedingungen äquivalent. Für die Mindestlänge gilt das nur bei der getesteten `APP0`-Variante: Dort landet die Position im Längenfeld, an dem keine `FF`-Marke steht. Bei `SOS` sucht die Analyse dagegen anschließend nur die nächste Marke in den Scandaten und hätte eine Länge von 1 ohne die Prüfung akzeptiert. Der neue `SOS`-Fall weist das nach. Nur die Grenze „Segment über Dateiende“ bleibt ohne beobachtbaren Unterschied.
+
+**Abdeckung `DateiBildAnalyse`** (JaCoCo, nur `DateiBildAnalyseTest`, sonst unveränderter Stand main `2fbf5f2`): vorher 34/132 Zweige und 15/128 Zeilen nicht ausgeführt, nachher 30/132 und 13/128. Zeilen 142, 152 und 197 jetzt mit allen Zweigen. Offen bleiben u. a. Zeile 160 (`IEND` mit Daten bzw. ohne `IDAT`) und Füll-/Restart-Marken im JPEG (176–193, 219–221); dafür hat COV-06 keine Varianten vorgegeben.
+
+**Tatsächlich ausgeführt:** `.\mvnw.cmd clean verify`, Windows 11 amd64, Oracle OpenJDK 25 (`25+36-3489`) mit Compilerziel Java 21, Maven 3.9.11, Ende 21:07:22 Europe/Berlin; Surefire-XML-Summe nach Löschen von `target`: **387 Tests, 0 Fehler/Fehlschläge, 23 übersprungen**. Nach der Reviewkorrektur erneut: **388 Tests, 0 Fehler/Fehlschläge, 23 übersprungen** (20.11.2026, Ende 22:29:58), Abdeckung unverändert 30/132 Zweige. Nach Integration von main `91c0a82` (u. a. #49, #54, #55) erneut `clean verify` am 23.11.2026, Ende 20:13:22: **391 Tests, 0 Fehler/Fehlschläge, 26 übersprungen** (Opt-ins); Konflikt in TESTING additiv gelöst, alle Abschnitte beider Seiten erhalten. (JavaFX- und Mess-Opt-ins ohne `-Dframevault.javafxTests=true`). Die gleiche Abdeckung von 30/132 Zweigen zeigt auch der vollständige Lauf. Kein JDK-21- oder macOS-Lauf durch mich.
+
 ## 19.11.2026 – #45: Tooltip-Nachweise aus main integrieren
 
 Den Merge von #36 auf `main` (`4984cf2`) in den Prototyp-Branch übernommen. Der Konflikt in
