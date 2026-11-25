@@ -1,5 +1,31 @@
 # FrameVault – Testprotokoll
 
+## 25.11.2026 – PL-02: Albumformular sperrt bei unklarem Speicherzustand (Befund aus #59)
+
+Behebt den in #59 dokumentierten und von Lennart bestätigten Befund. Neue Tests:
+`AlbumServiceTest` (Erstellen und Löschabfrage sperren bei `UNKLARER_ZUSTAND`, ein anderer
+Ladefehler sperrt nicht), `AlbumFormularModellTest` (Formular und neu geöffnetes Formular
+gesperrt, kein zweiter Dienstaufruf) und `AlbumUnklarerZustandIntegrationTest` mit echtem
+`JsonBestandSpeicher` und `DateiAenderungskoordinator`: zwei Alben anlegen, aktive JSON-Datei
+wegbewegen, dann Erstellen, Löschabfrage oder Import auslösen – aktive Datei wird nicht neu
+angelegt, Kontrolldatei und `.bak` bleiben bytegleich.
+
+**Nachtrag nach Lennarts Review:** Die Sperre wirkte zunächst nur im `AlbumService`; nach
+Rückkopieren der JSON-Datei konnten Album- und Importdienst über denselben Koordinator ohne
+Neustart wieder schreiben. Jetzt sperrt der gemeinsame Koordinator selbst
+(`Aenderungskoordinator.unklarenZustandMelden()` bzw. beim eigenen Laden in `ausfuehren`). Der
+Integrationstest kopiert die JSON in allen drei Fällen zurück und prüft, dass `umbenennen` und
+`ImportService.aendereTitel` mit `NichtUebernommen(GESPERRT)` enden und nichts geschrieben wird.
+Zweites Nachreview: Tritt der unklare Zustand erst mitten im Mehrfachimport auf, meldet der
+Bericht jetzt `WIEDERHERSTELLUNG_ERFORDERLICH` statt `BESTAND_NICHT_LESBAR`; der erste Erfolg
+bleibt, die übrigen Dateien sind `NichtBearbeitet` (Unit- und Integrationstest, letzterer mit
+echtem Koordinator und anschließend wieder lesbarer JSON).
+
+**Lokal nur kompiliert (`javac -Werror`, mit Jackson) und mit Prüfprogrammen ohne JUnit
+nachvollzogen** (Maven Central in der KI-Umgebung nicht erreichbar), einschließlich einer
+Kontrolle, dass ohne unklaren Zustand weiter geschrieben wird. Der JUnit-Lauf erfolgt in der CI am
+PR-Head und beim Review. Keine manuelle Fensterprüfung.
+
 ## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
 
 Lennarts macOS-Review bestätigte die Dialoge und nativen Tooltips auf `04746ce`

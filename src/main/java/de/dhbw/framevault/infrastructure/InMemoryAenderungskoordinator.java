@@ -65,7 +65,15 @@ public class InMemoryAenderungskoordinator implements Aenderungskoordinator {
         if (!zustand.aenderungenErlaubt()) {
             return new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.GESPERRT);
         }
-        Bestand aktuell = speicher.laden();
+        Bestand aktuell;
+        try {
+            aktuell = speicher.laden();
+        } catch (SpeicherFehler fehler) {
+            if (fehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+                zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+            }
+            throw fehler;
+        }
         Plan<T> plan = Objects.requireNonNull(planer.planen(aktuell), "Der Planer lieferte keinen Plan.");
         plaene.add(plan);
 
@@ -123,5 +131,10 @@ public class InMemoryAenderungskoordinator implements Aenderungskoordinator {
     @Override
     public synchronized StartZustand beimStartPruefen() {
         return zustand;
+    }
+
+    @Override
+    public synchronized void unklarenZustandMelden() {
+        zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
     }
 }
