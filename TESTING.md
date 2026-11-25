@@ -1418,3 +1418,25 @@ Unter Windows/JDK 21 bestanden die 88 gezielten Dienst-, Navigations-, Import-
 und JavaFX-Tests mit getrennten Forks. Der Standard-Verify war mit 359 erfolgreichen
 Tests und 26 übersprungenen Opt-ins grün. Der native Tooltip-Test gehört zum
 vorherigen Prüfstand. Das macOS-Nachreview für die Korrektur steht aus.
+
+## 24.11.2026 – PL-04: Foto entfernen im Dienst (UC-07, nur v1.0)
+
+`ImportService.entferne(AlbumId, PhotoId)` entfernt Zuordnung, Metadaten und Anwendungskopie
+über den Dateikoordinator (`Plan.mitEntfernen`), `Bestand.ohneFoto` liefert den neuen Bestand.
+Die Oberfläche (Warnung, Bestätigung, Abbruch nach AK-08.2/08.4) bindet Niklas an; sie ist
+hier nicht geprüft.
+
+| Prüfung | Testfälle | Bezug |
+| --- | --- | --- |
+| `BestandTest` | nur dieses Foto entfernt, Importposition bleibt, alter Bestand unverändert; leeres Album erlaubt danach denselben Inhalt; unbekanntes Foto abgelehnt | GR-15, GR-04 |
+| `ImportServiceTest$Entfernen` (InMemory-Koordinator) | Plan enthält genau die eine Kopie; anderes Album unverändert; Importposition nicht wiederverwendet; erneuter Import möglich; unbekanntes Foto, Foto eines anderen Albums und unbekanntes Album ohne Speicherung abgelehnt; `KOPIE_FEHLGESCHLAGEN` und `SPEICHERN_FEHLGESCHLAGEN` lassen alles stehen; Bereinigung ausstehend gilt als entfernt und sperrt; Wiederherstellung erforderlich wird weitergegeben; Ladefehler ohne Speicherung | AK-08.3, AK-08.5, AK-08.6 |
+| `FotoEntfernenIntegrationTest` (echter JSON-Speicher, Bildablage, Koordinator) | Kopie gelöscht, Original und zweites Foto unverändert, kein Journal, keine Recovery-Datei, Neustart lädt ohne das Foto; Störung nach dem Verschieben in die Recovery-Ablage stellt Kopie und Eintrag wieder her; Bereinigungsfehler: Entfernung übernommen, Journal und eine Recovery-Datei bleiben, nächste Änderung `GESPERRT`, Neustart bereinigt und hebt die Sperre auf; Foto mit fehlender Kopie (GR-13) lässt sich entfernen | AK-08.3, AK-08.5, AK-08.6, AK-08.7 |
+
+Gezielter Lauf der drei Klassen unter Windows 11, OpenJDK 25 (Ziel Java 21): 18 neue Tests
+grün. Der erste vollständige `clean verify` scheiterte am Löschen von `target` (Datei durch
+OneDrive bzw. offene Shell gesperrt), nicht an Tests. Wiederholung nach Löschen von `target`:
+`.\mvnw.cmd -q clean verify` mit 403 Tests, 0 Fehlern, 26 übersprungenen Opt-ins, Ende 24.11.2026
+19:14:28 Europe/Berlin (Basis main `91c0a82`). Nach Integration von main `a4b4103` (#50):
+409 Tests, 0 Fehler, 26 übersprungen, Ende 24.11.2026 19:18:41 Europe/Berlin.
+Nicht geprüft: Absturz zwischen Commit und Bereinigung beim Entfernen eines einzelnen Fotos
+(bisher nur für das Albumlöschen im Koordinatortest), macOS, die Oberfläche.

@@ -123,6 +123,20 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     }
 
     /**
+     * Entfernt ein Foto aus seinem Album (UC-07, v1.0: GR-15, jedes Foto gehört genau einem Album).
+     * Die Bildkopie entfernt der Änderungskoordinator; die Importposition wird nicht wiederverwendet.
+     *
+     * @throws RegelVerletzung mit {@code FOTO_NICHT_GEFUNDEN}, wenn das Foto nicht existiert
+     */
+    public Bestand ohneFoto(PhotoId id) {
+        if (foto(id).isEmpty()) {
+            throw new RegelVerletzung(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, "Das Foto wurde nicht gefunden.");
+        }
+        List<Photo> neueFotos = fotos.stream().filter(f -> !f.id().equals(id)).toList();
+        return new Bestand(alben, neueFotos, naechsteImportPosition);
+    }
+
+    /**
      * Fügt ein Foto hinzu. Prüft Kapazität und Duplikat mit derselben Regel wie
      * {@link #pruefeHinzufuegen(AlbumId, Sha256)}. Die Importposition muss mindestens
      * {@link #naechsteImportPosition()} sein; danach wird sie fortgeschrieben.

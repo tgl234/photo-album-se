@@ -96,4 +96,37 @@ class BestandTest {
         Bestand b = new Bestand(List.of(a), List.of(foto(a.id(), 3, hash(1)), foto(a.id(), 7, hash(2))), 8);
         assertEquals(List.of(3L, 7L), b.fotosVon(a.id()).stream().map(Photo::importPosition).toList());
     }
+
+    @Test
+    void ohneFotoEntferntNurDiesesFotoUndBehaeltImportposition() {
+        Album a = album("Urlaub");
+        Photo x = foto(a.id(), 1, hash(1));
+        Photo y = foto(a.id(), 2, hash(2));
+        Bestand vorher = Bestand.leer().mitAlbum(a).mitFoto(x).mitFoto(y);
+
+        Bestand nachher = vorher.ohneFoto(x.id());
+
+        assertEquals(List.of(y), nachher.fotosVon(a.id()));
+        assertEquals(List.of(a), nachher.alben());
+        assertEquals(3, nachher.naechsteImportPosition());
+        assertEquals(List.of(x, y), vorher.fotosVon(a.id()), "alter Bestand unverändert");
+    }
+
+    @Test
+    void ohneFotoErlaubtLeeresAlbumUndDanachGleichenInhalt() {
+        Album a = album("Urlaub");
+        Photo x = foto(a.id(), 1, hash(1));
+
+        Bestand leer = Bestand.leer().mitAlbum(a).mitFoto(x).ohneFoto(x.id());
+
+        assertEquals(0, leer.anzahlFotos(a.id()));
+        assertTrue(leer.pruefeHinzufuegen(a.id(), hash(1)).isEmpty());
+    }
+
+    @Test
+    void ohneFotoLehntUnbekanntesFotoAb() {
+        Bestand b = Bestand.leer().mitAlbum(album("Urlaub"));
+        RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> b.ohneFoto(PhotoId.neu()));
+        assertEquals(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, fehler.art());
+    }
 }

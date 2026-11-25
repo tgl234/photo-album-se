@@ -43,7 +43,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /**
- * UC-05/UC-08/UC-09 gegen AK-02.x, AK-09.x, AK-10.x, AK-11.x und AK-IMP-01, ohne Dateisystem
+ * UC-05/UC-07/UC-08/UC-09 gegen AK-02.x, AK-08.x (v1.0), AK-09.x, AK-10.x, AK-11.x und AK-IMP-01, ohne Dateisystem
  * (NFA-03). Analyse und Speicher sind Fakes; die Übernahme läuft über Toms
  * {@link InMemoryAenderungskoordinator}, der alle vier Ergebniszustände simulieren kann. Die
  * echten Adapter testen {@code DateiBildAnalyseTest} und {@code JsonBestandSpeicherTest}.
@@ -637,6 +637,140 @@ class ImportServiceTest {
 
         private Photo gespeichert() {
             return speicher.laden().foto(foto.id()).orElseThrow();
+        }
+    }
+
+    @Nested
+    class Entfernen {
+
+        private Photo x;
+        private Photo y;
+        private Album anderes;
+        private Photo z;
+
+        @BeforeEach
+        void mitFotos() {
+            anderes = TestDaten.album("Alltag");
+            x = foto(album.id(), 1, hash(1)).mitTitel(FotoTitel.aus("Strand"));
+            y = foto(album.id(), 2, hash(2));
+            z = foto(anderes.id(), 3, hash(3));
+            starteMit(Bestand.leer().mitAlbum(album).mitAlbum(anderes).mitFoto(x).mitFoto(y).mitFoto(z));
+        }
+
+        @Test
+        void ak08_3_entferntZuordnungUndMetadatenUndPlantNurDieseKopie() {
+            Photo entfernt = abgeschlossen(service.entferne(album.id(), x.id()));
+
+            assertEquals(x, entfernt);
+            Bestand danach = speicher.laden();
+            assertTrue(danach.foto(x.id()).isEmpty(), "Eintrag samt Titel entfernt");
+            assertEquals(List.of(y), danach.fotosVon(album.id()));
+            assertEquals(List.of(z), danach.fotosVon(anderes.id()), "anderes Album unverändert");
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertEquals(List.of(x.bildDatei()), plan.zuEntfernen());
+            assertTrue(plan.neueKopien().isEmpty());
+        }
+
+        @Test
+        void entfernteImportpositionWirdNichtWiederverwendet() {
+            long vorher = speicher.laden().naechsteImportPosition();
+            service.entferne(album.id(), y.id());
+
+            assertEquals(vorher, speicher.laden().naechsteImportPosition());
+            ImportErgebnis.Erfolg neu = erfolg(importiere(album.id(),
+                    List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 9))).get(0));
+            assertEquals(vorher, speicher.laden().foto(neu.fotoId()).orElseThrow().importPosition());
+        }
+
+        @Test
+        void entferntesFotoKannErneutImportiertWerden() {
+            service.entferne(album.id(), x.id());
+
+            erfolg(importiere(album.id(), List.of(analyse.gueltig("wieder.jpg", Bildformat.JPEG, 1))).get(0));
+        }
+
+        @Test
+        void unbekanntesFotoIstRegelverletzungUndAendertNichts() {
+            Bestand vorher = speicher.laden();
+
+            RegelVerletzung fehler = assertThrows(RegelVerletzung.class,
+                    () -> service.entferne(album.id(), PhotoId.neu()));
+
+            assertEquals(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, fehler.art());
+            assertSame(vorher, speicher.laden());
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+
+        // veraltete Anzeige: das Foto liegt inzwischen in einem anderen Album
+        @Test
+        void fotoEinesAnderenAlbumsWirdNichtEntfernt() {
+            Bestand vorher = speicher.laden();
+
+            RegelVerletzung fehler = assertThrows(RegelVerletzung.class,
+                    () -> service.entferne(album.id(), z.id()));
+
+            assertEquals(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, fehler.art());
+            assertSame(vorher, speicher.laden());
+        }
+
+        @Test
+        void unbekanntesAlbumIstRegelverletzungUndAendertNichts() {
+            Bestand vorher = speicher.laden();
+
+            RegelVerletzung fehler = assertThrows(RegelVerletzung.class,
+                    () -> service.entferne(AlbumId.neu(), x.id()));
+
+            assertEquals(RegelVerletzung.Art.ALBUM_NICHT_GEFUNDEN, fehler.art());
+            assertSame(vorher, speicher.laden());
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = Ausgang.class, names = {"KOPIE_FEHLGESCHLAGEN", "SPEICHERN_FEHLGESCHLAGEN"})
+        void ak08_5_fehlerVorDemCommitLaesstFotoUndZuordnungStehen(Ausgang fehler) {
+            koordinator.simuliere(fehler);
+            Bestand vorher = speicher.laden();
+
+            AenderungsErgebnis<Photo> ergebnis = service.entferne(album.id(), x.id());
+
+            var nicht = assertInstanceOf(AenderungsErgebnis.NichtUebernommen.class, ergebnis);
+            assertEquals(AenderungsErgebnis.Grund.valueOf(fehler.name()), nicht.grund());
+            assertFalse(ergebnis.uebernommen());
+            assertFalse(ergebnis.sperrtWeitereAenderungen());
+            assertEquals(vorher, speicher.laden());
+        }
+
+        @Test
+        void ak08_6_bereinigungAusstehendGiltAlsEntferntUndSperrtWeitereAenderungen() {
+            koordinator.simuliere(Ausgang.BEREINIGUNG_AUSSTEHEND);
+
+            AenderungsErgebnis<Photo> ergebnis = service.entferne(album.id(), x.id());
+
+            assertEquals(new AenderungsErgebnis.BereinigungAusstehend<>(x), ergebnis);
+            assertTrue(ergebnis.uebernommen());
+            assertTrue(ergebnis.sperrtWeitereAenderungen());
+            assertTrue(speicher.laden().foto(x.id()).isEmpty());
+            assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.GESPERRT),
+                    service.entferne(album.id(), y.id()));
+            assertTrue(speicher.laden().foto(y.id()).isPresent());
+        }
+
+        @Test
+        void wiederherstellungErforderlichWirdWeitergegeben() {
+            koordinator.simuliere(Ausgang.WIEDERHERSTELLUNG_ERFORDERLICH);
+
+            AenderungsErgebnis<Photo> ergebnis = service.entferne(album.id(), x.id());
+
+            assertInstanceOf(AenderungsErgebnis.WiederherstellungErforderlich.class, ergebnis);
+            assertTrue(ergebnis.sperrtWeitereAenderungen());
+        }
+
+        @Test
+        void nichtLadbarerBestandWirdGemeldetOhneEtwasZuAendern() {
+            speicher.ladenScheitert = true;
+
+            assertThrows(SpeicherFehler.class, () -> service.entferne(album.id(), x.id()));
+
+            assertEquals(0, speicher.anzahlSpeicherungen());
         }
     }
 
