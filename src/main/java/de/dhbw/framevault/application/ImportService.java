@@ -23,8 +23,9 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 
 /**
- * Use Cases für Fotos: hinzufügen (UC-05, FA-10, GR-12) sowie Titel und Beschreibung
- * ändern (UC-08/UC-09, FA-09/FA-11, GR-07/GR-10). Datenvertrag §4, Joseph L und M.
+ * Use Cases für Fotos: hinzufügen (UC-05, FA-10, GR-12), Titel und Beschreibung
+ * ändern (UC-08/UC-09, FA-09/FA-11, GR-07/GR-10) und entfernen (UC-07, FA-08, GR-15).
+ * Datenvertrag §4, Joseph L und M.
  *
  * <p>Jede Datei eines Mehrfachimports ist ein eigener Importversuch in Auswahlreihenfolge:
  * <ol>
@@ -277,6 +278,46 @@ public class ImportService {
                 return Plan.nurBestand(aktuell, alt);
             }
             return Plan.nurBestand(aktuell.mitGeaendertemFoto(neu), neu);
+        });
+    }
+
+    // ---------------------------------------------------------------- Entfernen
+
+    /**
+     * Entfernt ein Foto aus dem Album (UC-07, FA-08, nur v1.0: GR-15). Albumzuordnung, Metadaten
+     * und FrameVault-Anwendungskopie werden als ein Vorgang über den Koordinator gelöscht
+     * ({@link Plan#mitEntfernen}); das externe Original bleibt unverändert. Die Warnung und
+     * Bestätigung holt die Oberfläche vorher ein (UD-18, AK-08.2/08.4).
+     *
+     * <p>Album und Foto werden unter der Sperre gegen den aktuellen Bestand geprüft, damit eine
+     * veraltete Anzeige kein Foto aus einem anderen Album entfernt. Die Ergebnisse:
+     * <ul>
+     *   <li>{@code Abgeschlossen}: entfernt, keine Recovery-Kopie mehr vorhanden (AK-08.3)</li>
+     *   <li>{@code NichtUebernommen}: Fehler vor dem Commitpunkt, Foto und Kopie bleiben (AK-08.5);
+     *       {@code GESPERRT}, wenn ein offenes Journal weitere Änderungen verhindert</li>
+     *   <li>{@code BereinigungAusstehend}: entfernt, Journal und Sperre bleiben bis zur
+     *       Bereinigung beim nächsten Start (AK-08.6/08.7)</li>
+     *   <li>{@code WiederherstellungErforderlich}: Zustand unklar, weitere Änderungen gesperrt</li>
+     * </ul>
+     * Wie bei den Texten setzt die Oberfläche bei {@link AenderungsErgebnis#sperrtWeitereAenderungen()}
+     * die Schreibsperre.
+     *
+     * @return Ergebnis des Koordinators; der Wert ist das entfernte Foto
+     * @throws RegelVerletzung mit {@code ALBUM_NICHT_GEFUNDEN} oder {@code FOTO_NICHT_GEFUNDEN}
+     *                         (auch für ein Foto eines anderen Albums); nichts wird verändert
+     * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird verändert
+     */
+    public AenderungsErgebnis<Photo> entferne(AlbumId albumId, PhotoId fotoId) {
+        Objects.requireNonNull(albumId, "Das Album darf nicht fehlen.");
+        Objects.requireNonNull(fotoId, "Das Foto darf nicht fehlen.");
+        return koordinator.ausfuehren(aktuell -> {
+            if (aktuell.album(albumId).isEmpty()) {
+                throw albumNichtGefunden();
+            }
+            Photo foto = aktuell.foto(fotoId)
+                    .filter(f -> f.albumId().equals(albumId))
+                    .orElseThrow(ImportService::fotoNichtGefunden);
+            return Plan.mitEntfernen(aktuell.ohneFoto(fotoId), List.of(foto.bildDatei()), foto);
         });
     }
 

@@ -8,10 +8,10 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 
 ## Kurzangaben
 
-- **Zeitraum:** 06.–20.11.2026
+- **Zeitraum:** 06.–24.11.2026
 - **Person:** Joseph
 - **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5)
-- **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport und Fototexten, Anbindung an den Änderungskoordinator (D6)
+- **Aufgabe / Ziel:** PL-04: Rückmeldung zum Datenvertrag (A–M), Grenzwerttests, `BildAnalyse`, `ImportService` mit Mehrfachimport, Fototexten und Foto entfernen, Anbindung an den Änderungskoordinator (D6)
 - **Übernommen:** Antworten A–M nach Abstimmung im Team; Klassen und Tests nach Datenvertrag und Koordinatorvertrag
 - **Verworfen / geändert:** **Verworfen:** eigene Fassungen von `FotoTitel`/`FotoBeschreibung`/`Bildformat`, die Toms Klassen auf `main` gedoppelt hätten. **Nicht freigegeben:** direkter Übernahmeweg Kopie → Speichern → Verwerfen (Lennart, Tom); ersetzt durch Toms `Aenderungskoordinator` (PR #24). **Korrigiert:** gescheitertes Verwerfen wurde still übergangen (Lennart); `BildAnalyse` akzeptierte abgeschnittene und beschädigte Bilder (Review Niklas, PR #19); Ladefehler im Koordinator fehlte im Abbruchkonzept (Tom, Lennart); unveränderte Fototexte wurden vor der Koordinatorsperre als abgeschlossen gemeldet (Review Lennart, PR #30).
 - **Eigene Prüfung:** `.\mvnw.cmd verify` unter Windows; siehe Einzelnachweis
@@ -77,3 +77,12 @@ Tabelle von `AI_USAGE.md` und zieht deshalb direkt in diese Datei um.
 - **Kritische Bewertung:** Der erste KI-Entwurf prüfte nur über `analysiere`, wie in COV-06 beschrieben. Erst die von der KI selbst vorgeschlagene Mutationsprobe zeigte, dass diese Tests einen Wegfall der Längenabwehr nicht bemerken, weil der Decoder dieselben Dateien ablehnt; zusätzlich lief eine gewählte Länge `0xFFFFFFFF` beim Cast über. Korrigiert durch direkte Prüfung von `istVollstaendig` und eine Länge im `int`-Bereich. Die KI hielt beide JPEG-Mutationen für allgemein äquivalent. Robin hat im Review (#50) gezeigt, dass das für die Mindestlänge nur bei der getesteten `APP0`-Variante gilt; beim `SOS` würde ohne die Prüfung eine Länge von 1 akzeptiert. Aussage in TESTING, COVERAGE und hier eingeschränkt und um einen `SOS`-Fall ergänzt, der diese Mutation jetzt rot macht. „Segment über Dateiende“ bleibt äquivalent.
 - **Entscheidung:** Übernommen. Zwei zusätzliche PNG-Varianten über COV-06 hinaus, weil sie die restlichen Zweige in 142/152 mit geringem Aufwand absichern. Keine Varianten für Zeile 160 und JPEG-Füllmarken ergänzt, da nicht beauftragt.
 - **Eigene Prüfung:** `.\mvnw.cmd clean verify`, Windows 11, OpenJDK 25, Maven 3.9.11: 387 Tests, 0 Fehler, 23 übersprungen; nach der Reviewkorrektur 388 Tests, 0 Fehler, 23 übersprungen (20.11.2026); nach Integration von main `91c0a82` 391 Tests, 0 Fehler, 26 übersprungen (23.11.2026). Kein JDK-21- oder macOS-Lauf durch mich; Robin hat den ersten Stand unter Windows/JDK 21 geprüft.
+
+## 24.11.2026 – Foto entfernen im Dienst (UC-07, GR-15)
+
+- **Aufgabe:** Anwendungsdienst für „Foto entfernen“ über den vorhandenen Koordinator, damit Niklas seine Löschmaske anbinden kann (Restplan Lennart, 24.11.).
+- **Werkzeug:** Claude Code (Anthropic, Claude Opus 5.5), wie oben.
+- **Auftrag (gekürzt):** „Lies dir den Chat durch, mach weiter und sag mir, was ich machen muss.“
+- **Ergebnis:** `Bestand.ohneFoto`, `ImportService.entferne(AlbumId, PhotoId)` mit `Plan.mitEntfernen` nach dem Muster von `AlbumService.loeschen`, Datenvertrag „Joseph N“, 18 Tests in Domäne, Dienst und Integration mit echtem Dateikoordinator.
+- **Kritische Bewertung:** Platzierung im `ImportService` statt im `AlbumService`, weil dort schon die Fototexte liegen (Fotoanwendung laut Umsetzungsplan). Die `AlbumId` im Aufruf ist für v1.0 fachlich redundant, verhindert aber, dass eine veraltete Anzeige ein Foto eines anderen Albums entfernt, und passt zur v1.1-Regel, bei der nur eine Zuordnung entfernt wird. Vor dem Commit geprüft, ob eine schon fehlende Kopie das Entfernen blockiert: Der Koordinator überspringt sie, ein Test sichert das ab. Ein eigener Absturztest für das Einzelfoto fehlt; der Koordinator ist dafür beim Albumlöschen geprüft.
+- **Eigene Prüfung:** Siehe TESTING, Abschnitt 24.11.2026. Oberfläche und macOS nicht geprüft.
