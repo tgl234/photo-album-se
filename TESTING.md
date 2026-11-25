@@ -4,8 +4,7 @@
 
 > Stabiler Abschnitt nach Projektbeschreibung § 10 (zwei Blackbox-Verfahren mit Tabellen,
 > Traceability AK → Verfahren → Testmethode, Security-Tests für Dateieingaben). Die datierten
-> Abschnitte danach sind das fortlaufende Prüfprotokoll. Stand: main `332e5c2`, 25.11.2026.
-> Foto entfernen (AK-08.x) folgt mit #57.
+> Abschnitte danach sind das fortlaufende Prüfprotokoll. Stand: main `b4bf699` (mit #57), 25.11.2026.
 
 ### Teststufen und -arten
 
@@ -85,6 +84,11 @@ Je Regel ein Test in `ImportServiceTest$EntscheidungstabelleHinzufuegen`: `r1_un
 | AK-02.4 voll und Duplikat | Entscheidungstabelle R6 | `r6_duplikatInVollemAlbumNenntBeideGruende`, `ak02_4_vollesAlbumUndDuplikatNennenBeideGruende` |
 | AK-04.1 bis 04.3 Kapazität | Grenzwerte 0 / 999 / 1.000 / 1.001, Entscheidungstabelle R5 | siehe Grenzwerttabelle GR-03 |
 | AK-IMP-01 Mehrfachimport an der Grenze | Grenzwert 997 + 5 | `ak_imp_01_beiKapazitaetsgrenzeWerdenNurDieErstenDreiUebernommen` |
+| AK-08.2 / 08.4 Warnung und Abbruch (nur v1.0) | – (Oberfläche) | Löschmaske von Niklas; der Dienst ändert nichts ohne Aufruf von `entferne` |
+| AK-08.3 bestätigtes Entfernen (nur v1.0) | ÄK der Koordinatorausgänge: abgeschlossen | `ImportServiceTest$Entfernen.ak08_3_entferntZuordnungUndMetadatenUndPlantNurDieseKopie`, `FotoEntfernenIntegrationTest.ak08_3_bestaetigtesEntfernenLoeschtEintragUndKopieUndLaesstOriginal`, `BestandTest.ohneFotoEntferntNurDiesesFotoUndBehaeltImportposition` |
+| AK-08.5 Fehler vor dem Commitpunkt | ÄK: nicht übernommen (Kopie / Speichern) | `ak08_5_fehlerVorDemCommitLaesstFotoUndZuordnungStehen` (beide Gründe), `FotoEntfernenIntegrationTest.ak08_5_fehlerVorDemCommitStelltKopieUndEintragWiederHer` |
+| AK-08.6 / 08.7 Bereinigung ausstehend, Neustart | ÄK: übernommen mit offener Bereinigung | `ak08_6_bereinigungAusstehendGiltAlsEntferntUndSperrtWeitereAenderungen`, `FotoEntfernenIntegrationTest.ak08_6_und_08_7_bereinigungsfehlerBleibtUebernommenUndWirdBeimNeustartNachgeholt` |
+| FA-08 ungültige Eingaben | ÄK: unbekanntes Foto, Foto eines anderen Albums, unbekanntes Album | `unbekanntesFotoIstRegelverletzungUndAendertNichts`, `fotoEinesAnderenAlbumsWirdNichtEntfernt`, `unbekanntesAlbumIstRegelverletzungUndAendertNichts`; fehlende Kopie (GR-13): `FotoEntfernenIntegrationTest.fotoMitFehlenderKopieLaesstSichEntfernen` |
 | AK-09.1 bis 09.4 Beschreibung | Grenzwerte 0 / 1 / 249 / 250 / 251, ÄK Leerraum und Emoji | siehe Texttabelle |
 | AK-10.1 unzulässige Datei | ÄK4 bis ÄK6, Entscheidungstabelle R1/R2 | siehe ÄK-Tabelle Importdatei, `ak10_1_abgelehnteAnalyseLegtKeineKopieAnUndSpeichertNicht` |
 | AK-10.2 Größe | Grenzwerte 20 MiB − 1 / 20 MiB / 20 MiB + 1 | siehe Grenzwerttabelle Größe |
@@ -113,7 +117,7 @@ Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (eins
 
 **Grenzen:** Die Anwendungskopie ist bytegleich zum Original; eingebettete Metadaten werden nicht entfernt, sondern nur nicht ausgewertet. Eine spätere KI-Funktion müsste sie vor dem Versand entfernen (NFA-04). Symbolische Links als Original sind nicht eigens getestet. Eine Änderung des Originals zwischen Analyse und Kopie fängt der Hashvergleich in `DateiBildAblage` ab (`abweichenderInhaltHinterlaesstKeineDatei`).
 
-**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Linux und macOS laufen über die CI des PR.
+**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Linux und macOS laufen über die CI des PR.
 
 ## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
 
