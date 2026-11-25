@@ -10,6 +10,7 @@ import de.dhbw.framevault.domain.RegelVerletzung;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Use Cases für Alben (UC-01 erstellen, UC-02 anzeigen, UC-03 umbenennen, UC-04 löschen).
@@ -76,7 +77,7 @@ public class AlbumService {
 
     /** Für die Bestätigungsabfrage vor dem Löschen. */
     public LoeschInfo loeschInfo(AlbumId id) {
-        Bestand bestand = speicher.laden();
+        Bestand bestand = sperrtBeiUnklaremZustand(speicher::laden);
         Album album = bestand.album(id).orElseThrow(AlbumService::albumNichtGefunden);
         return new LoeschInfo(album, bestand.anzahlFotos(id));
     }
@@ -88,7 +89,8 @@ public class AlbumService {
      * ist auch dieser Name vergeben oder zu lang, wird nichts gespeichert (GR-02, UD-15).
      *
      * @throws RegelVerletzung bei leerem, zu langem oder nicht anpassbarem Namen
-     * @throws SpeicherFehler  wenn der Bestand vor der Änderung nicht geladen werden kann
+     * @throws SpeicherFehler  wenn der Bestand vor der Änderung nicht geladen werden kann; bei
+     *                         {@code UNKLARER_ZUSTAND} sind danach alle Änderungen gesperrt
      */
     public AenderungsErgebnis<NamensErgebnis> erstellen(String eingabe) {
         AlbumName gewuenscht = new AlbumName(eingabe);
@@ -132,7 +134,7 @@ public class AlbumService {
     }
 
     private <T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T> planer) {
-        AenderungsErgebnis<T> ergebnis = koordinator.ausfuehren(planer);
+        AenderungsErgebnis<T> ergebnis = sperrtBeiUnklaremZustand(() -> koordinator.ausfuehren(planer));
         if (ergebnis instanceof AenderungsErgebnis.BereinigungAusstehend<T>) {
             zustand = StartZustand.BEREINIGUNG_AUSSTEHEND;
         } else if (ergebnis instanceof AenderungsErgebnis.WiederherstellungErforderlich<T>) {
@@ -141,6 +143,23 @@ public class AlbumService {
             zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
         }
         return ergebnis;
+    }
+
+    /**
+     * Ein {@link SpeicherFehler.Art#UNKLARER_ZUSTAND} beim Laden vor einer Änderung heißt: Eine
+     * frühere Speicherung wurde möglicherweise unterbrochen. Wie bei
+     * {@link AenderungsErgebnis.WiederherstellungErforderlich} sind danach keine Änderungen mehr
+     * erlaubt; die Ausnahme wird unverändert weitergegeben.
+     */
+    private <T> T sperrtBeiUnklaremZustand(Supplier<T> aufruf) {
+        try {
+            return aufruf.get();
+        } catch (SpeicherFehler fehler) {
+            if (fehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+                zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+            }
+            throw fehler;
+        }
     }
 
     private static AlbumName freierName(Bestand bestand, AlbumName gewuenscht, AlbumId ausser) {

@@ -20,3 +20,11 @@
 - **Verworfen / geändert:** **Verworfen:** den Lebenszyklusschutz nur über ein `geschlossen`-Flag in `AlbumNavigation` lösen – nicht ohne JavaFX testbar; stattdessen eigener Ablauf mit Regressionstests für verspätete Hintergrund- und FX-Antworten.
 - **Eigene Prüfung:** `javac -Werror`, 324 Tests grün (4 JavaFX-Fenstertests ohne Opt-in übersprungen); die korrigierte Fenstererwartung ist nur kompiliert, der JavaFX-Lauf erfolgt in der Review.
 
+
+## Sperrlücke bei unklarem Speicherzustand (Tom, 25.11.2026)
+
+- **Werkzeug:** Claude (Anthropic)
+- **Befund (#59, von Lennart bestätigt):** Wirft das Laden vor einer Albumänderung `SpeicherFehler.Art.UNKLARER_ZUSTAND`, zeigte das Albumformular zwar den Hinweis, blieb aber bedienbar, und `AlbumService.bearbeitungsZustand()` blieb `BEREIT`.
+- **Übernommen:** `AlbumService` setzt bei `UNKLARER_ZUSTAND` aus `ausfuehren` und `loeschInfo` den Zustand `WIEDERHERSTELLUNG_ERFORDERLICH` und gibt die Ausnahme unverändert weiter; `AlbumFormularModell` übersetzt diesen Fehler in einen gesperrten Zustand mit der Meldung „Wiederherstellung erforderlich“, wie der Fototextpfad aus #55. Die Übersicht sperrt danach über den bestehenden Dienstzustand.
+- **Verworfen / geändert:** **Verworfen:** die Sperre nur im Formular setzen – dann wäre die Übersicht nach dem Schließen wieder frei gewesen. **Verworfen:** jeden `SpeicherFehler` sperren lassen – ein gewöhnlicher Lese- oder Schreibfehler lässt den alten Zustand nachweislich erhalten und erlaubt einen neuen Versuch.
+- **Eigene Prüfung:** Hauptquellen von `application`, `domain`, `InMemory*` und Formularmodell lokal mit `javac -Werror -Xlint:all` kompiliert; die neuen Fälle (Dienst sperrt, Löschabfrage sperrt, anderer Ladefehler sperrt nicht, Formular und neues Formular gesperrt, kein zweiter Dienstaufruf) mit einem lokalen Prüfprogramm ohne JUnit nachvollzogen. Maven ist in der KI-Umgebung nicht erreichbar; die JUnit-Tests einschließlich des Integrationstests mit echter JSON-Datei laufen in der CI und beim Review.

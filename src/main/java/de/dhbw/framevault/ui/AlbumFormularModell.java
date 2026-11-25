@@ -26,11 +26,6 @@ final class AlbumFormularModell {
      * @param speichert {@code true}, solange der Dienst arbeitet; dann keine zweite Eingabe
      * @param fehler    Meldung zur letzten Eingabe; leer, wenn keine
      * @param ergebnis  gesetzt nach erfolgreichem Speichern, sonst {@code null}
-     */
-    /**
-     * @param speichert {@code true}, solange der Dienst arbeitet; dann keine zweite Eingabe
-     * @param fehler    Meldung zur letzten Eingabe; leer, wenn keine
-     * @param ergebnis  gesetzt nach erfolgreichem Speichern, sonst {@code null}
      * @param gesperrt  {@code true}, wenn der Koordinator weitere Änderungen sperrt (D6);
      *                  dann ist nur noch Schließen/Abbrechen möglich
      */
@@ -113,12 +108,21 @@ final class AlbumFormularModell {
                     };
                     oberflaeche.execute(() -> uebernehmen(neu));
                 } catch (RuntimeException fehler) {
-                    oberflaeche.execute(() -> uebernehmen(new Zustand(false, meldung(fehler), null)));
+                    oberflaeche.execute(() -> uebernehmen(fehlerZustand(fehler)));
                 }
             });
         } catch (RuntimeException fehler) {
             anzeigen(new Zustand(false, meldung(fehler), null));
         }
+    }
+
+    /** Ein unklarer Speicherzustand sperrt wie „Wiederherstellung erforderlich“ (D6); sonst ist eine neue Eingabe möglich. */
+    private static Zustand fehlerZustand(RuntimeException fehler) {
+        if (fehler instanceof SpeicherFehler speicherFehler
+                && speicherFehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+            return new Zustand(false, AenderungsMeldungen.WIEDERHERSTELLUNG, null, true);
+        }
+        return new Zustand(false, meldung(fehler), null);
     }
 
     /** Formular wurde geschlossen; spätere Ergebnisse werden nicht mehr gemeldet. */

@@ -268,4 +268,48 @@ class AlbumServiceTest {
 
         assertEquals(2, koordinator.ausgefuehrtePlaene().size());
     }
+    private static BestandSpeicher ladenScheitert(SpeicherFehler.Art art) {
+        return new BestandSpeicher() {
+            @Override
+            public Bestand laden() {
+                throw new SpeicherFehler(art, "Laden gescheitert");
+            }
+
+            @Override
+            public void speichern(Bestand neu) {
+                throw new AssertionError("darf nicht speichern");
+            }
+        };
+    }
+
+    @Test
+    void unklarerZustandBeimErstellenSperrtWeitereAenderungen() {
+        BestandSpeicher unklar = ladenScheitert(SpeicherFehler.Art.UNKLARER_ZUSTAND);
+        AlbumService dienst = new AlbumService(unklar, new InMemoryAenderungskoordinator(unklar));
+
+        SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> dienst.erstellen("Urlaub"));
+
+        assertEquals(SpeicherFehler.Art.UNKLARER_ZUSTAND, fehler.art(), "Ausnahme wird unverändert weitergegeben");
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, dienst.bearbeitungsZustand());
+    }
+
+    @Test
+    void unklarerZustandBeiDerLoeschabfrageSperrtWeitereAenderungen() {
+        BestandSpeicher unklar = ladenScheitert(SpeicherFehler.Art.UNKLARER_ZUSTAND);
+        AlbumService dienst = new AlbumService(unklar, new InMemoryAenderungskoordinator(unklar));
+
+        assertThrows(SpeicherFehler.class, () -> dienst.loeschInfo(AlbumId.neu()));
+
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, dienst.bearbeitungsZustand());
+    }
+
+    @Test
+    void andererLadefehlerSperrtNicht() {
+        BestandSpeicher kaputt = ladenScheitert(SpeicherFehler.Art.NICHT_LESBAR);
+        AlbumService dienst = new AlbumService(kaputt, new InMemoryAenderungskoordinator(kaputt));
+
+        assertThrows(SpeicherFehler.class, () -> dienst.umbenennen(AlbumId.neu(), "Urlaub"));
+
+        assertEquals(StartZustand.BEREIT, dienst.bearbeitungsZustand(), "nur UNKLARER_ZUSTAND sperrt");
+    }
 }

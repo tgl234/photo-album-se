@@ -1,5 +1,17 @@
 # FrameVault – Testprotokoll
 
+## 25.11.2026 – PL-02: Albumformular sperrt bei unklarem Speicherzustand (Befund aus #59)
+
+Behebt den in #59 dokumentierten und von Lennart bestätigten Befund. Neue Tests:
+`AlbumServiceTest` (Erstellen und Löschabfrage sperren bei `UNKLARER_ZUSTAND`, ein anderer
+Ladefehler sperrt nicht), `AlbumFormularModellTest` (Formular und neu geöffnetes Formular
+gesperrt, kein zweiter Dienstaufruf) und `AlbumUnklarerZustandIntegrationTest` mit echtem
+`JsonBestandSpeicher` und `DateiAenderungskoordinator`: zwei Alben anlegen, aktive JSON-Datei
+wegbewegen, dann Erstellen und Umbenennen – Dienst gesperrt, aktive Datei nicht neu angelegt,
+Kontrolldatei und `.bak` bytegleich. **Lokal nur kompiliert und mit einem Prüfprogramm ohne JUnit
+nachvollzogen** (Maven Central in der KI-Umgebung nicht erreichbar); der JUnit-Lauf erfolgt in der
+CI am PR-Head und beim Review. Keine manuelle Fensterprüfung.
+
 ## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
 
 Lennarts macOS-Review bestätigte die Dialoge und nativen Tooltips auf `04746ce`

@@ -8,6 +8,10 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 - Album löschen (UC-04): „Löschen …“ in der Übersicht mit Bestätigung (Albumname, Fotoanzahl, Hinweis auf erhaltene Originale); entfernt Album, Fotos und Anwendungskopien über den Änderungskoordinator (PL-02).
 
+### Behoben
+
+- Unklarer Speicherzustand beim Erstellen, Umbenennen oder vor dem Löschen eines Albums sperrt jetzt wie „Wiederherstellung erforderlich“ alle weiteren Änderungen; vorher blieb das Albumformular bedienbar (Befund aus #59, PL-02).
+
 ### Dokumentation
 
 - ADR-004: Entwurf der KI-Komponente `DescriptionSuggester` (Port, Adapter, Freigabe, Eval-Set-Entwurf) mit Priorität Won't; keine Umsetzung (UD-08, NFA-04).

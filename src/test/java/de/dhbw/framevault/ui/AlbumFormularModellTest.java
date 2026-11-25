@@ -253,4 +253,41 @@ class AlbumFormularModellTest {
             }
         }
     }
+    @Test
+    void unklarerSpeicherzustandSperrtFormularUndDienst() {
+        int[] ladeversuche = {0};
+        BestandSpeicher unklar = new BestandSpeicher() {
+            @Override
+            public Bestand laden() {
+                ladeversuche[0]++;
+                throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND, "unterbrochen: C:\\x");
+            }
+
+            @Override
+            public void speichern(Bestand neu) {
+                throw new AssertionError("darf nicht speichern");
+            }
+        };
+        AlbumService dienst = new AlbumService(unklar, new InMemoryAenderungskoordinator(unklar));
+        AlbumFormularModell modell = AlbumFormularModell.erstellen(dienst, hintergrund, oberflaeche, meldungen::add);
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertTrue(modell.zustand().gesperrt(), "wie „Wiederherstellung erforderlich“");
+        assertFalse(modell.zustand().speichert(), "Schließen bleibt möglich");
+        assertEquals(AenderungsMeldungen.WIEDERHERSTELLUNG, modell.zustand().fehler());
+        assertFalse(dienst.bearbeitungsZustand().aenderungenErlaubt(), "Übersicht sperrt nach dem Schließen ebenfalls");
+        int vorher = ladeversuche[0];
+
+        modell.absenden("Urlaub");
+        abschliessen();
+
+        assertEquals(vorher, ladeversuche[0], "erneutes Speichern ruft den Dienst nicht mehr auf");
+        AlbumFormularModell neuesFormular = AlbumFormularModell.erstellen(dienst, hintergrund, oberflaeche, meldungen::add);
+        neuesFormular.absenden("Urlaub");
+        abschliessen();
+        assertTrue(neuesFormular.zustand().gesperrt(), "auch ein neu geöffnetes Formular bleibt gesperrt");
+        assertEquals(vorher, ladeversuche[0]);
+    }
 }
