@@ -49,7 +49,10 @@ import java.util.function.UnaryOperator;
  *       {@code WIEDERHERSTELLUNG_ERFORDERLICH}</li>
  *   <li>{@code NichtUebernommen(GESPERRT)} → {@code NichtBearbeitet}, Abbruch {@code GESPERRT}</li>
  *   <li>{@link SpeicherFehler} beim Laden im Koordinator → {@code NichtBearbeitet}, Abbruch
- *       {@code BESTAND_NICHT_LESBAR}; das ist kein unklarer Commit, es wurde nichts verändert.</li>
+ *       {@code BESTAND_NICHT_LESBAR}; das ist kein unklarer Commit, es wurde nichts verändert.
+ *       Bei {@code UNKLARER_ZUSTAND} sperrt der Koordinator bis zum Neustart; dann Abbruch
+ *       {@code WIEDERHERSTELLUNG_ERFORDERLICH}, damit die Oberfläche sperrt und den Neustart
+ *       nennt (Review #60).</li>
  * </ul>
  * Nach einem Abbruch erhalten alle übrigen Dateien {@link ImportErgebnis.NichtBearbeitet};
  * bisherige Ergebnisse bleiben im {@link ImportBericht}.
@@ -152,7 +155,10 @@ public class ImportService {
             return Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, Abbruch.ALBUM_NICHT_GEFUNDEN);
         } catch (SpeicherFehler e) {
             // Laden vor dem Planen gescheitert; nichts verändert. Stoppen statt denselben Fehler je Datei.
-            return Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, Abbruch.BESTAND_NICHT_LESBAR);
+            // Ein unklarer Zustand sperrt den Koordinator bis zum Neustart; das muss der Bericht melden.
+            Abbruch grund = e.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND
+                    ? Abbruch.WIEDERHERSTELLUNG_ERFORDERLICH : Abbruch.BESTAND_NICHT_LESBAR;
+            return Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, grund);
         }
 
         return switch (ergebnis) {

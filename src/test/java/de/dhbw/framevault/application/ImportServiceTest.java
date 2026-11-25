@@ -375,6 +375,46 @@ class ImportServiceTest {
                     speicher.laden().fotosVon(album.id()).stream().map(Photo::originalDateiname).toList());
         }
 
+        // Review #60 (Lennart): unklarer Zustand mitten im Batch sperrt und muss im Bericht stehen
+        @Test
+        void unklarerZustandImKoordinatorMeldetWiederherstellungUndBehaeltErfolge() {
+            Path gut = analyse.gueltig("gut.jpg", Bildformat.JPEG, 1);
+            Path unklar = analyse.gueltig("unklar.jpg", Bildformat.JPEG, 2);
+            Path rest = analyse.gueltig("rest.jpg", Bildformat.JPEG, 3);
+            Aenderungskoordinator echt = koordinator;
+            int[] aufrufe = {0};
+            Aenderungskoordinator zweiterUnklar = new Aenderungskoordinator() {
+                @Override
+                public <T> AenderungsErgebnis<T> ausfuehren(Aenderungsplaner<T> planer) {
+                    if (++aufrufe[0] == 2) {
+                        throw new SpeicherFehler(SpeicherFehler.Art.UNKLARER_ZUSTAND, "Test: aktive Datei fehlt");
+                    }
+                    return echt.ausfuehren(planer);
+                }
+
+                @Override
+                public StartZustand beimStartPruefen() {
+                    return StartZustand.BEREIT;
+                }
+
+                @Override
+                public void unklarenZustandMelden() {
+                }
+            };
+            service = new ImportService(speicher, zweiterUnklar, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));
+
+            ImportBericht bericht = service.importiere(album.id(), List.of(gut, unklar, rest));
+            List<ImportErgebnis> ergebnisse = bericht.ergebnisse();
+
+            assertEquals(Optional.of(Abbruch.WIEDERHERSTELLUNG_ERFORDERLICH), bericht.abbruch());
+            erfolg(ergebnisse.get(0));
+            nichtBearbeitet(ergebnisse.get(1));
+            nichtBearbeitet(ergebnisse.get(2));
+            assertFalse(analyse.analysiert.contains(rest), "Nach dem Abbruch wird nichts mehr analysiert.");
+            assertEquals(List.of("gut.jpg"),
+                    speicher.laden().fotosVon(album.id()).stream().map(Photo::originalDateiname).toList());
+        }
+
         @Test
         void unbekanntesAlbumWirdAbgelehntOhneEtwasZuPruefen() {
             Path datei = analyse.gueltig("strand.jpg", Bildformat.JPEG, 1);

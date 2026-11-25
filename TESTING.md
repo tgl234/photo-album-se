@@ -16,6 +16,10 @@ Neustart wieder schreiben. Jetzt sperrt der gemeinsame Koordinator selbst
 (`Aenderungskoordinator.unklarenZustandMelden()` bzw. beim eigenen Laden in `ausfuehren`). Der
 Integrationstest kopiert die JSON in allen drei Fällen zurück und prüft, dass `umbenennen` und
 `ImportService.aendereTitel` mit `NichtUebernommen(GESPERRT)` enden und nichts geschrieben wird.
+Zweites Nachreview: Tritt der unklare Zustand erst mitten im Mehrfachimport auf, meldet der
+Bericht jetzt `WIEDERHERSTELLUNG_ERFORDERLICH` statt `BESTAND_NICHT_LESBAR`; der erste Erfolg
+bleibt, die übrigen Dateien sind `NichtBearbeitet` (Unit- und Integrationstest, letzterer mit
+echtem Koordinator und anschließend wieder lesbarer JSON).
 
 **Lokal nur kompiliert (`javac -Werror`, mit Jackson) und mit Prüfprogrammen ohne JUnit
 nachvollzogen** (Maven Central in der KI-Umgebung nicht erreichbar), einschließlich einer

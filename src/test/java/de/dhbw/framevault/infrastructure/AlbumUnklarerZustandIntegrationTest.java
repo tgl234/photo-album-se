@@ -9,14 +9,21 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import de.dhbw.framevault.TestDaten;
 import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
+import de.dhbw.framevault.application.BildAnalyse;
+import de.dhbw.framevault.application.ImportBericht;
+import de.dhbw.framevault.application.ImportErgebnis;
 import de.dhbw.framevault.application.ImportService;
 import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.application.StartZustand;
 import de.dhbw.framevault.domain.Album;
+import de.dhbw.framevault.domain.Bildformat;
 import de.dhbw.framevault.domain.PhotoId;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -101,6 +108,37 @@ class AlbumUnklarerZustandIntegrationTest {
         Files.move(aktiv, kontrolle);
 
         assertThrows(SpeicherFehler.class, () -> importe.importiere(alltag.id(), java.util.List.of()));
+
+        gesperrtTrotzWiederLesbarerDatei();
+    }
+
+    @Test
+    void unklarerZustandMittenImMehrfachimportMeldetWiederherstellung() throws IOException {
+        Path nutzer = Files.createDirectories(ordner.resolve("nutzer"));
+        Path erstes = Files.write(nutzer.resolve("eins.jpg"), new byte[] {1, 2, 3});
+        Path zweites = Files.write(nutzer.resolve("zwei.jpg"), new byte[] {4, 5, 6});
+        Path drittes = Files.write(nutzer.resolve("drei.jpg"), new byte[] {7, 8, 9});
+        BildAnalyse analyse = datei -> {
+            try {
+                if (datei.equals(zweites)) {
+                    // Zwischen erster und zweiter Datei verschwindet die aktive Datei (Sicherung vorhanden).
+                    Files.move(aktiv, kontrolle);
+                }
+                return new BildAnalyse.Geprueft(datei.getFileName().toString(), Files.size(datei),
+                        Bildformat.JPEG, Hashing.sha256(datei));
+            } catch (IOException fehler) {
+                throw new UncheckedIOException(fehler);
+            }
+        };
+        ImportService mitAnalyse = new ImportService(new JsonBestandSpeicher(ordner), koordinator, analyse);
+
+        ImportBericht bericht = mitAnalyse.importiere(alltag.id(), List.of(erstes, zweites, drittes));
+
+        assertEquals(Optional.of(ImportBericht.Abbruch.WIEDERHERSTELLUNG_ERFORDERLICH), bericht.abbruch(),
+                "Bericht nennt den Neustart statt eines gewöhnlichen Lesefehlers");
+        assertInstanceOf(ImportErgebnis.Erfolg.class, bericht.ergebnisse().get(0), "erster Erfolg bleibt");
+        assertInstanceOf(ImportErgebnis.NichtBearbeitet.class, bericht.ergebnisse().get(1));
+        assertInstanceOf(ImportErgebnis.NichtBearbeitet.class, bericht.ergebnisse().get(2));
 
         gesperrtTrotzWiederLesbarerDatei();
     }
