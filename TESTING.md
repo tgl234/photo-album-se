@@ -1,5 +1,120 @@
 # FrameVault – Testprotokoll
 
+## Teststrategie und Blackbox-Ableitung (Block 5)
+
+> Stabiler Abschnitt nach Projektbeschreibung § 10 (zwei Blackbox-Verfahren mit Tabellen,
+> Traceability AK → Verfahren → Testmethode, Security-Tests für Dateieingaben). Die datierten
+> Abschnitte danach sind das fortlaufende Prüfprotokoll. Stand: main `332e5c2`, 25.11.2026.
+> Foto entfernen (AK-08.x) folgt mit #57.
+
+### Teststufen und -arten
+
+| Stufe | Werkzeug | Was sie beantwortet | Beispiele |
+| --- | --- | --- | --- |
+| Unit (Domäne) | JUnit 5, keine Dateien | Gilt jede Geschäftsregel an genau einer Stelle, mit Normal-, Fehler- und Grenzfall? | `BestandTest`, `FotoTitelTest`, `AlbumNameTest` |
+| Unit (Anwendung) | JUnit 5, InMemory-Speicher und -Koordinator | Ordnen die Dienste Regeln und Koordinatorausgänge richtig zu, bleibt der Bestand bei Fehlern unverändert? | `ImportServiceTest`, `AlbumServiceTest` |
+| Integration | `@TempDir`, echter JSON-Speicher, Bildablage, Dateikoordinator | Stimmen Bestand, Kopien und Originale nach Neustart, Fehler und Recovery? | `ImportIntegrationTest`, `AlbumLoeschenIntegrationTest`, `ImportSicherheitTest` |
+| Oberfläche | JavaFX-Opt-in (`-Dframevault.javafxTests=true`) | Sind Abläufe, Sperren und Meldungen in der echten Oberfläche sichtbar? | `MainJavaFxTest`, `ImportJavaFxTest` |
+| Nicht funktional | eigene Protokolle | Leistung (NFA-05), Usability, Coverage | [NFA-05](docs/NFA-05.md), [COVERAGE](docs/COVERAGE.md), Usability-Protokoll (Niklas) |
+
+### Verfahren 1: Äquivalenzklassen und Grenzwertanalyse
+
+**Importdatei (GR-05, GR-06; AK-10.1, AK-10.2).** Die Analyse entscheidet am Inhalt, nicht an der Endung. Testklasse, wenn nicht anders genannt: `DateiBildAnalyseTest`.
+
+| Klasse | Typ | Beschreibung | Repräsentant | Erwartet | Testmethode |
+| --- | --- | --- | --- | --- | --- |
+| ÄK1 | gültig | JPEG ≤ 20 MiB | Baseline- und progressives JPEG | geprüft, Format JPEG | `erkenntJpeg`, `progressivesJpegWirdErkannt` |
+| ÄK2 | gültig | PNG ≤ 20 MiB | kleines PNG, Panorama 4000 × 1000 | geprüft, Format PNG | `erkenntPng`, `grossesBildWirdVerkleinertGeprueft` |
+| ÄK3 | gültig | zulässiger Inhalt, falsche oder keine Endung | PNG als `.jpg`, ohne Endung | Format aus dem Inhalt | `pngMitJpgEndungIstPng`, `jpegMitPngEndungIstJpeg`, `dateiOhneEndungWirdErkannt` |
+| ÄK4 | ungültig | anderes Bildformat | GIF, BMP, HEIC, GIF als `.jpg` | `FORMAT_UNZULAESSIG` | `gifIstUnzulaessigesFormat`, `bmpIstUnzulaessigesFormat`, `heicIstUnzulaessigesFormat`, `gifMitJpgEndungIstUnzulaessigesFormat` |
+| ÄK5 | ungültig | kein vollständiges Bild | Text, 0 Byte, abgeschnitten, falsche Prüfsumme | `KEIN_BILD` | `textdateiIstKeinBild`, `leereDateiIstKeinBildUndNichtZuGross`, `abgeschnittenesPngIstKeinBild`, `halbiertesJpegIstKeinBild`, COV-06-Fälle |
+| ÄK6 | ungültig | nicht lesbar | fehlende Datei, Ordner | `NICHT_LESBAR` | `fehlendeDateiIstNichtLesbar`, `ordnerIstNichtLesbar` |
+| ÄK7 | ungültig | größer als 20 MiB | 20 MiB + 1, 200 MB | `ZU_GROSS` | `einByteMehrIstZuGross`, `ImportSicherheitTest.s3_zweihundertMegabyteWerdenAlsZuGrossAbgelehnt` |
+
+| Grenze | Werte | Erwartet | Testmethode |
+| --- | --- | --- | --- |
+| Größe 20 MiB (20.971.520 Byte) | 20.971.519 / 20.971.520 / 20.971.521 | zulässig / zulässig / `ZU_GROSS` | `einByteUnterZwanzigMebibyteIstZulaessig`, `genauZwanzigMebibyteSindZulaessig`, `einByteMehrIstZuGross` |
+| Untergrenze | 0 Byte | `KEIN_BILD`, nicht `ZU_GROSS` | `leereDateiIstKeinBildUndNichtZuGross` |
+
+**Fotos je Album (GR-03; AK-04.1 bis AK-04.3, AK-IMP-01).**
+
+| Wert | Erwartet | Testmethode |
+| --- | --- | --- |
+| 0 (leeres Album) | Hinzufügen erlaubt | `BestandTest.erlaubtNeuesFotoImLeerenAlbum` |
+| 999 → 1.000 | letztes Foto wird übernommen | `BestandTest.neunhundertneunundneunzigPlusEinsErgibtGenauTausend` |
+| 1.000 | `ALBUM_VOLL`, Bestand unverändert | `BestandTest.beiTausendIstDasAlbumVoll`, `ImportServiceTest$EntscheidungstabelleHinzufuegen.r5_neuesFotoInVollemAlbumWirdAbgelehnt` |
+| 1.001 | Bestand ungültig, auch beim Laden | `BestandTest.bestandMitTausendeinsFotosInEinemAlbumIstUngueltig` |
+| 997 + 5 Dateien | die ersten drei übernommen, zwei `ALBUM_VOLL` | `ImportServiceTest.ak_imp_01_beiKapazitaetsgrenzeWerdenNurDieErstenDreiUebernommen` |
+
+**Fototitel und Beschreibung (GR-10, GR-07; AK-11.2, AK-11.4, AK-09.1 bis AK-09.4).** Länge in Unicode-Codepoints nach Entfernen von Rand-Leerraum. Testklassen `FotoTitelTest`, `FotoBeschreibungTest` und `ImportServiceTest$Texte`.
+
+| Klasse / Grenze | Titel (max. 50) | Beschreibung (max. 250) | Erwartet |
+| --- | --- | --- | --- |
+| leer oder nur Leerraum | `leereEingabeBedeutetKeinTitel`, `nurLeerraumBedeutetKeinTitel`, `ak11_4_leererTitelEntferntIhn` | `leereEingabeBedeutetKeineBeschreibung`, `nurLeerraumBedeutetKeineBeschreibung`, `ak09_3_geleerteBeschreibungWirdEntfernt` | kein Text gespeichert (`null`) |
+| 1 | `akzeptiertEinZeichen` | `akzeptiertEinZeichen` | gespeichert |
+| Max − 1 | `akzeptiertNeunundvierzigZeichen` | `akzeptiertZweihundertneunundvierzigZeichen` | gespeichert |
+| Max | `akzeptiertFuenfzigZeichenOhneKuerzung`, `ak11_2_titelMitFuenfzigZeichenWirdGespeichert` | `akzeptiertZweihundertfuenfzigZeichenOhneKuerzung`, `ak09_1_beschreibungMitZweihundertfuenfzigZeichenWirdGespeichert` | ohne Kürzung gespeichert |
+| Max + 1 | `lehntEinundfuenfzigZeichenAb`, `ak11_2_titelMitEinundfuenfzigZeichenLaesstAltenTitel` | `lehntZweihunderteinundfuenfzigZeichenAb`, `ak09_2_zuLangeBeschreibungLaesstAlteStehen` | Ablehnung, alter Text bleibt |
+| Emoji (1 Codepoint) | `zaehltEmojisAlsEinZeichen`, `lehntEinundfuenfzigEmojisAb` | `zaehltEmojisAlsEinZeichen`, `lehntZweihunderteinundfuenfzigEmojisAb` | zählt als ein Zeichen |
+
+Albumnamen (GR-01, 1–50 Zeichen) sind nach demselben Muster in `AlbumNameTest` abgedeckt (0, 1, 50, 51, Leerraum, Emoji).
+
+### Verfahren 2: Entscheidungstabelle „Foto hinzufügen“ (UC-05)
+
+Bedingungen: B1 Datei zulässig (GR-05/06), B2 Album hat bereits 1.000 Fotos (GR-03), B3 gleicher Inhalt (SHA-256) schon im Album (GR-04). „–“ heißt: Die Prüfung findet nicht statt, weil eine unzulässige Datei keinen Hash liefert. Fachentscheidung AK-02.4: Bei vollem Album **und** Duplikat werden beide Gründe genannt; eine unzulässige Datei in einem vollen Album nennt zusätzlich die Kapazität.
+
+| | R1 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| B1 Datei zulässig | N | N | J | J | J | J |
+| B2 Album voll | N | J | N | N | J | J |
+| B3 Duplikat | – | – | N | J | N | J |
+| A1 Foto und Kopie übernehmen | | | X | | | |
+| A2 Dateigrund melden | X | X | | | | |
+| A3 `ALBUM_VOLL` melden | | X | | | X | X |
+| A4 `DUPLIKAT_IM_ALBUM` melden | | | | X | | X |
+| A5 Bestand unverändert, keine Kopie | X | X | | X | X | X |
+
+Je Regel ein Test in `ImportServiceTest$EntscheidungstabelleHinzufuegen`: `r1_unzulaessigeDateiInFreiemAlbumNenntNurDenDateigrund`, `r2_unzulaessigeDateiInVollemAlbumNenntDateigrundUndKapazitaet`, `r3_zulaessigesNeuesFotoInFreiemAlbumWirdUebernommen`, `r4_duplikatInFreiemAlbumWirdAbgelehnt`, `r5_neuesFotoInVollemAlbumWirdAbgelehnt`, `r6_duplikatInVollemAlbumNenntBeideGruende`. Jeder Fehlerfall prüft A5. Mit echter Infrastruktur zusätzlich `ImportIntegrationTest.ak10_3_importierteFotosSindNachNeustartMitKopieVorhanden` (R1, R3 und R4 in einem Batch).
+
+### Traceability: Akzeptanzkriterium → Verfahren → Testmethode
+
+| AK | Verfahren | Testmethoden |
+| --- | --- | --- |
+| AK-02.1 gleicher Name, anderer Inhalt | ÄK (Identität = Inhalt) | `ImportServiceTest.ak02_1_gleicherNameAndererInhaltWirdUebernommen` |
+| AK-02.2 anderer Name, gleicher Inhalt | Entscheidungstabelle R4 | `r4_duplikatInFreiemAlbumWirdAbgelehnt`, `gleicheDateiZweimalAusgewaehltIstBeimZweitenMalDuplikat` |
+| AK-02.4 voll und Duplikat | Entscheidungstabelle R6 | `r6_duplikatInVollemAlbumNenntBeideGruende`, `ak02_4_vollesAlbumUndDuplikatNennenBeideGruende` |
+| AK-04.1 bis 04.3 Kapazität | Grenzwerte 0 / 999 / 1.000 / 1.001, Entscheidungstabelle R5 | siehe Grenzwerttabelle GR-03 |
+| AK-IMP-01 Mehrfachimport an der Grenze | Grenzwert 997 + 5 | `ak_imp_01_beiKapazitaetsgrenzeWerdenNurDieErstenDreiUebernommen` |
+| AK-09.1 bis 09.4 Beschreibung | Grenzwerte 0 / 1 / 249 / 250 / 251, ÄK Leerraum und Emoji | siehe Texttabelle |
+| AK-10.1 unzulässige Datei | ÄK4 bis ÄK6, Entscheidungstabelle R1/R2 | siehe ÄK-Tabelle Importdatei, `ak10_1_abgelehnteAnalyseLegtKeineKopieAnUndSpeichertNicht` |
+| AK-10.2 Größe | Grenzwerte 20 MiB − 1 / 20 MiB / 20 MiB + 1 | siehe Grenzwerttabelle Größe |
+| AK-10.3 Original unverändert | Entscheidungstabelle R3, Security S1/S5 | `ImportIntegrationTest.ak10_3_…`, `DateiBildAblageTest.ak10_3_kopieIstInhaltsgleichUndOriginalUnveraendert`, `ImportSicherheitTest` |
+| AK-10.4 Mehrfachimport gemischt | Entscheidungstabelle R1/R3/R4 kombiniert | `ak10_4_mehrfachimportUebernimmtGueltigeUndNenntGruende` |
+| AK-11.2 und 11.4 Titel | Grenzwerte 0 / 1 / 49 / 50 / 51, ÄK Leerraum und Emoji | siehe Texttabelle |
+| AK-11.3 Import ohne Texte | ÄK, Security S6 | `ak11_3_einzelnesBildWirdOhneTexteUebernommen`, `ImportSicherheitTest.s6_textInBildmetadatenWirdNichtAlsTitelOderBeschreibungUebernommen` |
+
+### Security-Tests für Dateieingaben
+
+`ImportSicherheitTest` (Integration mit echter Analyse, echtem Koordinator und echtem JSON-Speicher). Jeder Ablehnungsfall prüft: Bestand unverändert, keine Kopie, kein Journal.
+
+| Fall | Eingabe | Erwartet | Testmethode |
+| --- | --- | --- | --- |
+| S1 | PNG-Inhalt mit `.jpg`-Endung | übernommen als PNG, Kopie `images/<id>.png`, Original bytegleich | `s1_pngMitJpgEndungWirdAlsPngMitEigenerEndungAbgelegt` |
+| S1 | Programmdatei (`MZ`-Kopf) als `.jpg` | `KEIN_BILD` | `s1_programmdateiMitJpgEndungWirdAbgelehnt` |
+| S2 | 0 Byte | `KEIN_BILD` | `s2_leereDateiWirdAbgelehnt` |
+| S3 | 200 MB (dünn belegte Datei) | `ZU_GROSS` über die Dateigröße, Original unverändert | `s3_zweihundertMegabyteWerdenAlsZuGrossAbgelehnt` |
+| S4 | Name mit Shell-Zeichen, `..`, `%2e%2e%2f` und U+202E (Leserichtung) | Name nur als Text gespeichert, Ablage nach Foto-ID | `s4_ungewoehnlicherDateinameBestimmtNichtDenAblageort` |
+| S4 | Name mit Zeilenumbruch, Tab, BEL, ANSI-Escape | wie oben; JSON lädt den Namen unverändert. Unter Windows übersprungen, weil dort keine gültigen Dateinamen; läuft auf Linux und macOS | `s4_steuerzeichenImDateinamenWerdenNurAlsTextGespeichert` |
+| S5 | Originalpfad `unterordner/../bild.png` | Kopie nur im Datenordner, außerhalb keine neue oder veränderte Datei | `s5_originalpfadMitPunktPunktSchreibtNurInDenDatenordner` |
+| S5 | Bestandsdatei mit `imageFile` = `images/../../geheim.txt` | Laden als `BESCHAEDIGT` abgelehnt, Fremddatei und JSON unverändert | `s5_manipulierterBildpfadInDerBestandsdateiWirdNichtGeladen` |
+| S6 | JPEG-Kommentar und PNG-`tEXt` mit Anweisungstext | übernommen ohne Titel und Beschreibung (UD-09); Metadaten werden nicht ausgewertet | `s6_textInBildmetadatenWirdNichtAlsTitelOderBeschreibungUebernommen` |
+
+Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (einschließlich COV-06), unsichere gespeicherte Pfade in `BildPfadTest.lehntUnsicherePfadeAb`, abweichender Kopierinhalt in `DateiBildAblageTest.abweichenderInhaltHinterlaesstKeineDatei`.
+
+**Grenzen:** Die Anwendungskopie ist bytegleich zum Original; eingebettete Metadaten werden nicht entfernt, sondern nur nicht ausgewertet. Eine spätere KI-Funktion müsste sie vor dem Versand entfernen (NFA-04). Symbolische Links als Original sind nicht eigens getestet. Eine Änderung des Originals zwischen Analyse und Kopie fängt der Hashvergleich in `DateiBildAblage` ab (`abweichenderInhaltHinterlaesstKeineDatei`).
+
+**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Linux und macOS laufen über die CI des PR.
+
 ## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
 
 Lennarts macOS-Review bestätigte die Dialoge und nativen Tooltips auf `04746ce`

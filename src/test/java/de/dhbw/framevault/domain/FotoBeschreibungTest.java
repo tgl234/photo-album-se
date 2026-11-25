@@ -15,6 +15,13 @@ class FotoBeschreibungTest {
     private static final String NBSP = " ";
     private static final String EMOJI = "📷"; // 1 Codepoint, 2 UTF-16-Einheiten
 
+    // Grenzwertanalyse GR-07: 249 Zeichen (Max − 1)
+    @Test
+    void akzeptiertZweihundertneunundvierzigZeichen() {
+        String text = "a".repeat(249);
+        assertEquals(text, FotoBeschreibung.aus(text).orElseThrow().wert());
+    }
+
     // AK-09.1: genau 250 Zeichen ohne Kürzung
     @Test
     void akzeptiertZweihundertfuenfzigZeichenOhneKuerzung() {
