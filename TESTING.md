@@ -1325,3 +1325,107 @@ OneDrive bzw. offene Shell gesperrt), nicht an Tests. Wiederholung nach Löschen
 409 Tests, 0 Fehler, 26 übersprungen, Ende 24.11.2026 19:18:41 Europe/Berlin.
 Nicht geprüft: Absturz zwischen Commit und Bereinigung beim Entfernen eines einzelnen Fotos
 (bisher nur für das Albumlöschen im Koordinatortest), macOS, die Oberfläche.
+
+## 25.11.2026 – PL-03 integrierte Fehler und Wiederanlaufpfade nach Fotoentfernung (#16)
+
+**Umfang Robin:** Technische Integrationstests und Dokumentation auf `main`
+`b4bf69948ebd20df14b7a772e90c4680a82bde0d`, dem bestätigten Merge von #57.
+Branch `feature/v1-integrierte-recovery-tests`. Bestehende lokale Checkouts und ihre
+unversionierten Dateien bleiben unverändert. Die eigenen Koordinator-/Journalregressionen
+aus #34, `ImportIntegrationTest`, `AlbumLoeschenIntegrationTest`,
+`FotoEntfernenIntegrationTest` aus #57 und `ImportSperreIntegrationTest` werden weiterverwendet.
+Keine bestehenden Testfälle ersetzt; sämtliche früheren Abschnitte dieses Protokolls bleiben erhalten.
+Produktionscode, Buildkonfiguration und bestehende Tests unverändert.
+
+`Main` reicht dieselbe Koordinatorinstanz an AlbumService und ImportService weiter und prüft
+Recovery vor dem UI-Start. Alle hier geprüften Änderungen verwenden dieselben echten Dienste,
+DateiAenderungskoordinator, JsonBestandSpeicher und Bildablage; keine zweite Transaktionslogik.
+Die neue Klasse [IntegrierteRecoveryIntegrationTest](src/test/java/de/dhbw/framevault/infrastructure/IntegrierteRecoveryIntegrationTest.java)
+ergänzt **23 Ausführungen** mit temporären Datenordnern und echten PNG-Originalen außerhalb
+des Datenordners. Ein unabhängiges Kontrollalbum bleibt bei jeder Störung erhalten.
+
+| Neue Prüfung | Fälle | Fachlicher Nachweis |
+| --- | --- | --- |
+| JSON-Schreiben nach einer echten Bildoperation blockieren (`.tmp` bzw. `.bak` als nichtleeres Verzeichnis) | 6: Import, Albumlöschung und Fotoentfernung × zwei Störstellen | COV-01/AK-10.5/AK-08.5: aktives JSON bytegleich, vollständiger Rollback aller Bildoperationen, korrekte Nichtübernahme, Originale und Kontrollbilder erhalten, keine Teilkopien oder offenen Journale |
+| Rollback an einem künstlich belegten Rückverschiebeziel scheitern lassen | 1 | COV-02: kein falsches „nicht übernommen“; Wiederherstellung erforderlich, Journal/Recovery und Konfliktdatei bleiben über zwei Startversuche bytegleich; kein Schreibweg umgeht die Sperre; nach Entfernen ausschließlich des Testhindernisses erfolgreicher Rollback |
+| Bereinigung nach Fotoentfernung bei zwei Neustarts erneut verweigern | 1 | AK-08.6/08.7: Entfernung bleibt übernommen, Journal/Recovery und globale Koordinatorsperre bleiben; nach Fehlerbehebung idempotente Bereinigung und erneute Textänderung möglich |
+| Syntaktisch lesbares, aber ungültiges Journal | 7: UUID/Pfad, Phase, fehlender neuer Snapshot, null-Liste, ungültiges Base64, doppelter Bildpfad, unbekannte Snapshot-Formatversion | COV-03: vor jeder Veränderung sperren; vollständigen Dateibaum einschließlich Kontrollbildern und Journal über zwei Neustarts bytegleich erhalten |
+| Harte Abbrüche in einer separaten JVM | 6: drei Vorgänge × vor/nach Commit | Vor Commit nach erster Kopie/Verschiebung `Runtime.halt(73)`: alter Bestand vollständig wiederhergestellt. Nach Commit vor Bereinigung `Runtime.halt(74)`: neuer Bestand bleibt übernommen. Zweiter Start verändert nichts; Originale und Kontrollalbum bleiben erhalten; keine verwaisten oder halben Bildkopien |
+| Aktiver JSON-Stand entspricht weder ALT noch NEU des Journals | 1 | Synthetischer externer Eingriff nach hart abgebrochenem Import: lesbaren dritten Bestand und alle Dateien erhalten; Wiederherstellung erforderlich; alle Schreibwege über zwei Startversuche gesperrt |
+| Betriebssystem-Dateisperre aus einer zweiten JVM | 1 | Explizites Bereitsignal statt zeitabhängigem Start: Erstellen, Umbenennen, Albumlöschung, Titel, Beschreibung, Fotoentfernung und Import blockiert, Daten unverändert; nach Freigabe erfolgreicher Import |
+
+Die Sperrprüfungen rufen **alle sieben Schreibwege** über die echten Dienste auf, vergleichen
+den vollständigen Dateibaum (ausgenommen die Betriebsdatei `framevault.lock`) und prüfen die
+Import-Abbruchmeldung. Sie belegen die globale Sperre des Koordinators; eine vollständige
+JavaFX-Abnahme folgt daraus nicht. Die bereits vorhandenen Regressionen für widersprüchliche
+`neu`-/`entfernt`-Manifeste und falsche Hashes werden unverändert zusätzlich ausgeführt.
+
+### Tatsächlich ausgeführte Läufe
+
+Windows 11 amd64, Eclipse Temurin **21.0.13**, Maven-Wrapper **3.9.11**, JavaFX **21.0.6**.
+Keine Performance-Zeitmessung und keine formale Windows-Abnahme. Rohlogs und separate
+Surefire-/JaCoCo-Kopien lokal neben dem Repository unter `../framevault-pruefung/`.
+
+| Lauf | Tatsächliches Ergebnis |
+| --- | --- |
+| Gezielte sieben Klassen: neue Integrationsklasse sowie DateiAenderungskoordinatorTest, ImportIntegrationTest, FotoEntfernenIntegrationTest, AlbumLoeschenIntegrationTest, JsonBestandSpeicherTest, ImportSperreIntegrationTest | Entwicklungsstand mit 21 neuen Fällen: **66/66 grün**, Ende 14:52:38; erweitert um zweite JVM: **67/67 grün**, Ende 15:05:30. Der danach ergänzte dritte aktive JSON-Stand ist erst in den vollständigen Läufen enthalten. |
+| Vollständiger `.\mvnw.cmd -B verify` | **433 Definitionen: 406 bestanden, 0 Failures, 0 Errors, 27 Skips**, BUILD SUCCESS, Ende **15:06:23 Europe/Berlin**. JaCoCo meldete noch vermischte alte Ausführungsdaten aus dem früheren Checkoutstand; dieser Bericht wird nicht als neuer Coverage-Nachweis verwendet. |
+| Wiederholung `.\mvnw.cmd -B verify` nach Sicherung der alten `target/jacoco.exec` außerhalb des Repositorys | **433 Definitionen: 406 bestanden, 0 Failures, 0 Errors, 27 Skips**, BUILD SUCCESS, **31,624 s**, Ende **15:07:15 Europe/Berlin**. Alle **23 neuen Fälle bestanden**; JAR und frischer JaCoCo-Bericht ohne Klassenabweichungswarnung erzeugt; Surefire-XML-Summe unabhängig bestätigt. Keine Testausschlüsse oder Buildänderungen. |
+| Zusätzlich vollständiger `.\mvnw.cmd -B verify -Dframevault.javafxTests=true -DreuseForks=false` | **447 Definitionen: 442 bestanden, 1 Failure, 0 Errors, 4 Skips**, **BUILD FAILURE**, **3:31 min**, Ende **15:11:01 Europe/Berlin**. Alle 23 neuen Recovery-Fälle, zwei Main-, 18 Galerie- und acht Import-Fensterfälle bestanden. Fehlgeschlagen: `KachelTooltipJavaFxTest.nativeMausbewegungenZeigenDenTooltipMitDenErreichtenFotodaten`, Zeile 100, Austrittswartebedingung „Bewegung in Szene zugestellt, Kachel verlassen, alter Popup geschlossen“. Kein grüner JavaFX-Gesamtnachweis; Ursache nicht geklärt, weder Produktfehler noch reine Umgebungsstörung bewiesen. |
+
+Die 27 Skips des Standardprofils betreffen deaktivierte JavaFX-/Messwerkzeugprüfungen sowie
+den plattformabhängig ausgelassenen Symlink-Fall. Das ist kein vollständiger JavaFX- oder
+Plattform-Abnahmenachweis. Log des frischen Laufs:
+`recovery-verify-standard-frisch-20261125.log`, SHA-256
+`2ef790ee5e0260f1c03e0c95135844703b467f1362e6dbf5f6c1911d5a120bfd`.
+SHA-256 der neuen Testquelldatei vor den Läufen:
+`334e0f2f6c819fdf0970d9d80a863f556113024bb289a601eb590dc443689913`.
+
+Die vier Skips des JavaFX-Laufs sind der Symlink-Fall sowie drei gesonderte Opt-ins
+(Messwerkzeug, Bildschirmkalibrierung, physischer/Robot-Mausvergleich). Rohlog:
+`recovery-verify-javafx-20261125.log`; Surefire-Kopie `javafx-surefire-20261125/`.
+Bereits die lokale Vorprüfung vom **24.11. auf `91c0a82`** war an derselben
+Tooltip-Austrittsbedingung gescheitert, auch bei separater Wiederholung; ihre Logs
+`../framevault-verify-javafx.log` und `../framevault-tooltip-retry.log` bleiben erhalten.
+Das ist eine historische Vergleichsbeobachtung, kein zusätzlicher Lauf auf dem heutigen Head.
+Die neue Testklasse verändert keine Tooltip-/UI-Implementierung; kein Ausschluss oder
+fremder Testfix zur Herstellung eines scheinbar grünen JavaFX-Laufs.
+
+### Nachgewiesener offener Produktionsbefund und Grenzen
+
+**Albumformular bei `SpeicherFehler.Art.UNKLARER_ZUSTAND`:** Auf dieser Basis erneut mit
+echtem JSON-Speicher und synchron ausgeführtem AlbumFormularModell reproduziert. Zwei Alben
+anlegen (damit eine `.bak` existiert), aktive JSON-Datei im isolierten Testordner zu einer
+Kontrolldatei umbenennen, anschließend im bereits angelegten Albumformular ein weiteres Album
+speichern. Die Meldung fordert Schließen und Dateierhalt, aber `zustand().gesperrt()` bleibt
+`false`, `AlbumService.bearbeitungsZustand()` bleibt `BEREIT`. Aktive Datei wird nicht neu
+angelegt, Kontroll-JSON und `.bak` bleiben bytegleich. Ursache im Codepfad:
+`AlbumFormularModell` übersetzt die Ausnahme in den dreiparametrigen Zustand ohne Sperre;
+`AlbumService` aktualisiert seinen Zustand nur für zurückgegebene Änderungsergebnisse.
+Der Fototextpfad behandelt diesen unklaren Ladezustand bereits strenger. **Belegt ist die
+fehlende Formular-/Service-Sperre, kein Datenverlust.** Nicht durch einen Test festgeschrieben,
+der das fehlerhafte Verhalten als Sollverhalten akzeptiert; Produktionsfix bleibt gesondert
+abzustimmen. Lokaler Beleg: `album-sperre-probe-20261125.log`.
+
+Die `Runtime.halt`-Fälle sind echte Prozessabbrüche ohne Java-finally/Shutdown-Hooks, aber
+keine Stromausfall- oder Datenträger-Dauerhaftigkeitsprüfung. Der Nach-Commit-Hook liegt nach
+dem Journal-Phasenupdate. Nicht vollständig injiziert sind der Fehler exakt zwischen JSON-
+Austausch und Phasenupdate, eine erst nach erfolgreichem Austausch geworfene Speicher-Ausnahme
+(`nachSpeicherfehler: NEU`) und `AtomicMoveNotSupportedException` auf einem tatsächlich
+ungeeigneten Dateisystem. COV-01 ist deshalb gezielt verbessert, nicht pauschal geschlossen.
+Eine JSON-`.bak` allein ersetzt kein vollständiges Backup der zugehörigen Bilddateien.
+
+### Übergabe und Abnahmegrenzen
+
+- **Robin erledigt:** technische Fehler-/Rollback-/Recovery-Tests, globale Koordinatorsperre,
+  Original- und Kontrollbildschutz sowie wiederholten Wiederanlauf für Import, Albumlöschung
+  und Fotoentfernung; tatsächliche Läufe und offenen Produktionsbefund dokumentiert.
+- **Tom verbleibt:** formale Windows-Abnahme, NFA-05-Referenzgerät/Energiebedingungen und
+  Performance-Nachweise, Releasevorbereitung und Versionstags; nicht durch diese JVM-Tests ersetzt.
+- **Lennart (`Nufner`):** unabhängiges technisches Review und Gegenprüfung der neuen
+  plattformneutralen Tests auf macOS; keine erfolgte Prüfung behauptet.
+- **Gemeinsam offen:** abschließende v1.0-Freigabe. #57 liefert den Fotoentfernungsdienst;
+  auf diesem main fehlt weiterhin die UI-Anbindung von Warnung, Bestätigung und Abbruch.
+  Diese Strecke gehört zur gemeinsamen Abnahme/PL-05 und wird hier nicht implementiert.
+
+KI-Nachtrag im bestehenden [Koordinator-Nachweis](docs/ai-usage/pl-03-dateikoordinator.md).
