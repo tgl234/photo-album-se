@@ -10,7 +10,7 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ### Behoben
 
-- Unklarer Speicherzustand beim Erstellen, Umbenennen oder vor dem Löschen eines Albums sperrt jetzt wie „Wiederherstellung erforderlich“ alle weiteren Änderungen; vorher blieb das Albumformular bedienbar (Befund aus #59, PL-02).
+- Unklarer Speicherzustand beim Erstellen, Umbenennen, vor dem Löschen eines Albums oder vor einem Import sperrt jetzt wie „Wiederherstellung erforderlich“ alle weiteren Änderungen im gemeinsamen Änderungskoordinator, auch wenn die Datei ohne Neustart wieder lesbar wird; vorher blieben Albumformular und Dienste bedienbar (Befund aus #59, PL-02).
 
 ### Dokumentation
 

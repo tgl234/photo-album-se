@@ -52,4 +52,13 @@ public interface Aenderungskoordinator {
      * die Bearbeitung sperren. Mehrfacher Aufruf ist unschädlich.
      */
     StartZustand beimStartPruefen();
+
+    /**
+     * Meldet, dass der Bestand mit {@link SpeicherFehler.Art#UNKLARER_ZUSTAND} gelesen wurde
+     * (z. B. aktive Datei fehlt, Sicherung vorhanden). Danach führt der Koordinator bis zum
+     * nächsten Start keine Änderung mehr aus – für alle Dienste, die ihn teilen –, auch wenn die
+     * Datei inzwischen wieder lesbar ist. Lädt {@link #ausfuehren} selbst und erhält diesen
+     * Fehler, sperrt er ebenso. Mehrfacher Aufruf ist unschädlich.
+     */
+    void unklarenZustandMelden();
 }

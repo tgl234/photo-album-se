@@ -149,7 +149,8 @@ public class AlbumService {
      * Ein {@link SpeicherFehler.Art#UNKLARER_ZUSTAND} beim Laden vor einer Änderung heißt: Eine
      * frühere Speicherung wurde möglicherweise unterbrochen. Wie bei
      * {@link AenderungsErgebnis.WiederherstellungErforderlich} sind danach keine Änderungen mehr
-     * erlaubt; die Ausnahme wird unverändert weitergegeben.
+     * erlaubt. Die Sperre gilt im gemeinsamen Koordinator und damit auch für andere Dienste; die
+     * Ausnahme wird unverändert weitergegeben.
      */
     private <T> T sperrtBeiUnklaremZustand(Supplier<T> aufruf) {
         try {
@@ -157,6 +158,7 @@ public class AlbumService {
         } catch (SpeicherFehler fehler) {
             if (fehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
                 zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+                koordinator.unklarenZustandMelden();
             }
             throw fehler;
         }

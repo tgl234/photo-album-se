@@ -93,7 +93,15 @@ public class ImportService {
     public ImportBericht importiere(AlbumId albumId, List<Path> dateien) {
         Objects.requireNonNull(albumId, "Das Album darf nicht fehlen.");
         List<Path> auswahl = List.copyOf(dateien);
-        Bestand bekannt = speicher.laden();
+        Bestand bekannt;
+        try {
+            bekannt = speicher.laden();
+        } catch (SpeicherFehler fehler) {
+            if (fehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+                koordinator.unklarenZustandMelden();
+            }
+            throw fehler;
+        }
         if (bekannt.album(albumId).isEmpty()) {
             throw albumNichtGefunden();
         }

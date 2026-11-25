@@ -7,10 +7,20 @@ Behebt den in #59 dokumentierten und von Lennart bestätigten Befund. Neue Tests
 Ladefehler sperrt nicht), `AlbumFormularModellTest` (Formular und neu geöffnetes Formular
 gesperrt, kein zweiter Dienstaufruf) und `AlbumUnklarerZustandIntegrationTest` mit echtem
 `JsonBestandSpeicher` und `DateiAenderungskoordinator`: zwei Alben anlegen, aktive JSON-Datei
-wegbewegen, dann Erstellen und Umbenennen – Dienst gesperrt, aktive Datei nicht neu angelegt,
-Kontrolldatei und `.bak` bytegleich. **Lokal nur kompiliert und mit einem Prüfprogramm ohne JUnit
-nachvollzogen** (Maven Central in der KI-Umgebung nicht erreichbar); der JUnit-Lauf erfolgt in der
-CI am PR-Head und beim Review. Keine manuelle Fensterprüfung.
+wegbewegen, dann Erstellen, Löschabfrage oder Import auslösen – aktive Datei wird nicht neu
+angelegt, Kontrolldatei und `.bak` bleiben bytegleich.
+
+**Nachtrag nach Lennarts Review:** Die Sperre wirkte zunächst nur im `AlbumService`; nach
+Rückkopieren der JSON-Datei konnten Album- und Importdienst über denselben Koordinator ohne
+Neustart wieder schreiben. Jetzt sperrt der gemeinsame Koordinator selbst
+(`Aenderungskoordinator.unklarenZustandMelden()` bzw. beim eigenen Laden in `ausfuehren`). Der
+Integrationstest kopiert die JSON in allen drei Fällen zurück und prüft, dass `umbenennen` und
+`ImportService.aendereTitel` mit `NichtUebernommen(GESPERRT)` enden und nichts geschrieben wird.
+
+**Lokal nur kompiliert (`javac -Werror`, mit Jackson) und mit Prüfprogrammen ohne JUnit
+nachvollzogen** (Maven Central in der KI-Umgebung nicht erreichbar), einschließlich einer
+Kontrolle, dass ohne unklaren Zustand weiter geschrieben wird. Der JUnit-Lauf erfolgt in der CI am
+PR-Head und beim Review. Keine manuelle Fensterprüfung.
 
 ## 24.11.2026 – #56: Tastaturfokus in Albumliste und Galerie
 

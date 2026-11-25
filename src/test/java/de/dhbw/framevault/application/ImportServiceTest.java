@@ -313,6 +313,10 @@ class ImportServiceTest {
                 public StartZustand beimStartPruefen() {
                     return StartZustand.BEREIT;
                 }
+
+                @Override
+                public void unklarenZustandMelden() {
+                }
             };
             service = new ImportService(speicher, ohneAlbum, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));
             Path a = analyse.gueltig("a.jpg", Bildformat.JPEG, 1);
@@ -348,6 +352,10 @@ class ImportServiceTest {
                 @Override
                 public StartZustand beimStartPruefen() {
                     return StartZustand.BEREIT;
+                }
+
+                @Override
+                public void unklarenZustandMelden() {
                 }
             };
             service = new ImportService(speicher, zweiterScheitert, analyse, Clock.fixed(JETZT, ZoneOffset.UTC));

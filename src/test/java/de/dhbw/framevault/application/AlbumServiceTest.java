@@ -296,11 +296,14 @@ class AlbumServiceTest {
     @Test
     void unklarerZustandBeiDerLoeschabfrageSperrtWeitereAenderungen() {
         BestandSpeicher unklar = ladenScheitert(SpeicherFehler.Art.UNKLARER_ZUSTAND);
-        AlbumService dienst = new AlbumService(unklar, new InMemoryAenderungskoordinator(unklar));
+        InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(unklar);
+        AlbumService dienst = new AlbumService(unklar, koordinator);
 
         assertThrows(SpeicherFehler.class, () -> dienst.loeschInfo(AlbumId.neu()));
 
         assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, dienst.bearbeitungsZustand());
+        assertEquals(StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH, koordinator.beimStartPruefen(),
+                "Sperre gilt im gemeinsamen Koordinator, obwohl die Löschabfrage außerhalb von ausfuehren lädt");
     }
 
     @Test
