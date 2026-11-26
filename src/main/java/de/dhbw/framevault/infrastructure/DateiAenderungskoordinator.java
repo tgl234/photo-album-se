@@ -6,6 +6,7 @@ import de.dhbw.framevault.application.Aenderungskoordinator;
 import de.dhbw.framevault.application.Aenderungsplaner;
 import de.dhbw.framevault.application.NeueKopie;
 import de.dhbw.framevault.application.Plan;
+import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.application.StartZustand;
 import de.dhbw.framevault.domain.Bestand;
 import de.dhbw.framevault.domain.BildPfad;
@@ -76,7 +77,15 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
             }
 
             // Nur dieser Ladefehler wird gemäß Port als SpeicherFehler weitergereicht.
-            Bestand alt = speicher.laden();
+            Bestand alt;
+            try {
+                alt = speicher.laden();
+            } catch (SpeicherFehler fehler) {
+                if (fehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+                    zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
+                }
+                throw fehler;
+            }
             Plan<T> plan = Objects.requireNonNull(planer.planen(alt), "Der Plan darf nicht null sein.");
             if (alt.equals(plan.neu()) && plan.neueKopien().isEmpty() && plan.zuEntfernen().isEmpty()) {
                 return new AenderungsErgebnis.Abgeschlossen<>(plan.wert());
@@ -466,6 +475,11 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
         } catch (IOException | RuntimeException fehler) {
             return zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
         }
+    }
+
+    @Override
+    public synchronized void unklarenZustandMelden() {
+        zustand = StartZustand.WIEDERHERSTELLUNG_ERFORDERLICH;
     }
 
     private boolean tempEntfernen() {
