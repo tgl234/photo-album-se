@@ -106,9 +106,9 @@ Je Regel ein Test in `ImportServiceTest$EntscheidungstabelleHinzufuegen`: `r1_un
 | S1 | PNG-Inhalt mit `.jpg`-Endung | übernommen als PNG, Kopie `images/<id>.png`, Original bytegleich | `s1_pngMitJpgEndungWirdAlsPngMitEigenerEndungAbgelegt` |
 | S1 | Programmdatei (`MZ`-Kopf) als `.jpg` | `KEIN_BILD` | `s1_programmdateiMitJpgEndungWirdAbgelehnt` |
 | S2 | 0 Byte | `KEIN_BILD` | `s2_leereDateiWirdAbgelehnt` |
-| S3 | 200 MB (dünn belegte Datei) | `ZU_GROSS` über die Dateigröße, Original unverändert | `s3_zweihundertMegabyteWerdenAlsZuGrossAbgelehnt` |
+| S3 | 200 MB (dünn belegte Datei) | `ZU_GROSS` über die Dateigröße; Größe und SHA-256 des Originals vor und nach dem Import gleich | `s3_zweihundertMegabyteWerdenAlsZuGrossAbgelehnt` |
 | S4 | Name mit Shell-Zeichen, `..`, `%2e%2e%2f` und U+202E (Leserichtung) | Name nur als Text gespeichert, Ablage nach Foto-ID | `s4_ungewoehnlicherDateinameBestimmtNichtDenAblageort` |
-| S4 | Name mit Zeilenumbruch, Tab, BEL, ANSI-Escape | wie oben; JSON lädt den Namen unverändert. Unter Windows übersprungen, weil dort keine gültigen Dateinamen; läuft auf Linux und macOS | `s4_steuerzeichenImDateinamenWerdenNurAlsTextGespeichert` |
+| S4 | Name mit Zeilenumbruch, Tab, BEL, ANSI-Escape | wie oben; JSON lädt den Namen unverändert. Unter Windows übersprungen, weil der Pfad dort mit `InvalidPathException` abgelehnt wird; andere Fehler lassen den Test scheitern. Läuft auf Linux und macOS (CI, Review Robin) | `s4_steuerzeichenImDateinamenWerdenNurAlsTextGespeichert` |
 | S5 | Originalpfad `unterordner/../bild.png` | Kopie nur im Datenordner, außerhalb keine neue oder veränderte Datei | `s5_originalpfadMitPunktPunktSchreibtNurInDenDatenordner` |
 | S5 | Bestandsdatei mit `imageFile` = `images/../../geheim.txt` | Laden als `BESCHAEDIGT` abgelehnt, Fremddatei und JSON unverändert | `s5_manipulierterBildpfadInDerBestandsdateiWirdNichtGeladen` |
 | S6 | JPEG-Kommentar und PNG-`tEXt` mit Anweisungstext | übernommen ohne Titel und Beschreibung (UD-09); Metadaten werden nicht ausgewertet | `s6_textInBildmetadatenWirdNichtAlsTitelOderBeschreibungUebernommen` |
@@ -117,7 +117,7 @@ Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (eins
 
 **Grenzen:** Die Anwendungskopie ist bytegleich zum Original; eingebettete Metadaten werden nicht entfernt, sondern nur nicht ausgewertet. Eine spätere KI-Funktion müsste sie vor dem Versand entfernen (NFA-04). Symbolische Links als Original sind nicht eigens getestet. Eine Änderung des Originals zwischen Analyse und Kopie fängt der Hashvergleich in `DateiBildAblage` ab (`abweichenderInhaltHinterlaesstKeineDatei`).
 
-**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Linux und macOS laufen über die CI des PR.
+**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Nach Robins Review (S3 mit Hash, Steuerzeichen-Fall überspringt nur bei `InvalidPathException`) und Integration von main `bea4a11` (#59, #60) am 26.11.: 461 Tests, 0 Fehler, 28 übersprungen, Ende 11:05:05. Linux und macOS laufen über die CI des PR.
 
 ## 25.11.2026 – PL-02: Albumformular sperrt bei unklarem Speicherzustand (Befund aus #59)
 

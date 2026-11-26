@@ -105,7 +105,10 @@ class ImportSicherheitTest {
 
     // ---------------------------------------------------------------- S3 200 MB
 
-    /** Dünn belegte 200-MB-Datei: Ablehnung über die Dateigröße, ohne sie zu kopieren. */
+    /**
+     * Dünn belegte 200-MB-Datei: Ablehnung über die Dateigröße, ohne Kopie. Das Original wird per
+     * SHA-256 vor und nach dem Import verglichen (Review Robin, #58).
+     */
     @Test
     void s3_zweihundertMegabyteWerdenAlsZuGrossAbgelehnt() throws IOException {
         Path datei = nutzer.resolve("riesig.png");
@@ -113,9 +116,12 @@ class ImportSicherheitTest {
         try (RandomAccessFile raf = new RandomAccessFile(datei.toFile(), "rw")) {
             raf.setLength(200L * 1024 * 1024);
         }
+        var hashVorher = Hashing.sha256(datei);
 
         assertAbgelehntOhneAenderung(datei, ImportGrund.ZU_GROSS);
-        assertEquals(200L * 1024 * 1024, Files.size(datei), "Original unverändert");
+
+        assertEquals(200L * 1024 * 1024, Files.size(datei));
+        assertEquals(hashVorher, Hashing.sha256(datei), "Originalinhalt unverändert");
     }
 
     // ---------------------------------------------------------------- S4 Dateinamen
@@ -123,7 +129,7 @@ class ImportSicherheitTest {
     /** Shell-, Pfad- und Unicode-Steuerzeichen (U+202E kehrt die Leserichtung um). */
     @Test
     void s4_ungewoehnlicherDateinameBestimmtNichtDenAblageort() throws IOException {
-        String name = "..;rm -rf ~;$(id)&'%2e%2e%2f‮gnp.exe.png";
+        String name = "..;rm -rf ~;$(id)&'%2e%2e%2f\u202Egnp.exe.png";
         Path datei = Files.write(nutzer.resolve(name), png(Color.BLUE));
 
         Photo foto = importiereErfolgreich(datei);
@@ -133,17 +139,21 @@ class ImportSicherheitTest {
         assertEquals(Set.of(daten.resolve(foto.bildDatei().wert()).toAbsolutePath().normalize()), bilddateien());
     }
 
-    /** ASCII-Steuerzeichen im Namen; Windows erlaubt solche Dateinamen nicht, dann übersprungen. */
+    /**
+     * ASCII-Steuerzeichen im Namen. Übersprungen wird nur, wenn das Dateisystem den Namen als Pfad
+     * ablehnt (Windows); jeder andere Fehler beim Anlegen lässt den Test scheitern (Review Robin, #58).
+     */
     @Test
     void s4_steuerzeichenImDateinamenWerdenNurAlsTextGespeichert() throws IOException {
         String name = "zeile1\nzeile2\t\u0007\u001b[31m.png";
-        Path datei;
+        Path ziel;
         try {
-            datei = Files.write(nutzer.resolve(name), png(Color.CYAN));
-        } catch (InvalidPathException | IOException nichtErlaubt) {
+            ziel = nutzer.resolve(name);
+        } catch (InvalidPathException nichtErlaubt) {
             Assumptions.abort("Dateisystem erlaubt keine Steuerzeichen im Namen: " + nichtErlaubt.getMessage());
             return;
         }
+        Path datei = Files.write(ziel, png(Color.CYAN));
 
         Photo foto = importiereErfolgreich(datei);
 
