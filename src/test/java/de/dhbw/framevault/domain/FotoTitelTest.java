@@ -41,6 +41,13 @@ class FotoTitelTest {
         assertEquals("A", FotoTitel.aus("A").orElseThrow().wert());
     }
 
+    // Grenzwertanalyse GR-10: 49 Zeichen (Max − 1)
+    @Test
+    void akzeptiertNeunundvierzigZeichen() {
+        String titel = "a".repeat(49);
+        assertEquals(titel, FotoTitel.aus(titel).orElseThrow().wert());
+    }
+
     // AK-11.2: 50 Zeichen ohne Kürzung
     @Test
     void akzeptiertFuenfzigZeichenOhneKuerzung() {

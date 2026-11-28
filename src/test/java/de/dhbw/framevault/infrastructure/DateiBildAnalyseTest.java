@@ -100,6 +100,15 @@ class DateiBildAnalyseTest {
 
     // ---------------------------------------------------------------- AK-10.2: Größe
 
+    // Grenzwertanalyse GR-06: 20 MiB − 1, 20 MiB, 20 MiB + 1
+    @Test
+    void einByteUnterZwanzigMebibyteIstZulaessig() throws IOException {
+        byte[] aufgefuellt = Arrays.copyOf(bild("png"), (int) Bildgrenzen.MAX_BYTES - 1);
+        Path datei = schreibe("knapp.png", aufgefuellt);
+
+        assertEquals(20_971_519L, geprueft(analyse.analysiere(datei)).groesseBytes());
+    }
+
     @Test
     void genauZwanzigMebibyteSindZulaessig() throws IOException {
         byte[] png = bild("png");

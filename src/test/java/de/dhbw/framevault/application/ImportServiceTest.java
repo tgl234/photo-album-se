@@ -463,6 +463,103 @@ class ImportServiceTest {
         }
     }
 
+    /**
+     * Entscheidungstabelle „Foto hinzufügen“ (UC-05, Blackbox-Verfahren 2, siehe TESTING.md):
+     * B1 Datei zulässig (GR-05/06), B2 Album voll (GR-03), B3 Inhalt schon im Album (GR-04).
+     * Jede Regel ist ein Test; jeder Fehlerfall prüft zusätzlich A5 „Bestand unverändert, keine
+     * Kopie geplant“. B3 wird bei unzulässiger Datei nicht geprüft (kein Hash).
+     */
+    @Nested
+    class EntscheidungstabelleHinzufuegen {
+
+        private static final long VORHANDEN = 1;
+
+        private void albumMit(int anzahl) {
+            starteMit(albumMitFotos(anzahl));
+        }
+
+        private void assertUnveraendert(Bestand vorher) {
+            assertSame(vorher, speicher.laden(), "A5: Bestand unverändert");
+            assertEquals(0, speicher.anzahlSpeicherungen());
+            assertTrue(koordinator.ausgefuehrtePlaene().isEmpty(), "A5: keine Kopie geplant");
+        }
+
+        @Test
+        void r1_unzulaessigeDateiInFreiemAlbumNenntNurDenDateigrund() {
+            albumMit(1);
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(),
+                    List.of(analyse.abgelehnt("scan.gif", ImportGrund.FORMAT_UNZULAESSIG))).get(0));
+
+            assertEquals(Set.of(ImportGrund.FORMAT_UNZULAESSIG), ergebnis.gruende());
+            assertUnveraendert(vorher);
+        }
+
+        @Test
+        void r2_unzulaessigeDateiInVollemAlbumNenntDateigrundUndKapazitaet() {
+            albumMit(Bildgrenzen.MAX_FOTOS_JE_ALBUM);
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(),
+                    List.of(analyse.abgelehnt("leer.png", ImportGrund.KEIN_BILD))).get(0));
+
+            assertEquals(Set.of(ImportGrund.KEIN_BILD, ImportGrund.ALBUM_VOLL), ergebnis.gruende());
+            assertUnveraendert(vorher);
+        }
+
+        @Test
+        void r3_zulaessigesNeuesFotoInFreiemAlbumWirdUebernommen() {
+            albumMit(1);
+
+            ImportErgebnis.Erfolg ergebnis = erfolg(importiere(album.id(),
+                    List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 500))).get(0));
+
+            assertEquals(2, speicher.laden().anzahlFotos(album.id()), "A1: gespeichert");
+            assertTrue(speicher.laden().foto(ergebnis.fotoId()).isPresent());
+            assertEquals(1, koordinator.ausgefuehrtePlaene().get(0).neueKopien().size(), "A1: Kopie geplant");
+        }
+
+        @Test
+        void r4_duplikatInFreiemAlbumWirdAbgelehnt() {
+            albumMit(1);
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(),
+                    List.of(analyse.gueltig("kopie.jpg", Bildformat.JPEG, VORHANDEN))).get(0));
+
+            assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM), ergebnis.gruende());
+            assertEquals(vorher, speicher.laden(), "A5: Bestand unverändert");
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+
+        @Test
+        void r5_neuesFotoInVollemAlbumWirdAbgelehnt() {
+            albumMit(Bildgrenzen.MAX_FOTOS_JE_ALBUM);
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(),
+                    List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 5_000))).get(0));
+
+            assertEquals(Set.of(ImportGrund.ALBUM_VOLL), ergebnis.gruende());
+            assertEquals(vorher, speicher.laden(), "A5: Bestand unverändert");
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+
+        @Test
+        void r6_duplikatInVollemAlbumNenntBeideGruende() {
+            albumMit(Bildgrenzen.MAX_FOTOS_JE_ALBUM);
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(),
+                    List.of(analyse.gueltig("kopie.jpg", Bildformat.JPEG, VORHANDEN))).get(0));
+
+            assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM, ImportGrund.ALBUM_VOLL), ergebnis.gruende());
+            assertEquals(vorher, speicher.laden(), "A5: Bestand unverändert");
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+    }
+
     @Nested
     class Texte {
 

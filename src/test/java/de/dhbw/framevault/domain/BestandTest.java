@@ -44,6 +44,14 @@ class BestandTest {
         assertEquals(Set.of(HinzufuegenFehler.ALBUM_VOLL), b.pruefeHinzufuegen(a.id(), hash(5000)));
     }
 
+    // Grenzwertanalyse GR-03 (Max + 1): auch ein manipulierter Bestand mit 1.001 Fotos wird nicht geladen
+    @Test
+    void bestandMitTausendeinsFotosInEinemAlbumIstUngueltig() {
+        Album a = album("Urlaub");
+        RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> albumMitFotos(a, 1001));
+        assertEquals(RegelVerletzung.Art.BESTAND_UNGUELTIG, fehler.art());
+    }
+
     @Test
     void nenntDuplikatUndVollesAlbumZusammen() {
         Album a = album("Urlaub");
