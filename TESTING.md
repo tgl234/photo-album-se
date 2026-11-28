@@ -1,5 +1,22 @@
 # FrameVault – Testprotokoll
 
+## 28.11.2026 – #62: Pflichtwarnung und Namen im Entfernungsdialog
+
+Lennarts Mac-Review auf `7972856` meldete abgeschnittene Warnung und lange
+Namen. Die Dialoghöhe wird nach Anwendung des CSS anhand der verfügbaren
+Inhaltsbreite berechnet. Die Namen nutzen den Platz neben der Vorschau.
+
+- Die Windows-Gegenprobe vor dem Fix reproduzierte die Auslassung bei
+  einem 50 Zeichen langen Fototitel. Der neue Test liest den gerenderten
+  JavaFX-Text statt nur des Labelwerts. Er prüft bei zwei 50 Zeichen langen
+  Namen auch die vollständige Löschwarnung und den Originalhinweis.
+  Der Text muss im sichtbaren Bereich über den Schaltflächen liegen.
+- Windows 11/JDK 21: Der neue Layouttest und alle 66 gezielten JavaFX-
+  und Integrationstests bestanden. Der Test bestätigt auch, dass
+  Abbrechen keinen Löschauftrag auslöst. Standard-Verify: 415 bestanden,
+  32 konfigurierte Skips. Die Mac-Gegenprobe am korrigierten Stand steht aus.
+  [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/62#discussion_r4711469136).
+
 ## 24.11.2026 – PL-05: Fotoentfernung mit produktiver Anbindung (#18)
 
 Lokaler Kombinationsstand aus #57 (`89817dd`), dem Design und der

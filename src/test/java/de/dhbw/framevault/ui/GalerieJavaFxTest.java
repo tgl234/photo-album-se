@@ -51,6 +51,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -568,6 +569,59 @@ class GalerieJavaFxTest {
                 assertTrue(fenster.wurzel().lookup("#fotos-importieren").isDisabled());
                 return null;
             });
+        }
+    }
+
+    @Test
+    void entfernungsdialogZeigtLangeNamenUndWarnungVollstaendig() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            String fototitel = "W".repeat(FotoTitel.MAX_LAENGE);
+            String albumname = "Breites Winterpanorama ".repeat(2) + "2026";
+            Bestand bestand = fenster.json.laden();
+            Photo foto = fenster.jpeg.mitTitel(FotoTitel.aus(fototitel));
+            fenster.json.speichern(new Bestand(List.of(fenster.album.mitName(new AlbumName(albumname))),
+                    List.of(foto, fenster.png, fenster.fehlend, fenster.defekt), bestand.naechsteImportPosition()));
+            fenster.uebersichtBereit(1);
+            fx(() -> {
+                button(fenster.wurzel(), "Aktualisieren").fire();
+                return null;
+            });
+            warte(() -> fx(() -> fenster.alben().getItems().stream()
+                    .anyMatch(a -> albumname.equals(a.name().wert()))));
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane warnung = formularOeffnen(fenster, "Aus Album entfernen …", "Foto aus Album entfernen");
+            fx(() -> {
+                warnung.applyCss();
+                warnung.layout();
+                String folgen = "Die FrameVault-Kopie und die Fotometadaten werden endgültig gelöscht.";
+                String original = "Deine Originaldatei bleibt erhalten.";
+                Bounds dialogbereich = warnung.localToScene(warnung.getLayoutBounds());
+                Bounds inhalt = warnung.getContent().localToScene(warnung.getContent().getLayoutBounds());
+                Node tastenleiste = warnung.lookup(".button-bar");
+                double tastenbeginn = tastenleiste.localToScene(tastenleiste.getLayoutBounds()).getMinY();
+                Bounds vorher = null;
+                for (String erwartet : List.of(fototitel, "Album „" + albumname + "“", folgen, original)) {
+                    Label label = warnung.getContent().lookupAll(".label").stream()
+                            .filter(Label.class::isInstance).map(Label.class::cast)
+                            .filter(l -> erwartet.equals(l.getText())).findFirst()
+                            .orElseThrow(() -> new AssertionError("Fehlender Dialogtext: " + erwartet));
+                    Text dargestellt = (Text) label.lookup(".text");
+                    assertEquals(erwartet, dargestellt.getText(), "Sichtbarer Dialogtext");
+                    Bounds text = dargestellt.localToScene(dargestellt.getLayoutBounds());
+                    assertTrue(vollstaendigInnerhalb(label.localToScene(label.getLayoutBounds()), text), erwartet);
+                    assertTrue(vollstaendigInnerhalb(inhalt, text), erwartet);
+                    assertTrue(vollstaendigInnerhalb(dialogbereich, text), erwartet);
+                    assertTrue(text.getMaxY() <= tastenbeginn, "Dialogtext liegt über den Schaltflächen");
+                    if (vorher != null) {
+                        assertTrue(vorher.getMaxY() <= text.getMinY(), "Textzeilen im Dialog überlappen");
+                    }
+                    vorher = text;
+                }
+                ((Button) warnung.lookupButton(ButtonType.CANCEL)).fire();
+                return null;
+            });
+            assertNull(fenster.entferntAufruf);
         }
     }
 

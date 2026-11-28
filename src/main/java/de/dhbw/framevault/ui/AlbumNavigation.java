@@ -32,6 +32,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -561,16 +562,26 @@ final class AlbumNavigation extends BorderPane {
         vorschau.anzeigen(zustand.bild());
         Label albumLabel = FrameVaultStil.dialogText("Album „" + album.name().wert() + "“");
         albumLabel.getStyleClass().add("leiser-text");
-        HBox ziel = new HBox(12, vorschau, new VBox(4, FrameVaultStil.dialogText(name), albumLabel));
+        VBox zielnamen = new VBox(4, FrameVaultStil.dialogText(name), albumLabel);
+        HBox.setHgrow(zielnamen, Priority.ALWAYS);
+        HBox ziel = new HBox(12, vorschau, zielnamen);
         ziel.setAlignment(Pos.CENTER_LEFT);
-        frage.getDialogPane().setContent(new VBox(12, ziel,
-                FrameVaultStil.dialogText(folgen), FrameVaultStil.originalHinweis(original)));
-        Button entfernen = (Button) frage.getDialogPane().lookupButton(bestaetigen);
+
+        DialogPane pane = frage.getDialogPane();
+        pane.setContent(new VBox(12, ziel, FrameVaultStil.dialogText(folgen),
+                FrameVaultStil.originalHinweis(original)));
+        Button entfernen = (Button) pane.lookupButton(bestaetigen);
         entfernen.getStyleClass().add("aktion-loeschen");
         entfernen.setDefaultButton(false);
-        Button abbrechen = (Button) frage.getDialogPane().lookupButton(ButtonType.CANCEL);
+        Button abbrechen = (Button) pane.lookupButton(ButtonType.CANCEL);
         abbrechen.setDefaultButton(true);
         ButtonBar.setButtonUniformSize(abbrechen, false);
+        // Die automatische Fenstergröße kann die Höhe für ungebrochenen Text ansetzen.
+        pane.applyCss();
+        Insets rand = pane.getInsets();
+        double inhaltsbreite = pane.prefWidth(-1) - rand.getLeft() - rand.getRight();
+        pane.setPrefHeight(Math.ceil(pane.prefHeight(inhaltsbreite)));
+
         boolean bestaetigt;
         try {
             bestaetigt = frage.showAndWait().filter(bestaetigen::equals).isPresent();

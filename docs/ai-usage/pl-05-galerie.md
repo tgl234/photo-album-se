@@ -1,5 +1,17 @@
 # KI-Nachweise: PL-05 – Galerie und Einzelansicht
 
+## 28.11.2026 – #62: Vollständiger Text im Entfernungsdialog
+
+- **Auftrag:** Lennarts Reviewbefund zu abgeschnittener Pflichtwarnung
+  und langen Namen nachvollziehen und korrigieren.
+- **Entscheidung:** Codex berechnet die Fensterhöhe nach dem CSS mit der
+  tatsächlichen Inhaltsbreite. Der Umbruch für Foto- und Albumname hat
+  neben der Vorschau denselben verfügbaren Platz wie bei der Messung.
+- **Prüfung:** Der neue JavaFX-Test kontrolliert den gerenderten Text,
+  dessen Grenzen und Platz oberhalb der Schaltflächen. Die Windows-
+  Gegenprobe war vor der Korrektur rot und danach grün.
+  [Testprotokoll](../../TESTING.md#28112026--62-pflichtwarnung-und-namen-im-entfernungsdialog).
+
 ## 24.11.2026 – PL-05: Produktive Fotoentfernung anbinden
 
 - **Auftrag:** Josephs Dienst aus #57 mit der vorbereiteten Löschmaske
