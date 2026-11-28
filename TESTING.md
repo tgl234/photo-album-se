@@ -117,7 +117,58 @@ Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (eins
 
 **Grenzen:** Die Anwendungskopie ist bytegleich zum Original; eingebettete Metadaten werden nicht entfernt, sondern nur nicht ausgewertet. Eine spätere KI-Funktion müsste sie vor dem Versand entfernen (NFA-04). Symbolische Links als Original sind nicht eigens getestet. Eine Änderung des Originals zwischen Analyse und Kopie fängt der Hashvergleich in `DateiBildAblage` ab (`abweichenderInhaltHinterlaesstKeineDatei`).
 
-**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Nach Robins Review (S3 mit Hash, Steuerzeichen-Fall überspringt nur bei `InvalidPathException`) und Integration von main `bea4a11` (#59, #60) am 26.11.: 461 Tests, 0 Fehler, 28 übersprungen, Ende 11:05:05. Linux und macOS laufen über die CI des PR.
+**Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Nach Robins Review (S3 mit Hash, Steuerzeichen-Fall überspringt nur bei `InvalidPathException`) und Integration von main `bea4a11` (#59, #60) am 26.11.: 461 Tests, 0 Fehler, 28 übersprungen, Ende 11:05:05. Nach Integration von main `2cbe691` (#61 Refactoring `Bestand`, #62 Entfernungsdialog) am 28.11.: 474 Tests, 0 Fehler, 33 übersprungen (32 Opt-ins einschließlich der neuen JavaFX-Fälle aus #62 und der Steuerzeichen-Fall), Ende 21:03:54; die Grenzwerttests zu `Bestand` laufen gegen die zerlegte Integritätsprüfung. Linux und macOS laufen über die CI des PR.
+
+## 28.11.2026 – #62: Pflichtwarnung und Namen im Entfernungsdialog
+
+Lennarts Mac-Review auf `7972856` meldete abgeschnittene Warnung und lange
+Namen. Die Dialoghöhe wird nach Anwendung des CSS anhand der verfügbaren
+Inhaltsbreite berechnet. Die Namen nutzen den Platz neben der Vorschau.
+
+- Die Windows-Gegenprobe vor dem Fix reproduzierte die Auslassung bei
+  einem 50 Zeichen langen Fototitel. Der neue Test liest den gerenderten
+  JavaFX-Text statt nur des Labelwerts. Er prüft bei zwei 50 Zeichen langen
+  Namen auch die vollständige Löschwarnung und den Originalhinweis.
+  Der Text muss im sichtbaren Bereich über den Schaltflächen liegen.
+- Windows 11/JDK 21: Der neue Layouttest und alle 66 gezielten JavaFX-
+  und Integrationstests bestanden. Der Test bestätigt auch, dass
+  Abbrechen keinen Löschauftrag auslöst. Standard-Verify: 415 bestanden,
+  32 konfigurierte Skips. Die Mac-Gegenprobe am korrigierten Stand steht aus.
+  [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/62#discussion_r4711469136).
+
+## 24.11.2026 – PL-05: Fotoentfernung mit produktiver Anbindung (#18)
+
+Lokaler Kombinationsstand aus #57 (`89817dd`), dem Design und der
+Fokuskorrektur aus #56 (`ca22de3`) sowie der vorbereiteten Löschmaske.
+`Main.Start` übergibt `ImportService::entferne` mit dem bereits
+gemeinsam genutzten Dateikoordinator.
+
+- #57 allein, Windows/JDK 21 mit `mvnw.cmd -B -o verify`: 383 bestanden,
+  26 konfigurierte Skips. Im Kombinationsstand: 383 bestanden, 31 Skips.
+- 38 gezielte Fälle aus `MainJavaFxTest`, `GalerieJavaFxTest`,
+  `ImportJavaFxTest` und `FotoEntfernenIntegrationTest` bestanden.
+  Die neuen Main-Fälle prüften Abbruch, bestätigte Löschung der verwalteten
+  Kopie und Metadaten, unverändertes externes Original und die globale
+  Schreibsperre bei unklarem Ladezustand. Die Diensttests prüften auch
+  Rollback und nachgeholte Bereinigung beim Neustart.
+- Die gemeinsame Abnahme unter Windows und macOS am integrierten Commit
+  und die Usability-Sitzungen mit Testpersonen stehen aus.
+
+### Erneute Prüfung am 26.11.2026 auf Basis von main `bea4a11`
+
+Der UI-Commit ist auf den gemergten Dienst aus #57 und die integrierten
+Wiederanlaufkorrekturen aus #59 und #60 übertragen. Beim Zusammenführen
+blieben alle bestehenden Testabschnitte erhalten.
+
+- Windows 11, JDK 21, `mvnw.cmd -B -o verify`: 415 bestanden, 31
+  konfigurierte Skips und keine Fehler.
+- Mit aktiviertem JavaFX: 65 gezielte Fälle bestanden. Darunter der
+  echte App-Start mit Abbruch und Bestätigung, Kopielöschung,
+  bytegleiches Original und die Schreibsperre bei unklarem Ladezustand.
+  Die Dienst- und Koordinatortests decken auch Rollback, Bereinigung
+  und Wiederanlauf ab.
+- Tom und Lennart prüfen den gemeinsamen `main`-Commit nach dem UI-Merge
+  manuell unter Windows und macOS.
 
 ## 25.11.2026 – PL-02: Albumformular sperrt bei unklarem Speicherzustand (Befund aus #59)
 

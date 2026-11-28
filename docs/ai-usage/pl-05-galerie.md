@@ -1,5 +1,33 @@
 # KI-Nachweise: PL-05 – Galerie und Einzelansicht
 
+## 28.11.2026 – #62: Vollständiger Text im Entfernungsdialog
+
+- **Auftrag:** Lennarts Reviewbefund zu abgeschnittener Pflichtwarnung
+  und langen Namen nachvollziehen und korrigieren.
+- **Entscheidung:** Codex berechnet die Fensterhöhe nach dem CSS mit der
+  tatsächlichen Inhaltsbreite. Der Umbruch für Foto- und Albumname hat
+  neben der Vorschau denselben verfügbaren Platz wie bei der Messung.
+- **Prüfung:** Der neue JavaFX-Test kontrolliert den gerenderten Text,
+  dessen Grenzen und Platz oberhalb der Schaltflächen. Die Windows-
+  Gegenprobe war vor der Korrektur rot und danach grün.
+  [Testprotokoll](../../TESTING.md#28112026--62-pflichtwarnung-und-namen-im-entfernungsdialog).
+
+## 24.11.2026 – PL-05: Produktive Fotoentfernung anbinden
+
+- **Auftrag:** Josephs Dienst aus #57 mit der vorbereiteten Löschmaske
+  und #56 lokal zusammenführen und den Ablauf am normalen Startpunkt prüfen.
+- **Entscheidung:** Codex verdrahtete `ImportService::entferne` im
+  vorhandenen Startpunkt. Damit laufen Entfernen, Fototext und Import über
+  denselben Dateikoordinator. Bei unklarem Ladezustand greift dieselbe
+  Wiederherstellungssperre wie bei Fototexten.
+- **Prüfung:** Im isolierten Bestand wurden Bestätigung, Abbruch,
+  Originalschutz und Wiederherstellungssperre mit echten Daten geprüft.
+  [Testprotokoll](../../TESTING.md#24112026--pl-05-fotoentfernung-mit-produktiver-anbindung-18).
+
+Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernommen. Sie beschreiben ihre datierten Prüfstände; die damalige temporäre Formularkombination und die 172 Tests sind keine Prüfung dieser späteren Konfliktlösung.
+
+[Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)
+
 Die älteren Angaben wurden aus dem Galerie-Stand 4dcee2e vollständig übernommen. Sie beschreiben ihre datierten Prüfstände; die damalige temporäre Formularkombination und die 172 Tests sind keine Prüfung dieser späteren Konfliktlösung.
 
 [Übersicht](README.md) · [Gemeinsame Regeln](../../AI_USAGE.md) · [Testprotokoll](../../TESTING.md)

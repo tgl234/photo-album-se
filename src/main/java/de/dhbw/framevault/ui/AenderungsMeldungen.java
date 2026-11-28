@@ -15,6 +15,8 @@ final class AenderungsMeldungen {
     static final String WIEDERHERSTELLUNG =
             "Die letzte Speicherung konnte nicht eindeutig abgeschlossen werden. Weitere Änderungen sind gesperrt. "
                     + "Bitte FrameVault schließen und neu starten; Dateien im Datenordner nicht löschen oder ersetzen.";
+    static final String VORUEBERGEHEND_GESPERRT = "Die Daten sind gerade gesperrt. Bitte versuche es erneut. "
+            + "Falls die Sperre bleibt, starte FrameVault neu.";
     static final String GESPERRT =
             "Änderungen sind gerade gesperrt, weil eine frühere Speicherung nicht vollständig abgeschlossen wurde. "
                     + "Bitte FrameVault neu starten.";

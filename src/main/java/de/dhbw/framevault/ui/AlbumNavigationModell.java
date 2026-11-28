@@ -169,6 +169,25 @@ final class AlbumNavigationModell {
         return bild.foto().id().equals(foto.id()) ? new BildAnzeige(foto, bild.status(), bild.datei()) : bild;
     }
 
+    void fotoEntfernt(AlbumId album, PhotoId foto) {
+        if (geschlossen || zustand.album() == null || !zustand.album().id().equals(album)) {
+            return;
+        }
+        if (zustand.laedt()) {
+            fotosLaden(zustand.album());
+            return;
+        }
+        var fotos = zustand.fotos().stream().filter(eintrag -> !eintrag.id().equals(foto)).toList();
+        var bilder = zustand.bilder().stream().filter(eintrag -> !eintrag.foto().id().equals(foto)).toList();
+        FotoZustand detail = zustand.foto();
+        if (detail != null && detail.foto().id().equals(foto)) {
+            fotoAnfrage++;
+            detail = null;
+        }
+        anzeigen(new Zustand(zustand.alben(), zustand.auswahl(), zustand.album(),
+                fotos, bilder, detail, false, zustand.fehler()));
+    }
+
     /** Eine Importantwort gehört immer ihrem ursprünglichen Album, auch nach einem Wechsel. */
     void nachImportLaden(AlbumId ziel) {
         if (geschlossen || zustand.album() == null || !zustand.album().id().equals(ziel)) {

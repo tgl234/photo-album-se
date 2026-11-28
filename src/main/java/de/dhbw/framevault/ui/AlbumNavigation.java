@@ -4,6 +4,7 @@ import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.AlbumService;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.ImportService;
+import de.dhbw.framevault.application.SpeicherFehler;
 import de.dhbw.framevault.application.ImportErgebnis;
 import de.dhbw.framevault.application.NamensErgebnis;
 import de.dhbw.framevault.domain.Album;
@@ -24,11 +25,14 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -70,17 +74,22 @@ final class AlbumNavigation extends BorderPane {
     private final ImportService fototexte;
     private final Executor schreibWorker;
     private String fotoSchreibsperre = "";
+    private final Optional<BiFunction<AlbumId, PhotoId, AenderungsErgebnis<?>>> fotoEntfernung;
+    private boolean fotoEntfernungLaeuft;
+    private boolean geschlossen;
     private final Button importieren = new Button("Fotos importieren …");
     private final Button importErgebnis = new Button("Importergebnis …");
     private final Label importHinweis = new Label();
     private final BiFunction<Window, Album, List<Path>> dateiauswahl;
 
     AlbumNavigation(AlbumService service, Executor hintergrund) {
-        this(service, Optional.empty(), Optional.empty(), hintergrund, hintergrund, AlbumNavigation::dateienAuswaehlen);
+        this(service, Optional.empty(), Optional.empty(), hintergrund, hintergrund, AlbumNavigation::dateienAuswaehlen,
+                Optional.empty());
     }
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, Executor hintergrund) {
-        this(service, Optional.of(bilder), Optional.empty(), hintergrund, hintergrund, AlbumNavigation::dateienAuswaehlen);
+        this(service, Optional.of(bilder), Optional.empty(), hintergrund, hintergrund, AlbumNavigation::dateienAuswaehlen,
+                Optional.empty());
     }
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe, Executor hintergrund) {
@@ -99,13 +108,21 @@ final class AlbumNavigation extends BorderPane {
 
     AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe,
                     Executor lesen, Executor importieren, BiFunction<Window, Album, List<Path>> dateiauswahl) {
-        this(service, Optional.of(bilder), Optional.of(importe), lesen, importieren, dateiauswahl);
+        this(service, Optional.of(bilder), Optional.of(importe), lesen, importieren, dateiauswahl, Optional.empty());
+    }
+
+    AlbumNavigation(AlbumService service, BildAnzeigeService bilder, ImportService importe, Executor lesen,
+                    Executor schreiben, Optional<BiFunction<AlbumId, PhotoId, AenderungsErgebnis<?>>> entfernen) {
+        this(service, Optional.of(bilder), Optional.of(importe), lesen, schreiben,
+                AlbumNavigation::dateienAuswaehlen, entfernen);
     }
 
     private AlbumNavigation(AlbumService service, Optional<BildAnzeigeService> bilder,
                             Optional<ImportService> importe, Executor hintergrund, Executor importWorker,
-                            BiFunction<Window, Album, List<Path>> dateiauswahl) {
+                            BiFunction<Window, Album, List<Path>> dateiauswahl,
+                            Optional<BiFunction<AlbumId, PhotoId, AenderungsErgebnis<?>>> fotoEntfernung) {
         this.service = service;
+        this.fotoEntfernung = fotoEntfernung;
         this.hintergrund = hintergrund;
         this.dateiauswahl = dateiauswahl;
         fototexte = importe.orElse(null);
@@ -223,6 +240,7 @@ final class AlbumNavigation extends BorderPane {
     }
 
     void schliessen() {
+        geschlossen = true;
         if (importAblauf != null) { importAblauf.schliessen(); }
         loeschAblauf.schliessen();
         modell.schliessen();
@@ -284,8 +302,12 @@ final class AlbumNavigation extends BorderPane {
     }
 
     private void hinweisZeigen(String text, boolean fehler) {
+        hinweisZeigen("Album löschen", text, fehler);
+    }
+
+    private void hinweisZeigen(String titel, String text, boolean fehler) {
         Alert hinweis = new Alert(fehler ? Alert.AlertType.ERROR : Alert.AlertType.INFORMATION, text, ButtonType.OK);
-        hinweis.setTitle("Album löschen");
+        hinweis.setTitle(titel);
         FrameVaultStil.dialog(hinweis, fenster());
         hinweis.showAndWait();
     }
@@ -436,7 +458,7 @@ final class AlbumNavigation extends BorderPane {
         VBox details = metadaten(foto.foto());
         details.getStyleClass().add("foto-daten");
         if (fototexte != null) {
-            details.getChildren().add(fotoTextAktionen(foto));
+            details.getChildren().add(fotoAktionen(foto, zustand.album()));
             Label sperre = new Label();
             sperre.setId("foto-schreibsperre");
             sperre.getStyleClass().add("warn-hinweis");
@@ -472,7 +494,7 @@ final class AlbumNavigation extends BorderPane {
         zurueck.requestFocus();
     }
 
-    private FlowPane fotoTextAktionen(AlbumNavigationModell.FotoZustand zustand) {
+    private FlowPane fotoAktionen(AlbumNavigationModell.FotoZustand zustand, Album album) {
         Photo foto = zustand.foto();
         Button titel = new Button("Titel bearbeiten …");
         titel.setId("foto-titel-bearbeiten");
@@ -484,6 +506,12 @@ final class AlbumNavigation extends BorderPane {
                 foto.beschreibung().map(FotoBeschreibung::wert).orElse(""),
                 text -> fototexte.aendereBeschreibung(foto.id(), text)));
         FlowPane aktionen = new FlowPane(8, 8, titel, beschreibung);
+        if (fotoEntfernung.isPresent()) {
+            Button entfernen = new Button("Aus Album entfernen …");
+            entfernen.setId("foto-aus-album-entfernen");
+            entfernen.setOnAction(ereignis -> fotoEntfernen(zustand, album));
+            aktionen.getChildren().add(entfernen);
+        }
         if (zustand.laedt() || !zustand.fehler().isEmpty()) {
             aktionen.setDisable(true);
         } else {
@@ -513,6 +541,111 @@ final class AlbumNavigation extends BorderPane {
     private void fotoSchreibsperreSetzen(String hinweis) {
         fotoSchreibsperre = hinweis;
         importZustandAnzeigen();
+    }
+
+    private void fotoEntfernen(AlbumNavigationModell.FotoZustand zustand, Album album) {
+        if (geschlossen || gesperrt.get()) {
+            return;
+        }
+        Photo foto = zustand.foto();
+        ButtonType bestaetigen = new ButtonType("Entfernen und Kopie löschen", ButtonType.OK.getButtonData());
+        String name = foto.titel().map(FotoTitel::wert).orElse(foto.originalDateiname());
+        String folgen = "Die FrameVault-Kopie und die Fotometadaten werden endgültig gelöscht.";
+        String original = "Deine Originaldatei bleibt erhalten.";
+        Alert frage = new Alert(Alert.AlertType.CONFIRMATION,
+                "„" + name + "“ aus „" + album.name().wert() + "“ entfernen? " + folgen + " " + original,
+                bestaetigen, ButtonType.CANCEL);
+        frage.setTitle("Foto aus Album entfernen");
+        FrameVaultStil.dialog(frage, fenster());
+
+        BildVorschau vorschau = new BildVorschau(88, 70, false);
+        vorschau.anzeigen(zustand.bild());
+        Label albumLabel = FrameVaultStil.dialogText("Album „" + album.name().wert() + "“");
+        albumLabel.getStyleClass().add("leiser-text");
+        VBox zielnamen = new VBox(4, FrameVaultStil.dialogText(name), albumLabel);
+        HBox.setHgrow(zielnamen, Priority.ALWAYS);
+        HBox ziel = new HBox(12, vorschau, zielnamen);
+        ziel.setAlignment(Pos.CENTER_LEFT);
+
+        DialogPane pane = frage.getDialogPane();
+        pane.setContent(new VBox(12, ziel, FrameVaultStil.dialogText(folgen),
+                FrameVaultStil.originalHinweis(original)));
+        Button entfernen = (Button) pane.lookupButton(bestaetigen);
+        entfernen.getStyleClass().add("aktion-loeschen");
+        entfernen.setDefaultButton(false);
+        Button abbrechen = (Button) pane.lookupButton(ButtonType.CANCEL);
+        abbrechen.setDefaultButton(true);
+        ButtonBar.setButtonUniformSize(abbrechen, false);
+        // Die automatische Fenstergröße kann die Höhe für ungebrochenen Text ansetzen.
+        pane.applyCss();
+        Insets rand = pane.getInsets();
+        double inhaltsbreite = pane.prefWidth(-1) - rand.getLeft() - rand.getRight();
+        pane.setPrefHeight(Math.ceil(pane.prefHeight(inhaltsbreite)));
+
+        boolean bestaetigt;
+        try {
+            bestaetigt = frage.showAndWait().filter(bestaetigen::equals).isPresent();
+        } finally {
+            vorschau.schliessen();
+        }
+        if (!bestaetigt || geschlossen || gesperrt.get()) {
+            return;
+        }
+
+        Task<AenderungsErgebnis<?>> task = new Task<>() {
+            @Override
+            protected AenderungsErgebnis<?> call() {
+                return fotoEntfernung.orElseThrow().apply(album.id(), foto.id());
+            }
+        };
+        task.setOnSucceeded(ereignis -> fotoEntfernungAbgeschlossen(album.id(), foto.id(), task.getValue()));
+        task.setOnFailed(ereignis -> fotoEntfernungFehlgeschlagen(task.getException()));
+        fotoEntfernungLaeuft = true;
+        importZustandAnzeigen();
+        try {
+            schreibWorker.execute(task);
+        } catch (RuntimeException fehler) {
+            fotoEntfernungFehlgeschlagen(fehler);
+        }
+    }
+
+    private void fotoEntfernungAbgeschlossen(AlbumId album, PhotoId foto, AenderungsErgebnis<?> ergebnis) {
+        if (geschlossen) {
+            return;
+        }
+        fotoEntfernungLaeuft = false;
+        if (ergebnis instanceof AenderungsErgebnis.BereinigungAusstehend<?>) {
+            fotoSchreibsperre = AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND;
+        } else if (ergebnis instanceof AenderungsErgebnis.WiederherstellungErforderlich<?>) {
+            fotoSchreibsperre = AenderungsMeldungen.WIEDERHERSTELLUNG;
+        }
+        if (ergebnis.uebernommen()) {
+            modell.fotoEntfernt(album, foto);
+        }
+        importZustandAnzeigen();
+        if (ergebnis instanceof AenderungsErgebnis.Abgeschlossen<?>) {
+            hinweisZeigen("Foto entfernt", "Die FrameVault-Kopie und die Fotometadaten wurden gelöscht.", false);
+        } else if (ergebnis instanceof AenderungsErgebnis.NichtUebernommen<?> nein) {
+            String text = nein.grund() == AenderungsErgebnis.Grund.GESPERRT
+                    ? AenderungsMeldungen.VORUEBERGEHEND_GESPERRT
+                    : AenderungsMeldungen.fehler(ergebnis, "Das Foto wurde nicht entfernt.");
+            hinweisZeigen("Foto aus Album entfernen", text, true);
+        }
+    }
+
+    private void fotoEntfernungFehlgeschlagen(Throwable fehler) {
+        if (geschlossen) {
+            return;
+        }
+        fotoEntfernungLaeuft = false;
+        if (fehler instanceof SpeicherFehler speicherfehler
+                && speicherfehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
+            fotoSchreibsperre = AenderungsMeldungen.WIEDERHERSTELLUNG;
+        }
+        importZustandAnzeigen();
+        String grund = fehler instanceof RuntimeException ausnahme
+                ? AlbumNavigationModell.grund(ausnahme) : "Bitte versuche es erneut.";
+        hinweisZeigen("Foto aus Album entfernen", "Das Foto konnte nicht entfernt werden. " + grund, true);
     }
 
     private Button fotoWechsel(String text, String id, List<Photo> fotos, int position) {
@@ -597,9 +730,16 @@ final class AlbumNavigation extends BorderPane {
         AlbumNavigationModell.Zustand zustand = modell.zustand();
         String sperre = schreibSperre();
         boolean laeuft = importAblauf != null && importAblauf.laeuft();
-        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft() || laeuft);
-        sperrHinweis.setText(sperre.isEmpty() && laeuft
-                ? "Fotoimport läuft. Weitere Änderungen sind bis zum Ergebnis gesperrt." : sperre);
+        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft() || laeuft || fotoEntfernungLaeuft);
+        String hinweis = sperre;
+        if (hinweis.isEmpty()) {
+            if (laeuft) {
+                hinweis = "Fotoimport läuft. Weitere Änderungen sind bis zum Ergebnis gesperrt.";
+            } else if (fotoEntfernungLaeuft) {
+                hinweis = "Das Foto wird entfernt. Weitere Änderungen sind bis zum Ergebnis gesperrt.";
+            }
+        }
+        sperrHinweis.setText(hinweis);
         if (importAblauf == null) { return; }
         importieren.setDisable(gesperrt.get() || zustand.album() == null || zustand.laedt()
                 || !zustand.fehler().isEmpty());
@@ -608,7 +748,7 @@ final class AlbumNavigation extends BorderPane {
         importErgebnis.setDisable(ausgabe == null);
         importErgebnis.setText(ausgabe == null || ausgabe.bericht() == null ? "Importergebnis …"
                 : "Ergebnis: " + ImportMeldungen.zusammenfassung(ausgabe.bericht()) + " …");
-        importHinweis.setText(sperre);
+        importHinweis.setText(fotoEntfernungLaeuft ? hinweis : sperre);
     }
 
     private void importAbgeschlossen(AlbumId ziel) {

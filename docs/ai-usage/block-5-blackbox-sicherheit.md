@@ -33,3 +33,8 @@ Siehe TESTING, Abschnitt „Teststrategie und Blackbox-Ableitung“, Ausführung
 - **Änderung:** S3 vergleicht jetzt den SHA-256 des Originals vor und nach dem Import. Der Steuerzeichen-Test überspringt nur noch, wenn `Path.resolve` den Namen mit `InvalidPathException` ablehnt (Windows); ein Fehler beim Schreiben lässt ihn scheitern.
 - **Eigener Befund beim Nacharbeiten:** Im Testnamen von S4 stand U+202E als echtes, unsichtbares Zeichen im Quelltext statt als Escape. Das ist genau das „Trojan Source“-Muster, vor dem man in Reviews warnt. Ersetzt durch die Java-Escape-Folge (Backslash, u, 202E), alle Java-Quellen per Skript auf Bidi-Steuerzeichen geprüft.
 - **Prüfung:** main `bea4a11` (#59, #60) integriert, Konflikt in TESTING additiv gelöst; `clean verify` mit 461 Tests, 0 Fehler, 28 übersprungen.
+
+## Nachtrag 28.11.2026 – Integration main `2cbe691`
+
+- main mit #61 und #62 integriert. Einziger Konflikt in TESTING: beide Seiten hatten unter dem Titel eingefügt. Block-5-Abschnitt bleibt oben, die beiden neuen datierten Abschnitte aus main folgen; per Skript geprüft, dass jede Zeile und Überschrift beider Eltern erhalten ist.
+- `clean verify`: 474 Tests, 0 Fehler, 33 übersprungen.

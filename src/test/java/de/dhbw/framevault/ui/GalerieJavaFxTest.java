@@ -11,6 +11,7 @@ import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.BildAnzeige;
 import de.dhbw.framevault.application.BildAnzeigeService;
 import de.dhbw.framevault.application.ImportService;
+import de.dhbw.framevault.application.Plan;
 import de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinator;
 import de.dhbw.framevault.infrastructure.DateiBildAnalyse;
 import de.dhbw.framevault.application.SpeicherFehler;
@@ -50,6 +51,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -570,6 +572,131 @@ class GalerieJavaFxTest {
         }
     }
 
+    @Test
+    void entfernungsdialogZeigtLangeNamenUndWarnungVollstaendig() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            String fototitel = "W".repeat(FotoTitel.MAX_LAENGE);
+            String albumname = "Breites Winterpanorama ".repeat(2) + "2026";
+            Bestand bestand = fenster.json.laden();
+            Photo foto = fenster.jpeg.mitTitel(FotoTitel.aus(fototitel));
+            fenster.json.speichern(new Bestand(List.of(fenster.album.mitName(new AlbumName(albumname))),
+                    List.of(foto, fenster.png, fenster.fehlend, fenster.defekt), bestand.naechsteImportPosition()));
+            fenster.uebersichtBereit(1);
+            fx(() -> {
+                button(fenster.wurzel(), "Aktualisieren").fire();
+                return null;
+            });
+            warte(() -> fx(() -> fenster.alben().getItems().stream()
+                    .anyMatch(a -> albumname.equals(a.name().wert()))));
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane warnung = formularOeffnen(fenster, "Aus Album entfernen …", "Foto aus Album entfernen");
+            fx(() -> {
+                warnung.applyCss();
+                warnung.layout();
+                String folgen = "Die FrameVault-Kopie und die Fotometadaten werden endgültig gelöscht.";
+                String original = "Deine Originaldatei bleibt erhalten.";
+                Bounds dialogbereich = warnung.localToScene(warnung.getLayoutBounds());
+                Bounds inhalt = warnung.getContent().localToScene(warnung.getContent().getLayoutBounds());
+                Node tastenleiste = warnung.lookup(".button-bar");
+                double tastenbeginn = tastenleiste.localToScene(tastenleiste.getLayoutBounds()).getMinY();
+                Bounds vorher = null;
+                for (String erwartet : List.of(fototitel, "Album „" + albumname + "“", folgen, original)) {
+                    Label label = warnung.getContent().lookupAll(".label").stream()
+                            .filter(Label.class::isInstance).map(Label.class::cast)
+                            .filter(l -> erwartet.equals(l.getText())).findFirst()
+                            .orElseThrow(() -> new AssertionError("Fehlender Dialogtext: " + erwartet));
+                    Text dargestellt = (Text) label.lookup(".text");
+                    assertEquals(erwartet, dargestellt.getText(), "Sichtbarer Dialogtext");
+                    Bounds text = dargestellt.localToScene(dargestellt.getLayoutBounds());
+                    assertTrue(vollstaendigInnerhalb(label.localToScene(label.getLayoutBounds()), text), erwartet);
+                    assertTrue(vollstaendigInnerhalb(inhalt, text), erwartet);
+                    assertTrue(vollstaendigInnerhalb(dialogbereich, text), erwartet);
+                    assertTrue(text.getMaxY() <= tastenbeginn, "Dialogtext liegt über den Schaltflächen");
+                    if (vorher != null) {
+                        assertTrue(vorher.getMaxY() <= text.getMinY(), "Textzeilen im Dialog überlappen");
+                    }
+                    vorher = text;
+                }
+                ((Button) warnung.lookupButton(ButtonType.CANCEL)).fire();
+                return null;
+            });
+            assertNull(fenster.entferntAufruf);
+        }
+    }
+
+    @Test
+    void fotoEntfernenErfordertAusdruecklicheBestaetigungUndAktualisiertDasAlbum() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane warnung = formularOeffnen(fenster, "Aus Album entfernen …", "Foto aus Album entfernen");
+            fx(() -> {
+                assertTrue(warnung.getContentText().contains("FrameVault-Kopie"));
+                assertTrue(warnung.getContentText().contains("Fotometadaten"));
+                assertTrue(warnung.getContentText().contains("Originaldatei bleibt erhalten"));
+                warnung.applyCss();
+                warnung.layout();
+                Button entfernen = button(warnung, "Entfernen und Kopie löschen");
+                assertEquals(Color.web("#f5a6a1"), entfernen.getBackground().getFills().getFirst().getFill());
+                assertTrue(entfernen.getWidth() >= entfernen.prefWidth(-1) - 1,
+                        "Der vollständige Löschhinweis muss auf die Schaltfläche passen");
+                assertNotNull(warnung.lookup(".bildvorschau"));
+                assertEquals("Deine Originaldatei bleibt erhalten.",
+                        ((Label) warnung.lookup(".original-hinweis")).getText());
+                assertTrue(((Button) warnung.lookupButton(ButtonType.CANCEL)).isDefaultButton());
+                ((Button) warnung.lookupButton(ButtonType.CANCEL)).fire();
+                return null;
+            });
+            assertNull(fenster.entferntAufruf);
+            assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+
+            bestaetigeEntfernung(formularOeffnen(fenster, "Aus Album entfernen …", "Foto aus Album entfernen"));
+            warte(() -> fx(() -> dialog("Foto entfernt") != null && fenster.fotos() != null
+                    && fenster.fotos().size() == 3));
+            assertEquals(fenster.jpeg.id(), fenster.entferntAufruf);
+            Bestand neu = fenster.json.laden();
+            assertTrue(neu.foto(fenster.jpeg.id()).isEmpty());
+            assertEquals(fenster.png, neu.foto(fenster.png.id()).orElseThrow());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InMemoryAenderungskoordinator.Ausgang.class,
+            names = {"KOPIE_FEHLGESCHLAGEN", "BEREINIGUNG_AUSSTEHEND", "WIEDERHERSTELLUNG_ERFORDERLICH"})
+    void entfernungUnterscheidetRollbackBereinigungUndUnklarenZustand(
+            InMemoryAenderungskoordinator.Ausgang ausgang) throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            fenster.fototextKoordinator.simuliere(ausgang);
+            bestaetigeEntfernung(formularOeffnen(fenster, "Aus Album entfernen …", "Foto aus Album entfernen"));
+            if (ausgang == InMemoryAenderungskoordinator.Ausgang.KOPIE_FEHLGESCHLAGEN) {
+                warte(() -> fx(() -> {
+                    DialogPane fehler = dialog("Foto aus Album entfernen");
+                    return fehler != null && fehler.getContentText().startsWith("Das Foto wurde nicht entfernt.");
+                }));
+                assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+                assertNotNull(fx(() -> fenster.wurzel().lookup("#foto-titel")));
+            } else if (ausgang == InMemoryAenderungskoordinator.Ausgang.BEREINIGUNG_AUSSTEHEND) {
+                warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().size() == 3
+                        && hatText(fenster.wurzel(), AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND)));
+                assertTrue(fx(() -> fenster.wurzel().lookup("#fotos-importieren").isDisabled()));
+            } else {
+                warte(() -> fx(() -> hatText(fenster.wurzel(), AenderungsMeldungen.WIEDERHERSTELLUNG)));
+                assertTrue(fx(() -> fenster.wurzel().lookup("#foto-aus-album-entfernen").isDisabled()));
+            }
+            assertNull(fx(() -> dialog("Foto entfernt")));
+        }
+    }
+
+    private static void bestaetigeEntfernung(DialogPane warnung) {
+        fx(() -> {
+            button(warnung, "Entfernen und Kopie löschen").fire();
+            return null;
+        });
+    }
+
     private static void oeffneFoto(Fenster fenster) {
         fx(() -> {
             fenster.fotoWaehlen(fenster.jpeg);
@@ -636,6 +763,7 @@ class GalerieJavaFxTest {
         private final InMemoryAenderungskoordinator fototextKoordinator;
         private volatile boolean schreibFehler;
         private volatile int speicheraufrufe;
+        private volatile PhotoId entferntAufruf;
         private final byte[] jsonVorher;
         private final byte[] bildVorher;
         private final List<Path> zusaetzlicheBilddateien = new ArrayList<>();
@@ -649,6 +777,11 @@ class GalerieJavaFxTest {
         }
 
         private Fenster(boolean galerie, boolean schreibbar, boolean importAktiv) throws Exception {
+            this(galerie, schreibbar, importAktiv, false);
+        }
+
+        private Fenster(boolean galerie, boolean schreibbar, boolean importAktiv, boolean entfernenAktiv)
+                throws Exception {
             Files.createDirectories(ordner.resolve("images"));
             BufferedImage bild = new BufferedImage(32, 16, BufferedImage.TYPE_INT_RGB);
             assertTrue(ImageIO.write(bild, "jpg", ordner.resolve(jpeg.bildDatei().wert()).toFile()));
@@ -672,14 +805,28 @@ class GalerieJavaFxTest {
                 }
             };
             fototextKoordinator = new InMemoryAenderungskoordinator(nurLesen);
-            app = fx(() -> importAktiv
-                    ? new FrameVaultApp(TestDaten.albumService(nurLesen),
-                            new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)),
-                            new ImportService(nurLesen, fototextKoordinator, new DateiBildAnalyse()), hintergrund)
-                    : galerie
-                    ? new FrameVaultApp(TestDaten.albumService(nurLesen),
-                            new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner)), hintergrund)
-                    : new FrameVaultApp(TestDaten.albumService(nurLesen), hintergrund));
+            app = fx(() -> {
+                var alben = TestDaten.albumService(nurLesen);
+                var bilder = new BildAnzeigeService(nurLesen, new DateiBildAblage(ordner));
+                if (importAktiv) {
+                    var importe = new ImportService(nurLesen, fototextKoordinator, new DateiBildAnalyse());
+                    if (entfernenAktiv) {
+                        return new FrameVaultApp(alben, bilder, importe, hintergrund, hintergrund, (albumId, fotoId) -> {
+                            assertFalse(Platform.isFxApplicationThread());
+                            assertEquals(album.id(), albumId);
+                            entferntAufruf = fotoId;
+                            // Simuliert nur die Bestandsantwort des noch ausstehenden Dienstes.
+                            return fototextKoordinator.ausfuehren(alt -> Plan.nurBestand(
+                                    new Bestand(alt.alben(),
+                                            alt.fotos().stream().filter(foto -> !foto.id().equals(fotoId)).toList(),
+                                            alt.naechsteImportPosition()), fotoId));
+                        });
+                    }
+                    return new FrameVaultApp(alben, bilder, importe, hintergrund);
+                }
+                return galerie ? new FrameVaultApp(alben, bilder, hintergrund)
+                        : new FrameVaultApp(alben, hintergrund);
+            });
             stage = fx(() -> {
                 Stage neu = new Stage();
                 app.anzeigen(neu);

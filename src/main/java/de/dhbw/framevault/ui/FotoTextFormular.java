@@ -104,8 +104,7 @@ final class FotoTextFormular {
                 dialog.close();
             } else if (ergebnis instanceof AenderungsErgebnis.NichtUebernommen<?> nein
                     && nein.grund() == AenderungsErgebnis.Grund.GESPERRT) {
-                hinweis.setText("Die Daten sind gerade gesperrt. Bitte versuche es erneut. "
-                        + "Falls die Sperre bleibt, starte FrameVault neu.");
+                hinweis.setText(AenderungsMeldungen.VORUEBERGEHEND_GESPERRT);
             } else {
                 hinweis.setText(AenderungsMeldungen.fehler(ergebnis, "Der Fototext wurde nicht gespeichert."));
             }
