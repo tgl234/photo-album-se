@@ -185,6 +185,14 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     }
 
     private static void pruefeIntegritaet(List<Album> alben, List<Photo> fotos, long naechste) {
+        Set<AlbumId> albumIds = pruefeAlbumIntegritaet(alben);
+        long hoechste = pruefeFotoIntegritaet(fotos, albumIds);
+        if (naechste <= hoechste || naechste < 1) {
+            throw ungueltig("Nächste Importposition " + naechste + " ist nicht größer als " + hoechste);
+        }
+    }
+
+    private static Set<AlbumId> pruefeAlbumIntegritaet(List<Album> alben) {
         Set<AlbumId> albumIds = new HashSet<>();
         Set<String> namen = new HashSet<>();
         for (Album a : alben) {
@@ -195,6 +203,10 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
                 throw ungueltig("Albumname doppelt: " + a.name().wert());
             }
         }
+        return albumIds;
+    }
+
+    private static long pruefeFotoIntegritaet(List<Photo> fotos, Set<AlbumId> albumIds) {
         Set<PhotoId> fotoIds = new HashSet<>();
         Set<Long> positionen = new HashSet<>();
         Map<AlbumId, Set<Sha256>> inhalteJeAlbum = new HashMap<>();
@@ -218,9 +230,7 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
             }
             hoechste = Math.max(hoechste, f.importPosition());
         }
-        if (naechste <= hoechste || naechste < 1) {
-            throw ungueltig("Nächste Importposition " + naechste + " ist nicht größer als " + hoechste);
-        }
+        return hoechste;
     }
 
     private static RegelVerletzung ungueltig(String grund) {
