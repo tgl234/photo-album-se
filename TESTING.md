@@ -119,6 +119,28 @@ Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (eins
 
 **Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Nach Robins Review (S3 mit Hash, Steuerzeichen-Fall überspringt nur bei `InvalidPathException`) und Integration von main `bea4a11` (#59, #60) am 26.11.: 461 Tests, 0 Fehler, 28 übersprungen, Ende 11:05:05. Nach Integration von main `2cbe691` (#61 Refactoring `Bestand`, #62 Entfernungsdialog) am 28.11.: 474 Tests, 0 Fehler, 33 übersprungen (32 Opt-ins einschließlich der neuen JavaFX-Fälle aus #62 und der Steuerzeichen-Fall), Ende 21:03:54; die Grenzwerttests zu `Bestand` laufen gegen die zerlegte Integritätsprüfung. Linux und macOS laufen über die CI des PR.
 
+## 28.–29.11.2026 – macOS-Abnahme für v1.0 (#14)
+
+Prüfcommit `7c2cdaccc6d20c31e7eb4f98ab8d23f5bbc081d5`. MacBook Air M4
+(10 CPU-Kerne), 16 GB, macOS 26.7.3 arm64, JetBrains JBR 21.0.8,
+JavaFX 21.0.6 und Maven-Wrapper 3.9.11.
+
+- **Funktion und D6 bestanden.** Nativer Mehrfachimport mit drei Übernahmen und zwei
+  fachlichen Ablehnungen, Textänderung und Leeren, Platzhalter, Warnung und Enter-Abbruch,
+  Foto-/Albumlöschung und Neustart. Bytegenauer Abgleich von Originalen, Kopien und Metadaten.
+  Geprüft sind auch Rollback vor Commit, ausstehende Bereinigung und Schreibsperre beim Wiederanlauf.
+- **NFA-05 auf macOS bestanden.** 10/10 in 433,972–524,887 ms, jeweils 30 vollständige
+  Vorschauen. Median 461,680 ms. Gemeinsamer v2-Bestand, 1280 × 800 logische Szenenpixel,
+  2× Skalierung, Akku 50 % → 49 %, Energiesparmodus aus. Frische JVM je Lauf, der
+  OS-Dateicache wurde nicht geleert. Zehn Einzelwerte und beide Prüfsummen im Prüfprotokoll.
+- **Automatisiert.** Standard-Verify 443 bestanden, 31 Profil-Skips. Physischer Tooltip-Check und
+  3/3 gezielte Robot-Läufe bestanden. Der vollständige JavaFX-Verify vom 29.11. blieb mit
+  einem nativen Tooltip-Fehlschlag (486 bestanden, 3 Skips) offen. Beim ersten Zielpunkt
+  am Scrollbalken meldete die fokussierte Szene trotz erreichter Zeigerposition kein `MOUSE_MOVED`.
+
+[Mac-Prüfprotokoll](docs/pruefprotokolle/V1.0_macOS_Abnahme_2026-11-29.md).
+Der Windows-Vergleich auf demselben Commit und die gemeinsame v1.0-Freigabe sind separat in #14 erfasst.
+
 ## 28.11.2026 – #62: Pflichtwarnung und Namen im Entfernungsdialog
 
 Lennarts Mac-Review auf `7972856` meldete abgeschnittene Warnung und lange

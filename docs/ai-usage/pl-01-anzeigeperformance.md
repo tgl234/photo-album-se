@@ -87,3 +87,17 @@ Für den Doku-PR wurden das [Prüfprotokoll](../pruefprotokolle/NFA-05_Mac_Zehne
 alle zehn Einzelwerte mit Prüfsummen und eine der zehn bytegleichen Bildschirmaufnahmen
 übernommen. Die lokalen Rohlogs und Laufbestände bleiben archiviert. Die Windows-Werte
 sind als Meldung von Niklas gekennzeichnet. Die Veröffentlichung wiederholt keine Messung.
+
+## 28.–29.11.2026 – macOS-Abnahme auf dem v1.0-Kandidaten
+
+- **Auftrag und Werkzeug.** Codex sollte auf `7c2cdac` den v1.0-Funktionsablauf,
+  integrierte D6-Fehlerfälle und die gemeinsame NFA-05-Referenz auf dem Mac prüfen.
+  Der Folgeauftrag ergänzte eine physische Tooltip-Prüfung und drei gezielte Robot-Läufe.
+- **Eigenanteil und Prüfung.** Lennart bediente den nativen Dateidialog, bestätigte
+  beide physischen Tooltips und startete die Robot-Prüfungen im freigegebenen Apple Terminal.
+  Codex automatisierte JavaFX-Bedienfolgen, verglich JSON und Bildbytes, wertete die
+  Mess- und Surefire-Dateien aus und fasste die Ergebnisse für das Team zusammen.
+- **Bewertung.** Der vollständige JavaFX-Verify blieb trotz bestandener Einzelproben
+  wegen des nativen Tooltip-Tests rot. Eine pauschale Entwarnung allein anhand
+  der drei Einzelaufrufe wäre unbelegt. Der Fehlschlag bleibt in der Doku sichtbar.
+  [Mac-Prüfprotokoll](../pruefprotokolle/V1.0_macOS_Abnahme_2026-11-29.md)
