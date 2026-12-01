@@ -8,8 +8,8 @@ Temurin 21.0.13, 1280 × 800 bei 200 %, gemeinsames v2-Archiv, Akkubetrieb.
 - **NFA-05 auf dem Referenzgerät erfüllt: 9/10** am 01.12. (1,218–2,040 s, Median 1,606 s,
   Akku 56 → 53 %), **mit geringer Reserve**.
 - Ebenfalls dokumentiert: 29.11. gültig, aber nur **7/10** (Akku 71 → 68 %); **ungültig** 8/10
-  (Akku fiel auf 37 %); Kontrolle auf `2fbf5f2` 8/10 unter gleichen Bedingungen, also kein Code-Effekt
-  gegenüber dem 22.11. (0,95–1,33 s), sondern Gerätezustand; Ursache offen.
+  (Akku fiel auf 37 %); Kontrolle auf `2fbf5f2` 8/10 unter gleichen Bedingungen, damit kein klarer Hinweis auf eine
+  Regression seit `2fbf5f2`; gegenüber dem 22.11. (0,95–1,33 s) eher Gerätezustand, Ursache offen.
 - Drei Kalibrierungen am 29.11. scheiterten an verdeckenden Fenstern; mit einem Skript, das alle
   Fenster minimiert, bestand sie zuverlässig.
 - Funktionsabnahme von Hand auf Windows folgt im selben PR.
