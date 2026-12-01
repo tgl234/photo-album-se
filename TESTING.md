@@ -12,16 +12,17 @@ Temurin 21.0.13, 1280 × 800 bei 200 %, gemeinsames v2-Archiv, Akkubetrieb.
   Regression seit `2fbf5f2`; gegenüber dem 22.11. (0,95–1,33 s) eher Gerätezustand, Ursache offen.
 - Drei Kalibrierungen am 29.11. scheiterten an verdeckenden Fenstern; mit einem Skript, das alle
   Fenster minimiert, bestand sie zuverlässig.
-- **Funktionsabnahme von Hand (01.12.)**: alle acht Prüfpunkte bestanden (Album anlegen/Kollision,
-  umbenennen, Mehrfachimport mit Duplikat und defekter Datei, Texte, Foto entfernen mit Abbruch und
-  Bestätigung, Neustart, Album löschen). Originale per SHA-256 unverändert (8 Dateien).
-- **D6 von Hand**: Speicherfehler über blockierte `framevault-data.json.tmp` → „nicht entfernt“,
-  Foto bleibt; kaputtes Journal → Sperrhinweis, Schreibschaltflächen gesperrt.
+- **Funktionsabnahme von Hand (01.12.)**: alle Prüfpunkte bestanden; die abgedeckten AK sind im Protokoll
+  je Schritt genau zugeordnet (Texte nur Normalfall ohne Grenzwerte, Löschprüfungen teilweise).
+  Originale per SHA-256 unverändert (8 Dateien).
+- **D6 von Hand**: Speicherfehler über blockierte `framevault-data.json.tmp` → Rollback bestanden, Foto
+  bleibt; die Meldung ist bei 200 % nach „Bitte …“ abgeschnitten (NFA-01 getrennt, Bewertung offen).
+  Kaputtes Journal → Sperrhinweis, Schreibschaltflächen gesperrt.
 - **999er-Probe (#48)** in beiden Reihenfolgen bestanden: Duplikat immer als Duplikat abgelehnt,
   genau ein neues Bild belegt Platz 1.000, das nächste wird mit „Album voll“ abgelehnt.
 - **`mvnw -B verify` auf Windows**: 474 Tests, 0 Fehler, 33 Opt-in-Tests übersprungen, BUILD SUCCESS.
-- Zwei nicht blockierende Bedienbefunde (Enter im Fototext-Dialog, abgeschnittene Fehlermeldung)
-  an Niklas in #65.
+- Zwei Bedienbefunde (Enter im Fototext-Dialog, abgeschnittene Fehlermeldung) an Niklas in #65;
+  Entscheidung bei der Release-Freigabe.
 - [Protokoll](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md)
 
 [Windows-Prüfprotokoll](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md).
