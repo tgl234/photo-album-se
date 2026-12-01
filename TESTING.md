@@ -1,5 +1,32 @@
 # FrameVault – Testprotokoll
 
+## 29.11.–01.12.2026 – Windows-Abnahme für v1.0 (#14)
+
+Prüfcommit `7c2cdac`, Windows-Referenzgerät (Intel Core Ultra 7 155U, 32 GB, Windows 11 Home),
+Temurin 21.0.13, 1280 × 800 bei 200 %, gemeinsames v2-Archiv, Akkubetrieb.
+
+- **NFA-05 auf dem Referenzgerät erfüllt: 9/10** am 01.12. (1,218–2,040 s, Median 1,606 s,
+  Akku 56 → 53 %), **mit geringer Reserve**.
+- Ebenfalls dokumentiert: 29.11. gültig, aber nur **7/10** (Akku 71 → 68 %); **ungültig** 8/10
+  (Akku fiel auf 37 %); Kontrolle auf `2fbf5f2` 8/10 unter gleichen Bedingungen, damit kein klarer Hinweis auf eine
+  Regression seit `2fbf5f2`; gegenüber dem 22.11. (0,95–1,33 s) eher Gerätezustand, Ursache offen.
+- Drei Kalibrierungen am 29.11. scheiterten an verdeckenden Fenstern; mit einem Skript, das alle
+  Fenster minimiert, bestand sie zuverlässig.
+- **Funktionsabnahme von Hand (01.12.)**: alle Prüfpunkte bestanden; die abgedeckten AK sind im Protokoll
+  je Schritt genau zugeordnet (Texte nur Normalfall ohne Grenzwerte, Löschprüfungen teilweise).
+  Originale per SHA-256 unverändert (8 Dateien).
+- **D6 von Hand**: Speicherfehler über blockierte `framevault-data.json.tmp` → Rollback bestanden, Foto
+  bleibt; die Meldung ist bei 200 % nach „Bitte …“ abgeschnitten (NFA-01 getrennt, Bewertung offen).
+  Kaputtes Journal → Sperrhinweis, Schreibschaltflächen gesperrt.
+- **999er-Probe (#48)** in beiden Reihenfolgen bestanden: Duplikat immer als Duplikat abgelehnt,
+  genau ein neues Bild belegt Platz 1.000, das nächste wird mit „Album voll“ abgelehnt.
+- **`mvnw -B verify` auf Windows**: 474 Tests, 0 Fehler, 33 Opt-in-Tests übersprungen, BUILD SUCCESS.
+- Zwei Bedienbefunde (Enter im Fototext-Dialog, abgeschnittene Fehlermeldung) an Niklas in #65;
+  Entscheidung bei der Release-Freigabe.
+- [Protokoll](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md)
+
+[Windows-Prüfprotokoll](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md).
+
 ## Teststrategie und Blackbox-Ableitung (Block 5)
 
 > Stabiler Abschnitt nach Projektbeschreibung § 10 (zwei Blackbox-Verfahren mit Tabellen,
