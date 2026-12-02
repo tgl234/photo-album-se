@@ -1,6 +1,6 @@
 # FrameVault – Risikoanalyse und Release-Entscheidung v1.0.0
 
-Stand: 02.12.2026 · Grundlage: `main` nach #66 (`e4e8d95`) · Entwurf von Tom, Entscheidung durch das Team bei der gemeinsamen Release-Freigabe.
+Stand: 02.12.2026 · Grundlage: `main` nach #66 (`e4e8d95`) · Entwurf von Tom, vom Team am 02.12.2026 freigegeben (§6).
 
 Bewertungsskala: Wahrscheinlichkeit (W) und Auswirkung (A) jeweils **niedrig / mittel / hoch**. Die Einstufung beruht auf den verlinkten Nachweisen, nicht auf Messungen über die Abnahmen hinaus.
 
@@ -34,10 +34,10 @@ Bewertungsskala: Wahrscheinlichkeit (W) und Auswirkung (A) jeweils **niedrig / m
 | Gate | Kriterium | Nachweis | Status |
 | --- | --- | --- | --- |
 | QG-1 | CI grün auf Windows, macOS und Linux am Release-Commit | GitHub Checks am Release-PR | prüfen am Release-Commit |
-| QG-2 | `verify` lokal auf Windows und macOS ohne Fehler | Windows: 476 Tests, 0 Fehler, 35 Opt-in übersprungen (02.12., Stand #66) ([Protokoll](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md)); macOS Standard-Verify: 443 bestanden, 0 Fehler, 31 Opt-in übersprungen ([Protokoll](docs/pruefprotokolle/V1.0_macOS_Abnahme_2026-11-29.md)) | ✅ – Hinweis: Im vollständigen JavaFX-Opt-in auf macOS bleibt ein Fehlschlag im nativen Tooltip-Maustest (Ursache offen, Tooltips von Hand bestätigt, nicht Teil der CI) |
+| QG-2 | `verify` lokal auf Windows und macOS ohne Fehler | Windows: 476 Tests, 0 Fehler, 35 Opt-in übersprungen (02.12., Stand #66, [Prüfprotokoll](docs/pruefprotokolle/PL-05_Fehlerdialog_Windows200_2026-12-02.md)) ([Protokoll](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md)); macOS Standard-Verify: 443 bestanden, 0 Fehler, 31 Opt-in übersprungen ([Protokoll](docs/pruefprotokolle/V1.0_macOS_Abnahme_2026-11-29.md)) | ✅ – Hinweis: Im vollständigen JavaFX-Opt-in auf macOS bleibt ein Fehlschlag im nativen Tooltip-Maustest (Ursache offen, Tooltips von Hand bestätigt, nicht Teil der CI) |
 | QG-3 | NFA-05: mindestens 9/10 Läufe ≤ 2 s auf beiden Plattformen | macOS 10/10, Windows 9/10 | ✅ (Windows knapp, siehe R-02) |
-| QG-4 | Abnahme aller Pflicht-Use-Cases auf beiden Plattformen inklusive D6-Fehlerpfaden, Originale unverändert | **Manuell** (#63, #64, AK-Zuordnung je Schritt im Protokoll): Album anlegen mit Namenskollision (AK-05.1, 05.4/05.5), Umbenennen (AK-03.1), Mehrfachimport mit Duplikat und defekter Datei (AK-01.1, 10.3/10.4), Galerie (AK-06.1), Abbruch beim Foto-Entfernen (AK-08.4), Neustart (NFA-02), Album löschen (AK-07.2), 999er-Kapazitätsprobe (#48), D6-Rollback und unklarer Zustand, Originale per Hash. Titel/Beschreibung und „Foto entfernen bestätigt“ nur als Funktionsprobe bzw. teilweise (AK-08.3). <br>**Automatisiert** (im Windows-`verify` grün): Leeren und Grenzwerte von Titel/Beschreibung (AK-09.1–09.4, AK-11.2/11.4: `ImportServiceTest$Texte`, `FotoTitelTest`, `FotoBeschreibungTest`), Kopie gelöscht und Fehlerpfade beim Entfernen (AK-08.3, 08.5–08.7: `FotoEntfernenIntegrationTest`), 23 Fehler- und Wiederanlaufpfade (`IntegrierteRecoveryIntegrationTest`), unklarer Zustand in Formular und Import (`AlbumUnklarerZustandIntegrationTest`). <br>**Ohne Nachweis auf Windows:** Wortlaut der Warnungen (AK-07.1, 07.3, 08.2) | ✅ |
-| QG-5 | Keine offenen Befunde zu Datenintegrität; Bedienbefunde entschieden | #65: Dialogtext durch #66 behoben, Gegenprobe bei 200 % bestanden; Enter-Taste als bekannte Einschränkung in den Release Notes | ✅ vorbehaltlich Bestätigung der Enter-Einschränkung durch das Team |
+| QG-4 | Abnahme aller Pflicht-Use-Cases auf beiden Plattformen inklusive D6-Fehlerpfaden, Originale unverändert | **macOS (#63):** Albumanlage und Mehrfachimport im nativen Dateidialog von Hand bedient; die anschließenden Abläufe (Umbenennen, Texte, Foto entfernen, Album löschen, D6-Pfade) liefen automatisiert am sichtbaren JavaFX-Fenster über die produktive `Main.Start`-Verdrahtung, der Neustart in einer frischen JVM. <br>**Windows (#64), von Hand** (AK-Zuordnung je Schritt im Protokoll): Album anlegen mit Namenskollision (AK-05.1, 05.4/05.5), Umbenennen (AK-03.1), Mehrfachimport mit Duplikat und defekter Datei (AK-01.1, 10.3/10.4), Galerie (AK-06.1), Abbruch beim Foto-Entfernen (AK-08.4), Neustart (NFA-02), Album löschen (AK-07.2), 999er-Kapazitätsprobe (#48), D6-Rollback und unklarer Zustand, Originale per Hash. Titel/Beschreibung und „Foto entfernen bestätigt“ nur als Funktionsprobe bzw. teilweise (AK-08.3). <br>**Automatisiert** (im Windows-`verify` grün): Leeren und Grenzwerte von Titel/Beschreibung (AK-09.1–09.4, AK-11.2/11.4: `ImportServiceTest$Texte`, `FotoTitelTest`, `FotoBeschreibungTest`), Kopie gelöscht und Fehlerpfade beim Entfernen (AK-08.3, 08.5–08.7: `FotoEntfernenIntegrationTest`), 23 Fehler- und Wiederanlaufpfade (`IntegrierteRecoveryIntegrationTest`), unklarer Zustand in Formular und Import (`AlbumUnklarerZustandIntegrationTest`). <br>**Ohne Nachweis auf Windows:** Wortlaut der Warnungen (AK-07.1, 07.3, 08.2) | ✅ |
+| QG-5 | Keine offenen Befunde zu Datenintegrität; Bedienbefunde entschieden | #65: Dialogtext durch #66 behoben, Gegenprobe bei 200 % bestanden; Enter-Taste als bekannte Einschränkung in den Release Notes | ✅ Enter-Einschränkung vom Team am 02.12. bestätigt |
 | QG-6 | Coverage je Schicht bewertet, keine ungeprüfte Lücke in Geschäftsregeln | [COVERAGE](docs/COVERAGE.md): Zeilen domain 92,9 %, application 96,9 %, infrastructure 85,4 %, ui 90,5 %. Messung vom 18.11. auf `9017bca`, also vor Import-Oberfläche, Fototexten und Foto entfernen. Von den priorisierten Lücken ist nur COV-06 als umgesetzt vermerkt (#50); für COV-01 bis COV-05, COV-07 und COV-08 steht im Bericht kein Abschluss | ◐ **Teilnachweis**, solange die priorisierten Lücken offen sind und keine neue Messung vorliegt |
 
 ## 4. Rollout, Migration und Rollback
@@ -53,10 +53,10 @@ Bewertungsskala: Wahrscheinlichkeit (W) und Auswirkung (A) jeweils **niedrig / m
 
 ## 6. Entscheidung
 
-**Vorschlag: Release v1.0.0 – ja, unter Bedingungen.**
+**Entscheidung: Release v1.0.0 – ja, unter Bedingungen.** Alle Bedingungen sind erfüllt, sobald die CI auf dem Merge-Commit grün ist.
 
 1. ✅ #66 (Dialogtext) ist nach der Windows-Gegenprobe bei 200 % gemergt (QG-5); die CI am Release-Commit ist grün (QG-1).
-2. Das Team bestätigt den Enter-Befund aus #65 als bekannte Einschränkung für v1.0.0 (Vorschlag von Lennart, 02.12.).
+2. ✅ Das Team hat den Enter-Befund aus #65 am 02.12.2026 als bekannte Einschränkung für v1.0.0 bestätigt: Enter fügt im Textfeld einen Zeilenumbruch ein, gespeichert wird über „Speichern“.
 3. ✅ Die Release Notes nennen die bekannten Einschränkungen, die geringe Windows-Reserve bei NFA-05 und empfehlen eine Sicherung des Datenordners vor Updates.
 
 Nicht Teil der Bedingungen, aber vor `final` offen: CR-1 mit Impact Analysis (v1.1.0), KI-Eval-Set, Abschlusspräsentation und eine Aktualisierung dieser Analyse für v1.1.0.
@@ -64,4 +64,4 @@ Nicht Teil der Bedingungen, aber vor `final` offen: CR-1 mit Impact Analysis (v1
 | Rolle | Name | Entscheidung |
 | --- | --- | --- |
 | Entwurf | Tom | – |
-| Freigabe | Team bei der gemeinsamen Release-Freigabe | offen |
+| Freigabe | Lennart, Niklas, Robin, Joseph, Tom (Teamabstimmung in der Projektgruppe, 02.12.2026) | ja, unter Bedingungen |
