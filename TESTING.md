@@ -1,5 +1,29 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – CR-1: entschiedene Auswahlregel aus #68 nachgeführt
+
+Toms aktualisierte Impact Analysis `f2b0a73` und Antworten auf alle drei
+Reviewhinweise gelesen. Die zuvor offene Importauswahl ist festgelegt:
+Zielalbum zuerst auf Kapazität und beliebigen gleichhashigen Eintrag prüfen,
+dann kleinste `importPosition` wählen, bei Gleichstand kleinste Foto-ID.
+UC-13 verwendet die angezeigte Foto-ID. Keine automatische Zusammenführung;
+Implementierung und Dienstabnahme bleiben Tom. Aktueller Vertrag: ADR-005
+und Datenvertrag §9; frühere Offenpunkte in den folgenden datierten Abschnitten
+beschreiben den damaligen Stand und sind durch diesen Nachtrag überholt.
+
+Diese Ergänzung ändert ausschließlich Dokumentation und PR-Beschreibung.
+Produktquellen, Tests, Abhängigkeiten und Build bleiben gegenüber `963e4d5`
+unverändert; deshalb kein weiterer lokaler Maven-Lauf. Der dortige Clean Verify
+bleibt zugeordnet: 509 erfasst, 474 erfolgreich, 35 vorhandene Skips, keine Fehler.
+GitHub-CI für `963e4d5` direkt geprüft: **Windows, macOS und Ubuntu jeweils
+completed/success (3/3)**. Das ist eine automatisierte Plattformprüfung,
+keine manuelle Abnahme. CI des nachfolgenden Dokumentationscommits und
+unabhängiges Review werden gesondert am PR geprüft.
+
+Lennarts echte Altbestand-Gegenprobe sowie Josephs Tag-Fachvalidierung bleiben
+ausstehend. Die Dokumentation hebt die Integritätsregel eindeutiger Importpositionen
+nicht auf und behauptet keine Implementierung der Importsuche durch diesen PR.
+
 ## 02.12.2026 – CR-1-Format-PR: Abgleich #68 und Lennarts Review
 
 Ausgangspunkt PR #71 bei `347ae4a`, main weiterhin `cc59f9f`. Entwurf #68 bei

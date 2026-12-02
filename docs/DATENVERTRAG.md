@@ -319,11 +319,17 @@ v1.0 liest Format 2 nicht. Tests: [CR-1-Nachweis](../TESTING.md).
 
 ### Abgrenzung nach Review #68
 
-Der Abgleich mit Entwurf `c4cc696` und den drei Hinweisen von Lennart steht in
+Der Abgleich mit dem aktualisierten Entwurf `f2b0a73` und den drei Hinweisen von Lennart steht in
 [ADR-005](adr/ADR-005-datenformat-v2.md#abgleich-mit-lennarts-review-zu-68-02122026).
 Persistenz führt bei mehreren v1-Foto-IDs gleichen Inhalts weder eine Auswahl
 noch eine Zusammenführung durch. Der zukünftige Importdienst muss die in #68
-noch offene Auswahlregel festlegen und Zielalbum-Duplikat/Kapazität prüfen.
+festgelegte Auswahlregel anwenden: zuerst das Zielalbum auf Kapazität und jeden
+gleichhashigen Eintrag prüfen, nur ohne Fehler den Kandidaten mit kleinster
+`importPosition` zuordnen (Gleichstand: kleinste Foto-ID). Bei UC-13 wird die
+angezeigte Foto-ID verwendet. Übrige Alteinträge bleiben unverändert. Die
+Persistenz erhält die dafür benötigten IDs und Importpositionen, ohne selbst
+eine Auswahl oder Zusammenführung auszuführen. Eindeutige Importpositionen
+bleiben Voraussetzung eines gültigen Bestands.
 UC-13 und AK-CR-1.5/1.6 sind keine Abnahme dieses Format-PR.
 
 Bis Toms Dienstanpassung gelten für einzelne Zuordnungen weiterhin die

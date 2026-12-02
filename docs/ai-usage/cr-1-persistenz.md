@@ -84,3 +84,20 @@ eine offene Reviewfrage. Kein Zugriff auf Lennarts persönliches Backup behaupte
 Die alten Dienste werden auf sicheren Abbruch bei mehreren/keinen Zuordnungen
 geprüft, nicht als CR-1.2-Implementierung ausgegeben. Ergebnisse des erneuten
 vollständigen Verify stehen im neuen datierten Abschnitt von TESTING.md.
+
+## Arbeitsauftrag v3 – entschiedene Schnittstelle nachführen
+
+Auf Nutzerauftrag Toms Antwort und Entwurf #68 bei `f2b0a73` gelesen. Die zuvor
+offene Auswahlregel ist jetzt festgelegt: Zielalbum vorab auf Kapazität und
+alle gleichhashigen Einträge prüfen; danach kleinste Importposition,
+bei Gleichstand kleinste Foto-ID. UC-13 nutzt die angezeigte ID.
+ADR-005, Datenvertrag, CHANGE_REQUEST und PR-Beschreibung entsprechend korrigiert.
+Historische Testnachweise bleiben unverändert; ein neuer Nachtrag ordnet die
+früher offene Frage der nun getroffenen Entscheidung zu.
+
+Keine Umsetzung von Toms Importsuche, keine Lockerung eindeutiger Importpositionen,
+keine Zusammenführung alter Kopien. Da ausschließlich Dokumentation geändert
+wird, kein neuer lokaler Maven-Lauf; Quellen/Tests/Build gegen `963e4d5` abgeglichen.
+Dessen GitHub-CI direkt geprüft: Windows/macOS/Ubuntu 3/3 erfolgreich. Der Nutzer
+hat die vorgeschlagenen Folgeschritte beauftragt, einschließlich unabhängiger
+Reviewanfrage an Lennart (`Nufner`). Kein Merge und kein eigenes Approve.

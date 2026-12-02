@@ -69,7 +69,13 @@ Nachtrag zum [Review von Lennart in #68](https://github.com/tgl234/photo-album-s
 Der Format-PR bleibt unabhängig von den Dienstanpassungen baubar. Zusätzliche
 Plan-/Recovery-Tests unterscheiden Zuordnungsvorgänge ohne Bildoperationen von
 endgültiger physischer Löschung und prüfen das tatsächlich erzeugte v1-ALT/v2-NEU-Journal.
-Die für den späteren Import offene Auswahl zwischen mehreren gleichhashigen
-v1-Foto-IDs bleibt bei Tom/Team; die Persistenz erhält alle Einträge unverändert.
+Die Auswahl zwischen mehreren gleichhashigen v1-Foto-IDs ist inzwischen in
+#68 (`f2b0a73`) festgelegt: zuerst Zielalbum auf Kapazität und beliebiges
+SHA-256-Duplikat prüfen; ohne Fehler kleinste `importPosition` wählen,
+bei Gleichstand kleinste Foto-ID. UC-13 nutzt die angezeigte Foto-ID.
+Tom implementiert diese Dienstregel; die Persistenz erhält alle alten Einträge,
+IDs, Importpositionen, Kopien und Texte unverändert und wählt selbst keinen Kandidaten.
 Abgleich jedes Reviewpunkts und Übergangssemantik: [ADR-005](docs/adr/ADR-005-datenformat-v2.md).
-Die offenen Reviewthreads in #68 werden damit nicht als entschieden/erledigt erklärt.
+Toms Antworten werden berücksichtigt; Lennarts erneute unabhängige Freigabe
+wird damit nicht als erfolgt ausgegeben. Kein Release zwischen Format-PR
+und der anschließenden Anpassung von Diensten und Oberfläche.

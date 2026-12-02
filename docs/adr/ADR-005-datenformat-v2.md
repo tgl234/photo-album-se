@@ -79,21 +79,28 @@ keine neue automatische Löschbereinigung. Tests/Nachweise: [TESTING.md](../../T
 
 ## Abgleich mit Lennarts Review zu #68 (02.12.2026)
 
-Geprüfter Entwurf: `c4cc6969f87b4083ebaa71c0ea59820604df3198`. Lennarts
+Aktualisierter Entwurf: `f2b0a737e436d790f57d856d5db8f581be2a09da`. Lennarts
 [Review](https://github.com/tgl234/photo-album-se/pull/68#pullrequestreview-6156030084)
-steht auf Changes requested; eine erfolgte Abstimmung der drei offenen Punkte
-wird nicht behauptet. Persistenzentscheidungen und offene Dienstentscheidung:
+steht noch auf Changes requested. Tom hat die drei Punkte inzwischen in #68
+beantwortet und die Auswahlregel festgelegt; Lennarts erneute unabhängige
+Freigabe steht aus. Persistenzentscheidungen und Übergabe an die Dienste:
 
 1. **Alte Inhaltsduplikate** ([Hinweis](https://github.com/tgl234/photo-album-se/pull/68#discussion_r4773613687)):
    v1-Fotos bleiben auch nach dem ersten v2-Commit eigenständige Einträge mit ihren
    IDs, Bildkopien und Texten. Der Speicher wählt bei gleichem Hash keine Foto-ID,
    sortiert nicht um und vereinigt keine Metadaten. Eine zusätzliche Zuordnung in
    einem vorgegebenen Plan betrifft ausschließlich die darin explizit genannte ID;
-   der zweite gleichhashige Eintrag bleibt unverändert. **Noch offen in #68:**
-   Welche ID soll Toms künftiger Importdienst bei mehreren Alt-Einträgen für ein
-   drittes Album wählen? Keine implizite Regel „erster Listeneintrag“ oder
-   „erster Import“ in diesem PR. Zielalbum-Duplikat/Kapazität müssen vor der
-   Zuordnung geprüft werden; UC-13 ohne Original und AK-CR-1.5/1.6 gehören zu Toms Tests.
+   der zweite gleichhashige Eintrag bleibt unverändert. **Festlegung aus #68**
+   ([Toms Antwort](https://github.com/tgl234/photo-album-se/pull/68#discussion_r4774277463)):
+   Toms künftiger Importdienst wählt den Eintrag mit der kleinsten `importPosition`,
+   bei Gleichstand die kleinste Foto-ID. Vor jeder Zuordnung prüft er das Zielalbum
+   auf Kapazität und jeden Eintrag gleichen SHA-256; auch ein anderer Alt-Eintrag
+   im Zielalbum führt zur Duplikatablehnung. Die übrigen Alt-Einträge bleiben
+   unverändert. Bei UC-13 wird ausdrücklich die angezeigte Foto-ID verwendet,
+   ohne Originaldatei. Die Persistenz bewahrt IDs und Importpositionen für diese
+   Auswahl, implementiert aber keine eigene Suche oder Auswahl. Der Gleichstandsfall
+   lockert nicht die bestehende Integritätsregel eindeutiger Importpositionen.
+   Dienstimplementierung sowie UC-13/AK-CR-1.5/1.6 bleiben bei Tom.
 2. **Journal und Dateioperationen** ([Hinweis](https://github.com/tgl234/photo-album-se/pull/68#discussion_r4773613690)):
    Das tatsächlich vom Koordinator geschriebene Journal wird im Test dekodiert:
    ALT ist bytegleich mit aktivem v1, NEU mit dem bestätigten v2-Stand. Reines
