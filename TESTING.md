@@ -301,6 +301,14 @@ Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (eins
 
 **Ausführung 25.11.2026:** Windows 11, OpenJDK 25 (Ziel Java 21), Basis main `332e5c2`. Gezielte Läufe der neuen Klassen grün; `.\mvnw.cmd -q clean verify` mit 411 Tests, 0 Fehlern, 28 übersprungen (27 bekannte Opt-ins und `s4_steuerzeichen…` unter Windows), Ende 13:13:12 Europe/Berlin. Nach Integration von main `b4bf699` (#57) und den AK-08-Zeilen: 429 Tests, 0 Fehler, 28 übersprungen, Ende 13:25:20. Nach Robins Review (S3 mit Hash, Steuerzeichen-Fall überspringt nur bei `InvalidPathException`) und Integration von main `bea4a11` (#59, #60) am 26.11.: 461 Tests, 0 Fehler, 28 übersprungen, Ende 11:05:05. Nach Integration von main `2cbe691` (#61 Refactoring `Bestand`, #62 Entfernungsdialog) am 28.11.: 474 Tests, 0 Fehler, 33 übersprungen (32 Opt-ins einschließlich der neuen JavaFX-Fälle aus #62 und der Steuerzeichen-Fall), Ende 21:03:54; die Grenzwerttests zu `Bestand` laufen gegen die zerlegte Integritätsprüfung. Linux und macOS laufen über die CI des PR.
 
+### KI-Eval-Set für Beschreibungsvorschläge
+
+Das [KI-Eval-Set](eval/describe-photo/cases.md) zu [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md)
+enthält eine Qualitätsserie mit 20 versionierten Bildern, erwarteten Stichwörtern und eine Bewertungsregel sowie
+Sonderfälle für sensible Bildinhalte, Dienstfehler und Datenschutz. Die Bildserie
+enthält einen Fall mit sichtbarer Prompt-Injection. Status aller Fälle:
+**nicht ausgeführt**. Die entworfene KI-Funktion gehört gemäß UD-08 nicht zu FrameVault.
+
 ## 28.–29.11.2026 – macOS-Abnahme für v1.0 (#14)
 
 Prüfcommit `7c2cdaccc6d20c31e7eb4f98ab8d23f5bbc081d5`. MacBook Air M4
