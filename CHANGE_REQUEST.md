@@ -47,16 +47,29 @@ Grundlage: `main` nach Release v1.0.0 (`cc59f9f`). Geprüft wurden Code, Tests u
 
 | Bereich | v1.0 (entfällt oder ändert sich) | v1.1 (neu oder jetzt abzunehmen) |
 | --- | --- | --- |
-| Zuordnung | UD-18 (genau ein Album je Foto) | CR-1.1, UD-19, GR-17, UC-13; AK-CR-1.1, **AK-02.3**, **AK-11.1** (bisher dokumentiert, erst jetzt abnehmbar) |
+| Zuordnung | UD-18 (genau ein Album je Foto) | CR-1.1, UD-19, GR-17, UC-13; AK-CR-1.1, **AK-02.3**, **AK-11.1** (bisher dokumentiert, erst jetzt abnehmbar); neu **AK-CR-1.5** und **AK-CR-1.6** (siehe unten) |
 | Foto entfernen | GR-15, AK-08.2–08.4 (Warnung und Kopielöschung) | GR-16, CR-1.2; **AK-08.1**; neue Warnung ohne Kopielöschung |
 | Album löschen | AK-07.3, AK-07.5 (Kopien werden gelöscht) | **AK-07.4**: Fotos ohne weitere Zuordnung bleiben als „nicht zugeordnet“, keine Kopie wird gelöscht |
 | Endgültig löschen | – | UC-12, AK-CR-1.2a–d (nur ohne Zuordnung, mit Bestätigung, D6-Commitpunkt) |
 | Nicht zugeordnete Fotos | GR-13 (v1.0: nicht relevant) | GR-13 ab v1.1: eigene Ansicht |
 | Tags | – | CR-1.3, GR-14, UC-10; AK-CR-1.3a–d |
 | Filter | – | CR-1.4, UC-11; AK-CR-1.4, AK-CR-1.4b |
-| Import | FA-01/FA-10: jeder Import erzeugt eine eigene Kopie | Gleicher Inhalt bereits verwaltet → **nur neue Zuordnung, keine zweite Kopie** (AK-CR-1.1, UC-05 Schritt 5) |
+| Import | FA-01/FA-10: jeder Import erzeugt eine eigene Kopie | Gleicher Inhalt bereits verwaltet → **nur neue Zuordnung, keine zweite Kopie** (AK-CR-1.1, UC-05 Schritt 5); Auswahl bei mehreren Alt-Einträgen siehe „Festlegungen“ |
 | Datenübernahme | – | Pflicht: v1.0-Bestand vollständig lesbar (Abnahmetest oben); AK-MIG-01 bis 06 entfallen (Could) |
 | Unverändert | – | Duplikatregel und Kapazität (1.000) **je Album**, Texte (GR-07/GR-10), D6-Vertrag, NFA-01/02, NFA-05 |
+
+**Neue Akzeptanzkriterien (nach Review #68, in `REQUIREMENTS.md` zu übernehmen):**
+
+| ID | Gegeben | Wenn | Dann |
+| --- | --- | --- | --- |
+| AK-CR-1.5 · CR-1.1, UC-13, GR-17 | Foto X liegt in A; Album B hat freien Platz und enthält keinen Eintrag mit dem SHA-256 von X; die Originaldatei von X ist nicht mehr vorhanden. | Nutzer:innen wählen in der Fotoansicht „Zu anderem Album hinzufügen …“ und B. | Nach erneutem Laden ist X in A und B zugeordnet; es gibt genau eine Anwendungskopie; es wurde keine Datei gelesen außer der Anwendungskopie; Titel, Beschreibung und Tags sind in beiden Alben gleich. |
+| AK-CR-1.6 · CR-1.1, GR-03/GR-04 | Wie AK-CR-1.5, aber B ist voll (1.000 Fotos) oder enthält bereits einen Eintrag mit demselben SHA-256 (auch einen anderen v1-Alt-Eintrag). Getrennte Fälle für UC-13 und Import. | Nutzer:innen fügen X zu B hinzu bzw. importieren denselben Inhalt in B. | Abgelehnt mit Grund „Album voll“ bzw. „bereits im Album“; Bestand, Zuordnungen und Dateien bleiben bytegleich. |
+
+**Festlegungen (nach Review #68):**
+
+- **Auswahl bei mehreren Alt-Einträgen gleichen Inhalts:** v1-Bestände dürfen denselben SHA-256 mehrfach enthalten, mit eigenen Foto-IDs, Kopien und Texten (UD-18; in Lennarts gesichertem Bestand der Fall). Importiert jemand diesen Inhalt in ein weiteres Album, ordnet der Import **den Eintrag mit der kleinsten `importPosition`** zu (Gleichstand: kleinste Foto-ID). Das ist dieselbe deterministische Regel wie UD-21. Die übrigen Alt-Einträge bleiben unverändert, es wird nichts zusammengeführt.
+- **Reihenfolge der Prüfung:** Zuerst prüft `Bestand.pruefeHinzufuegen` das **Zielalbum** auf Kapazität und auf einen beliebigen Eintrag mit diesem SHA-256 (Duplikat je Album, GR-04). Nur ohne Fehler wird die Zuordnung angelegt. Ist irgendein Alt-Eintrag schon im Zielalbum, gilt das als Duplikat, auch wenn ein anderer Alt-Eintrag gewählt würde.
+- **UC-13 ohne Originaldatei:** „Zu anderem Album hinzufügen“ arbeitet mit der Foto-ID des angezeigten Fotos und braucht weder Dateidialog noch Original; dieselben Prüfungen wie beim Import (AK-CR-1.5/1.6).
 
 ### 2. Betroffene Architektur, Modell und Code
 
@@ -83,7 +96,9 @@ Grundlage: `main` nach Release v1.0.0 (`cc59f9f`). Geprüft wurden Code, Tests u
 | Regression (muss unverändert grün bleiben) | Import-Sicherheit und Blackbox (#58), Recovery (23 Fälle), unklarer Zustand (#60), Texte, Album anlegen und umbenennen, Fehlerdialog (#66) | in jedem PR vollständig `verify`; Recovery-Fälle für die neuen Pläne ergänzen |
 | Neu – Domäne | Mehrfachzuordnung, Kapazität und Duplikat je Album bei geteilten Fotos, `Tag` (Grenzen 0/1/20/21, Trimmen, Groß-/Kleinschreibung, max. 5), Filter | Äquivalenzklassen und Grenzwerte wie in #58 |
 | Neu – Integration | AK-CR-1.1 (eine Kopie für zwei Alben), AK-08.1, AK-07.4, AK-CR-1.2a–d mit echtem Dateisystem und D6, Tags persistent nach Neuladen | echte Infrastruktur wie `FotoEntfernenIntegrationTest` |
-| Neu – Datenübernahme (Pflicht) | Von v1.0 geschriebener Bestand (Lennarts gesicherter Bestand und das NFA-05-v2-Archiv) wird mit allen Alben, Fotos, Titeln, Beschreibungen und Zuordnungen gelesen; erster Speichervorgang schreibt Version 2; Neuladen ändert nichts | Robin, Gegenprobe Lennart |
+| Neu – Datenübernahme (Pflicht) | Von v1.0 geschriebener Bestand (Lennarts gesicherter Bestand und das NFA-05-v2-Archiv) wird mit allen Alben, Fotos, Titeln, Beschreibungen und Zuordnungen gelesen. **Reines Lesen lässt die v1-Datei bytegleich.** Der erste tatsächliche Commit schreibt Version 2; im D6-Journal liegen dann der unveränderte v1-Stand als ALT und v2 als NEU. **Abbruch und Wiederanlauf vor und nach diesem Commit:** vorher bleibt v1 bytegleich und lesbar, nachher ist v2 vollständig. | Robin (#71: `Cr1PersistenzIntegrationTest`, `Cr1PlanRecoveryIntegrationTest`), Gegenprobe Lennart |
+| Neu – Alt-Duplikate | Bestand mit zwei v1-Einträgen gleichen Inhalts in A und B (verschiedene Texte): Import desselben Inhalts in C ordnet den Eintrag mit kleinerer `importPosition` zu; der andere bleibt unverändert; Import in A oder B wird als Duplikat abgelehnt (AK-CR-1.6) | Tom |
+| Zuordnung der #59-Recovery-Fälle | Die 23 Fälle aus `IntegrierteRecoveryIntegrationTest` prüfen heute physisches Löschen beim Entfernen und beim Album löschen. Ab v1.1: **Entfernen und Album löschen** sind reine Zuordnungsvorgänge (nur JSON, keine Bildoperation) → Fälle auf „Commit ohne Dateioperation“ umstellen. **Endgültig löschen** übernimmt die bisherigen Fälle mit Recovery-Verschiebung der Kopie, Rollback vor dem Commit und ausstehender Bereinigung danach. Kein Fall wird ersatzlos gestrichen. | Tom (mit Robins Plan-Tests aus #71) |
 | Manuell und Performance | Abnahme v1.1 auf Windows und macOS; NFA-05 erneut, weil Galerie und Filter das Laden berühren | Tom (Windows), Lennart (macOS) |
 
 ### 4. Risiken
@@ -100,7 +115,7 @@ Grundlage: `main` nach Release v1.0.0 (`cc59f9f`). Geprüft wurden Code, Tests u
 
 | # | Schritt | Abhängig von | Verantwortlich | Schätzung (Ph) | Ist (Ph) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | ADR-005, `Photo.albumIds`/`tags`, Format v2 lesen und schreiben, v1-Einlesetest | – | Robin | 5 | |
+| 1 | ADR-005, `Photo.albumIds`/`tags`, Format v2 lesen und schreiben, v1-Einlesetest (#71) | – | Robin | 5 | |
 | 2 | `Bestand`: Zuordnungen, nicht zugeordnete Fotos, Integrität; Löschregeln (Entfernen, Album löschen, endgültig löschen) mit D6-Plänen | 1 | Tom | 6 | |
 | 3 | Import mit globaler Inhaltssuche, „Zu anderem Album hinzufügen“ | 2 | Tom | 3 | |
 | 4 | `Tag`-Regeln, Tag-Dienst, Filter (zunächst eigenständig, dann an Format v2) | 1 (nur das Einhängen) | Joseph | 5 | |
@@ -110,7 +125,9 @@ Grundlage: `main` nach Release v1.0.0 (`cc59f9f`). Geprüft wurden Code, Tests u
 | 8 | KI-Eval-Set nach ADR-004 (unabhängig) | – | Lennart | 2 | |
 | | **Summe** | | | **37** | |
 
-Ablauf: Schritt 1 so früh wie möglich als eigener PR, weil alle anderen darauf aufbauen. Joseph beginnt mit `Tag` und Filter ohne Speicherbezug und hängt sie nach Schritt 1 ein. Niklas kann mit den Ansichten gegen die geplanten Signaturen beginnen. Merge in der Reihenfolge 1 → 2 → 3/4 → 5, danach Abnahme und Release.
+Ablauf: Schritt 1 so früh wie möglich als eigener PR, weil alle anderen darauf aufbauen.
+
+**Zwischenstand nach Schritt 1 (eigenständig mergebar):** #71 behält den bisherigen Einzelalbum-Konstruktor von `Photo` und den Accessor `albumId()` als Übergangsschnittstelle. `albumId()` liefert nur bei genau einer Zuordnung ein Ergebnis und wirft sonst eine Ausnahme. Bis Schritt 2 gilt deshalb weiter die **v1.0-Semantik**: Die Dienste legen nur Fotos mit genau einer Zuordnung an, Entfernen und Album löschen löschen noch die Kopie. Mehrfachzuordnungen kann es in diesem Zwischenstand nur durch Format-2-Daten aus Tests geben, nicht über die Oberfläche. Damit läuft #71 mit unveränderten Aufrufern in `Bestand`, `ImportService` und den Tests grün durch die CI. **Kein Release zwischen Schritt 1 und 2:** v1.1.0 wird erst nach Schritt 2 bis 5 getaggt. Schritt 2 entfernt den Übergangsaccessor und stellt alle Aufrufer auf `albumIds` um. Joseph beginnt mit `Tag` und Filter ohne Speicherbezug und hängt sie nach Schritt 1 ein. Niklas kann mit den Ansichten gegen die geplanten Signaturen beginnen. Merge in der Reihenfolge 1 → 2 → 3/4 → 5, danach Abnahme und Release.
 
 ### 6. Rückblick (nach v1.1.0 auszufüllen)
 
