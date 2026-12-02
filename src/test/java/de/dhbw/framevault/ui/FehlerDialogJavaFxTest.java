@@ -79,20 +79,23 @@ class FehlerDialogJavaFxTest {
             return null;
         });
         try {
-            // Zwei Pulse abwarten, damit Layout und Fenstergröße feststehen.
-            aufFx(() -> null);
-            aufFx(() -> null);
-            String[] ergebnis = aufFx(() -> {
-                DialogPane pane = dialog[0].getDialogPane();
-                pane.applyCss();
-                pane.layout();
-                Node inhalt = pane.getContent();
-                assertInstanceOf(Label.class, inhalt, "Alert-Text muss als eigenes umbrechendes Label erscheinen.");
-                Label label = (Label) inhalt;
-                Text gerendert = (Text) label.lookup(".text");
-                return new String[] {label.getText(), gerendert == null ? null : gerendert.getText(),
-                        label.getHeight() + " / " + label.prefHeight(label.getWidth())};
-            });
+            // Bis zu 3 s warten, bis Layout und nachträgliche Fenstervergrößerung abgeschlossen sind.
+            String[] ergebnis = null;
+            for (int versuch = 0; versuch < 30; versuch++) {
+                Thread.sleep(100);
+                ergebnis = aufFx(() -> {
+                    DialogPane pane = dialog[0].getDialogPane();
+                    Node inhalt = pane.getContent();
+                    assertInstanceOf(Label.class, inhalt, "Alert-Text muss als eigenes umbrechendes Label erscheinen.");
+                    Label label = (Label) inhalt;
+                    Text gerendert = (Text) label.lookup(".text");
+                    return new String[] {label.getText(), gerendert == null ? null : gerendert.getText(),
+                            label.getHeight() + " / " + label.prefHeight(label.getWidth())};
+                });
+                if (ergebnis[1] != null && !ergebnis[1].contains("…") && !ergebnis[1].endsWith("...")) {
+                    break;
+                }
+            }
             assertEquals(meldung, ergebnis[0]);
             assertNotNull(ergebnis[1], "Gerenderter Text nicht gefunden.");
             assertFalse(ergebnis[1].contains("…") || ergebnis[1].endsWith("..."),
