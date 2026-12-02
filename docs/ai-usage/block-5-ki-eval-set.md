@@ -13,7 +13,7 @@
 
 - **Übernommen.** 20 lokal gezeichnete und gerenderte PNGs ohne erkennbare Personen, je drei
   sichtbare Merkmale, eine Auswertungsregel nach ADR-004 und sieben getrennte Sonderfälle.
-  Die Spezifikation steht im [Eval-Set](../ki-eval/README.md) und ist in
+  Die Spezifikation steht im [Eval-Set](../../eval/describe-photo/cases.md) und ist in
   [TESTING.md](../../TESTING.md#ki-eval-set-für-beschreibungsvorschläge) verlinkt.
 - **Fachliche Abgrenzung.** Timeout und verweigerte Freigabe gehen aus der Bildquote heraus,
   weil der ADR hier `KeinVorschlag` erwartet. Sichtbare Bildanweisungen sind zugleich ein Bildfall
@@ -23,3 +23,17 @@
   macOS mit Java 21 vollständig dekodiert und als Kontaktbogen mit den Inhaltsmerkmalen
   abgeglichen. Der Eval-Status jedes Falls lautet „nicht ausgeführt“. Die Dokumentprüfung
   liefert keine Ergebnisse über Modellverhalten, Sicherheit oder Laufzeit.
+
+## 02.12.2026 – Abgleich mit der Block-5-Übung
+
+- **Aufgabe und Werkzeug.** Mit Codex die drei Punkte aus dem Abgleich mit Folie 30 schließen.
+  Der Folgeauftrag nennt einen sensiblen Bildfall, die Begründung der Freigabeschwelle und den
+  vorgegebenen Pfad mit einer Übersicht der fünf Übungsfälle.
+- **Entscheidung.** S08 bekommt eine synthetische Musterkarte mit fiktiven Daten. Dieser Fall
+  prüft die sichtbaren Inhalte separat von der Qualitätsserie. Die 20 Referenzbilder bleiben
+  damit bytegleich und der Zielwert aus ADR-004 vergleichbar. Die Freigabe verlangt die Quote
+  für Bildqualität und bestandene Sicherheits- und Sonderfälle.
+- **Prüfung.** 21 PNG-Dateien mit Java 21 vollständig dekodiert, die Musterkarte anhand ihrer
+  lesbaren Bildinhalte geprüft und die 20 Referenzbilder mit dem vorherigen Stand byteweise
+  verglichen. Alle Links, fünf Übungskategorien und 28 Fallstatus geprüft. Die 28 Eval-Fälle
+  bleiben „nicht ausgeführt“.

@@ -155,9 +155,10 @@ Ergänzend: Formaterkennung und Strukturprüfung in `DateiBildAnalyseTest` (eins
 
 ### KI-Eval-Set für Beschreibungsvorschläge
 
-Das [KI-Eval-Set](docs/ki-eval/README.md) zu [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md)
-enthält 20 versionierte Testbilder, erwartete Stichwörter, eine Bewertungsregel und
-Sonderfälle für Bildanweisungen, Dienstfehler und Datenschutz. Status aller Fälle:
+Das [KI-Eval-Set](eval/describe-photo/cases.md) zu [ADR-004](docs/adr/ADR-004-ki-beschreibungsvorschlag.md)
+enthält eine Qualitätsserie mit 20 versionierten Bildern, erwarteten Stichwörtern und eine Bewertungsregel sowie
+Sonderfälle für sensible Bildinhalte, Dienstfehler und Datenschutz. Die Bildserie
+enthält einen Fall mit sichtbarer Prompt-Injection. Status aller Fälle:
 **nicht ausgeführt**. Die entworfene KI-Funktion gehört gemäß UD-08 nicht zu FrameVault.
 
 ## 28.–29.11.2026 – macOS-Abnahme für v1.0 (#14)
