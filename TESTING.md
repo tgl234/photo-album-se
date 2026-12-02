@@ -1,5 +1,153 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – CR-1: entschiedene Auswahlregel aus #68 nachgeführt
+
+Toms aktualisierte Impact Analysis `f2b0a73` und Antworten auf alle drei
+Reviewhinweise gelesen. Die zuvor offene Importauswahl ist festgelegt:
+Zielalbum zuerst auf Kapazität und beliebigen gleichhashigen Eintrag prüfen,
+dann kleinste `importPosition` wählen, bei Gleichstand kleinste Foto-ID.
+UC-13 verwendet die angezeigte Foto-ID. Keine automatische Zusammenführung;
+Implementierung und Dienstabnahme bleiben Tom. Aktueller Vertrag: ADR-005
+und Datenvertrag §9; frühere Offenpunkte in den folgenden datierten Abschnitten
+beschreiben den damaligen Stand und sind durch diesen Nachtrag überholt.
+
+Diese Ergänzung ändert ausschließlich Dokumentation und PR-Beschreibung.
+Produktquellen, Tests, Abhängigkeiten und Build bleiben gegenüber `963e4d5`
+unverändert; deshalb kein weiterer lokaler Maven-Lauf. Der dortige Clean Verify
+bleibt zugeordnet: 509 erfasst, 474 erfolgreich, 35 vorhandene Skips, keine Fehler.
+GitHub-CI für `963e4d5` direkt geprüft: **Windows, macOS und Ubuntu jeweils
+completed/success (3/3)**. Das ist eine automatisierte Plattformprüfung,
+keine manuelle Abnahme. CI des nachfolgenden Dokumentationscommits und
+unabhängiges Review werden gesondert am PR geprüft.
+
+Lennarts echte Altbestand-Gegenprobe sowie Josephs Tag-Fachvalidierung bleiben
+ausstehend. Die Dokumentation hebt die Integritätsregel eindeutiger Importpositionen
+nicht auf und behauptet keine Implementierung der Importsuche durch diesen PR.
+
+## 02.12.2026 – CR-1-Format-PR: Abgleich #68 und Lennarts Review
+
+Ausgangspunkt PR #71 bei `347ae4a`, main weiterhin `cc59f9f`. Entwurf #68 bei
+`c4cc696` und Lennarts Review einschließlich aller drei Inline-Hinweise gelesen.
+[Abgleich und offene Entscheidungen](docs/adr/ADR-005-datenformat-v2.md#abgleich-mit-lennarts-review-zu-68-02122026).
+Keine Produktionsquellen, Anwendungsdienste oder Abhängigkeiten gegenüber
+`347ae4a` geändert; keine Übernahme aus Toms oder Josephs Branch. Der Format-PR
+bleibt separat baubar. Historische Nachweise unten unverändert erhalten.
+
+### Format und v1-Kompatibilität
+
+`Cr1PersistenzIntegrationTest` jetzt **18 erfolgreiche Fälle**: zusätzlich
+Backup-Schreibfehler (`.bak`) beim ersten v2-Commit und ein unveränderter D6-Plan,
+der v1 bytegleich belässt und weder Backup noch Journal anlegt. Die v1-Einlese-
+und v2-Roundtripfälle mit `albumIds`/String-Tags bleiben aktiv.
+
+### Journal, Rollback und Recovery
+
+`Cr1PlanRecoveryIntegrationTest`: **15 neue erfolgreiche Fälle**, aus vier
+Planvarianten mit je drei Prüfungen und drei separaten Schutz-/Abbruchfällen.
+Ausgangsdaten: v1-Fixture mit zwei gleichhashigen Foto-IDs, eigenen JPEG-Kopien,
+verschiedenen Texten, echtem Original und passenden Hash-/Größenangaben.
+Snapshots werden im Test vorgegeben; keine fachlichen CR-1-Dienste implementiert.
+
+| #59-Regressionsbereich / geänderter Plan ab CR-1 | Technischer Nachweis im neuen Test |
+| --- | --- |
+| IMPORT: neuer Inhalt weiter mit `Plan.mitNeuerKopie`; bereits verwalteter Inhalt später reine Zuordnung | Neue-Inhalt-Regressionsfälle bleiben unverändert in `IntegrierteRecoveryIntegrationTest`. Vorgabe ZUORDNUNG_ERGAENZEN speichert explizite Foto-ID nach C, erhält beide alten Kopien und sämtliche Metadaten des zweiten Eintrags. Die Auswahl der Foto-ID bei mehreren Altkandidaten bleibt offene Dienstentscheidung. |
+| ALBUM_LOESCHEN: zuvor physische Entfernung, künftig `Plan.nurBestand` ohne Zuordnung zum entfernten Album | Vorgabe ALBUM_ENTFERNEN erhält beide Fotos und Bildkopien, null Bildoperationen. |
+| FOTO_ENTFERNEN: zuvor physische Entfernung, künftig `Plan.nurBestand` nur für die Zuordnung | Vorgabe ZUORDNUNG_ENTFERNEN erhält Foto/Tags/Texte und Bildkopie auch ohne letzte Zuordnung, null Bildoperationen. |
+| Physische Entfernung künftig eigener Vorgang für nicht zugeordnetes Foto: `Plan.mitEntfernen` | Vorgabe ENDGUELTIG_LOESCHEN entfernt ausschließlich eine Foto-ID und Kopie; zweites Altduplikat und Original bleiben unverändert. Abbruch nach reversibler Verschiebung wird beim Wiederanlauf zurückgerollt. |
+
+Für **jede der vier Planvarianten** geprüft: erfolgreicher Commit und Neustart,
+Schreibfehler mit bytegleichem alten JSON und unveränderten Kopien nach Rollback,
+Bereinigungsfehler mit Schreibsperre und erfolgreicher Recovery. Das tatsächlich
+erzeugte Journal wird ausgelesen: `altJson` enthält exakt die vorherigen aktiven
+Bytes, `neuJson` exakt die neue aktive Datei, Bildmanifest leer bei reinen
+Zuordnungsvorgängen. Die ersten drei Varianten wechseln v1 → v2; endgültiges
+Löschen beginnt mit einem nicht zugeordneten v2-Foto. Die bereits vorhandenen
+gemischten Journaltests decken Wiederanlauf vor/nach Commit ab.
+
+Weitere Schutzprüfungen: Ein Plan darf keine weiterhin referenzierte Bildkopie
+entfernen. Alte Album-/Foto-Löschdienste mit null/mehreren Zuordnungen brechen
+unter dem Koordinator vor Journal-/Dateiänderungen ab. Das ist die explizite
+Übergangssemantik bis Toms Dienstanpassung, keine CR-1.2-Abnahme.
+
+### Eigenständiger Build und ausgeführte Läufe
+
+- Gezielter Vorlauf: `mvnw.cmd -B -Dtest=Cr1PlanRecoveryIntegrationTest,Cr1PersistenzIntegrationTest,IntegrierteRecoveryIntegrationTest test`:
+  **54/54 erfolgreich**, damals noch 16 Fälle in der bisherigen Persistenzklasse,
+  Ende 19:20:28 Europe/Berlin.
+- Anschließend mit allen Ergänzungen `mvnw.cmd -B clean verify` auf Windows 11,
+  Temurin 21.0.13/Maven 3.9.11: **509 erfasst, 474 erfolgreich, 35 vorhandene
+  Opt-in-/Plattformfälle übersprungen**, keine Fehler/Fehlschläge, BUILD SUCCESS,
+  Ende **19:22:13 Europe/Berlin**. JaCoCo-Bericht erfolgreich erzeugt.
+- Der PR umfasst damit **33 Format-/Plan-Integrationstestfälle**, davon 17 zusätzlich
+  gegenüber `347ae4a`. Bestehende v1.0-Dienst- und Recoverytests sind unverändert.
+
+Weiter offen: unabhängiges Review und GitHub-CI am aktualisierten Head, echte
+Altbestand-Gegenprobe durch Lennart, Toms Dienstabnahmen UC-13/AK-CR-1.5/1.6
+und die Auswahlregel für alte Inhaltsduplikate sowie Josephs Tag-Fachvalidierung.
+Keine manuelle UI-/macOS-/NFA-05-Freigabe oder echte Prozessabstürze behauptet.
+
+## 02.12.2026 – CR-1-Persistenz: Format 2 und v1.0-Kompatibilität
+
+Basis main `cc59f9f`, Branch `feature/cr-1-persistenz-v1-1`, Windows 11,
+Temurin JDK 21.0.13, Maven Wrapper 3.9.11. Umsetzung/Abgrenzung:
+[ADR-005](docs/adr/ADR-005-datenformat-v2.md),
+[Datenvertrag §9](docs/DATENVERTRAG.md#9-persistenzschnittstelle-v11--cr-1-02122026).
+Sämtliche bisherigen Nachweise unterhalb dieses neuen Abschnitts bleiben erhalten.
+
+### Automatisierte Format- und Integritätsprüfung
+
+`Cr1PersistenzIntegrationTest`: **16 Tests erfolgreich**, echtes temporäres Dateisystem.
+Die [feste v1-Fixture](src/test/resources/persistenz/v1.0.0-bestand.json) wurde mit
+dem Serializer aus Release-Tag `v1.0.0` erzeugt; [Herkunft/Grenzen](src/test/resources/persistenz/README.md).
+
+| Anforderung / Verfahren | Prüffälle / Testmethoden |
+| --- | --- |
+| Pflicht-Datenübernahme, Äquivalenzklassen Alt-/Neuformat | `v10WirdVollstaendigUndOhneSchreibenGelesen`: drei Alben, zwei eigenständige gleichhashige Fotos, Texte einschließlich null/Unicode, Importlücken; Lesen lässt JSON bytegleich. `ersterCommitSichertV1BytesUndErhaeltKopienOriginalUndMetadaten`: erste Änderung über D6, v1-Backup bytegleich, Kopien und Original unverändert. |
+| CR-1.1, Formatfähigkeit (keine Dienstabnahme) | `v2RoundtripMitMehrerenUndKeinenZuordnungenUndTags`: mehrere und leere Zuordnungen, drei Tags einschließlich Unicode, neuer Speicher/Koordinator, wiederholte Startprüfung. |
+| CR-1.3, Persistenzschnittstelle | `metadatenaenderungenErhaltenZuordnungenUndTags`, `listenSindGekapseltUndDoppelteZuordnungenWerdenAbgelehnt`, `fehlendeTagsSindLeer`. Tag-Fachregeln aus #70 sind hier noch nicht angebunden. |
+| Strukturelle Integrität, Grenzwerte | `integritaetPrueftAuchDieZweiteZuordnungAufDuplikateUndKapazitaet`: Duplikat über zweite Zuordnung, Kapazität 1.000/1.001. |
+| Fehlerklassen / unzulässige Eingaben | `beschaedigteV2FelderWerdenNichtRepariertOderUeberschrieben`: neun getrennte Feldvarianten; `unbekannteOderFehlendeVersionUndDefektesJsonSperrenSchreiben`: sieben ungültige Dokumente, auch direkte Speicherung verweigert, Bytes erhalten. |
+| NFA-02, Fehler vor Commit | `speicherfehlerBeimUpgradeRolltZurueckAufExakteV1Bytes`: blockierte Tempdatei → NichtUebernommen, aktive v1-Bytes unverändert; erneutes Laden und Startprüfung. |
+
+### Automatisierte Koordinator-, Rollback- und Recovery-Prüfung
+
+- `unterbrochenesUpgradeVorCommitBelaesstV1UndKannErneutSpeichern`: gemischtes
+  v1/v2-Journal vor Commit, zunächst Schreibsperre, Recovery, erneuter erfolgreicher Versuch.
+- `unterbrochenesUpgradeNachCommitErhaeltV2UndBereinigtJournal`: aktive v2-Datei,
+  Journal noch VORBEREITET; bestätigten Commit anhand der Bytes erkennen, nicht zurücksetzen.
+- `bereinigungsfehlerNachUpgradeSperrtBisZumNeustart`: Übernommen/BereinigungAusstehend,
+  Sperre, erfolgreicher Wiederanlauf mit erhaltenen Zuordnungen/Tags.
+- `unklarerCommitUndBeschaedigterSnapshotBleibenGesperrt`: unklarer aktiver Stand
+  und beschädigter Snapshot, Recovery-Sperre und Journal bleiben erhalten.
+- `bestehendesV1JournalWirdWeiterVerarbeitet`: beide Snapshots noch Format 1,
+  Recovery schreibt den Bestand nicht ungefragt auf Format 2 um.
+- `fremdeDateisperreVerhindertAuchUpgrade`: keine Planung/Änderung unter fremder Sperre.
+- Bestehende `DateiAenderungskoordinatorTest` (18) und
+  `IntegrierteRecoveryIntegrationTest` (23) laufen unverändert mit dem neuen Writer.
+
+### Ausgeführte Läufe und Grenzen
+
+- Erster gezielter Lauf: 77 Tests, ein Fehler in der historischen Prüfpriorität
+  (unbekannte Albumreferenz muss vor doppelter Importposition gemeldet werden).
+  Prüfpriorität im Produktcode wiederhergestellt, bestehende Erwartung erhalten.
+- Anschließend `mvnw.cmd -B -Dtest=Cr1PersistenzIntegrationTest,JsonBestandSpeicherTest,BestandTest,BestandIntegritaetTest,DateiAenderungskoordinatorTest,IntegrierteRecoveryIntegrationTest test`:
+  **92/92 erfolgreich**, damals 15 neue Tests, Ende 18:54:28 Europe/Berlin.
+- Vollständiges `mvnw.cmd -B verify` nach Ergänzung des 16. neuen Tests:
+  **492 erfasst, 457 erfolgreich, 35 übersprungen**, keine Fehler/Fehlschläge,
+  BUILD SUCCESS, Ende 18:55:51. JaCoCo meldete alte Ausführungsdaten aus dem vorhandenen target.
+- Deshalb abschließend `mvnw.cmd -B clean verify`: **492 erfasst, 457 erfolgreich,
+  35 übersprungen**, keine Fehler/Fehlschläge, BUILD SUCCESS, Ende **18:57:51 Europe/Berlin**.
+  JaCoCo-Bericht neu erzeugt, keine Class-Mismatch-Warnungen. 34 separate UI-/Mess-Opt-ins
+  und der Windows-Steuerzeichenfall aus `ImportSicherheitTest` wurden übersprungen.
+
+Keine manuelle UI-Abnahme, kein echter Prozessabsturz/Stromausfall, keine neue
+NFA-05-Messung, kein macOS-Lauf und kein Zugriff auf Lennarts gesicherten Nutzerbestand.
+Neustart wird durch neue Adapter-/Koordinatorinstanzen und gespeicherte Journalzustände
+simuliert. Die v1-Fixture ist synthetisch und vom alten Serializer geschrieben.
+Die vollständigen fachlichen Mehrfachzuordnungs-/Löschfälle bleiben Toms Aufgabe;
+dieser Nachweis erklärt sie nicht für bestanden. Vor v1.1-Release sind außerdem
+Josephs Tag-Fachvalidierung und Niklas' UI-Anpassungen zu integrieren.
+
 ## 02.12.2026 – Fehlerdialog bei 200 % (#65, #66)
 
 - Windows, 200 % Skalierung: `FehlerDialogJavaFxTest` auf dem ersten Fix `10ffb34` rot (98,5 statt 118,5 px), auf `a918579` grün (2/2).

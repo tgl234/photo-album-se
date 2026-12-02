@@ -1,4 +1,4 @@
-# FrameVault – Datenvertrag v1.0
+# FrameVault – Datenvertrag v1.0 / v1.1
 
 Stand: 05.11.2026, ergänzt 09.11.2026 (D6/O-D6 nach Lennarts AK-Abgleich) · Überarbeiteter Entwurf von PL-02/PL-03 · **eingearbeitet: Rückmeldungen Joseph (A–M), Lennart (D3, D5, D6) und Niklas (D3, D4, 06.11.2026)**
 
@@ -257,6 +257,86 @@ Nur die für mich relevanten Punkte beantwortet; weitere Hinweise:
 
 Jeder Teil umfasst passende Tests, kurze Dokumentation, unabhängiges Review und grüne CI. Diese Liste ist ein Plan, kein Nachweis ausgeführter Tests oder vorhandenen Codes.
 
-## 9. Ausblick v1.1
+## 9. Persistenzschnittstelle v1.1 / CR-1 (02.12.2026)
 
-Eine neue Formatversion wird Mehrfachzuordnungen und Tags abbilden; Löschregeln ändern sich ebenfalls. `albumId` → `albumIds` ist nur ein möglicher Teil der späteren Änderung, nicht die vollständige Spezifikation. v1.0-Bestände müssen lesbar bleiben. Automatische Deduplikation und Metadatenzusammenführung bleiben optional und werden jetzt nicht implementiert.
+Dieser Abschnitt konkretisiert das in [PR #68](https://github.com/tgl234/photo-album-se/pull/68)
+vorgesehene Modell für den Persistenzanteil; die vorherigen v1.0-Abschnitte bleiben
+als Versionsvertrag erhalten. Teamreview dieser Änderung ist offen. Begründung und
+Fehler-/Downgradeverfahren: [ADR-005](adr/ADR-005-datenformat-v2.md).
+
+Der Writer schreibt `formatVersion: 2`, der Reader akzeptiert ausschließlich 1 und 2.
+Alle v1-Felder bleiben mit gleicher Bedeutung bestehen, außer `photos[].albumId`:
+
+| JSON Format 2 | Java-Schnittstelle | Regel |
+| --- | --- | --- |
+| `albumIds: ["uuid", …]` | `Photo.albumIds(): List<AlbumId>` | Geordnete, eindeutige und unveränderliche Liste; jede ID existiert; leer erlaubt; fehlend oder null ungültig. |
+| `tags: ["Paris", "New York"]` | `Photo.tags(): List<String>`, `mitTags(List<String>)` | Unveränderliche Stringliste; Reihenfolge und Unicode bleiben erhalten; fehlend → leer; null, Nichtliste und Nichtstrings ungültig. |
+
+Beispiel für die geänderten Felder eines Fotos (alle übrigen Pflichtfelder aus §3 gelten weiter):
+
+```json
+{
+  "albumIds": ["0f8b6c2e-6c1d-4a63-9a0e-3b4f2d7e9a11"],
+  "tags": ["Paris", "New York"]
+}
+```
+
+Format 1 wird ohne Schreibzugriff übernommen: die bisherige `albumId` wird zur
+einzigen Zuordnung, Tags sind leer. Foto-/Album-IDs, Titel, Beschreibung, Zeitpunkte,
+Dateinamen, relative Bildpfade und Importpositionen einschließlich Lücken bleiben erhalten.
+Gleiche Inhalte in unterschiedlichen v1-Alben bleiben getrennte Fotos mit eigenen Kopien.
+Der Reader akzeptiert keine Vermischung von `albumId` und `albumIds`; unbekannte
+Felder, Versionen oder defekte Daten werden nicht als leerer Bestand behandelt.
+
+Erst eine tatsächliche Bestandsänderung schreibt Format 2. Die bestehende
+Temp-/Rücklese-/Backup-/Atomic-Move-Folge und D6-Sperre bleiben erhalten. Der alte
+Journal-Snapshot enthält die ursprünglichen Bytes, auch wenn sie Format 1 sind;
+der neue Snapshot enthält Format 2. Lesen beider Snapshots verwendet denselben
+validierenden Reader. Bei unklarem Commit bleibt die Recovery-Sperre bestehen.
+Originaldateien und bestehende Bildkopien werden durch die Formatübernahme nicht verändert.
+`.bak` enthält den vorigen JSON-Stand und ist kein dauerhaftes Vollbackup der Bilder.
+
+**Übergabe Tom:** Albumabfragen und strukturelle Integrität berücksichtigen bereits
+alle Zuordnungen. Neue Zuordnungsoperationen, Importsuche, nicht zugeordnete Abfrage,
+Entfernen und neue Löschregeln der Dienste bleiben sein Arbeitspaket. Der alte
+Einzelalbum-Konstruktor erzeugt eine Zuordnung und leere Tags. `albumId()` bleibt
+vorübergehend für v1.0-Aufrufer; bei null/mehreren Zuordnungen wird keine ID gewählt,
+sondern eine Ausnahme ausgelöst. Die noch vorhandenen v1.0-Löschpfade sind vor
+einem v1.1-Release abzulösen. Niklas muss auch die UI-Zugehörigkeitsprüfung umstellen.
+
+**Übergabe Joseph:** `Photo.mitTags` und `Bestand.mitGeaendertemFoto` speichern die
+globale Stringliste. Titel-/Beschreibungsänderungen erhalten Tags und Zuordnungen.
+Die Fachregeln aus [PR #70](https://github.com/tgl234/photo-album-se/pull/70) bleiben
+dort: `FotoTags.von(strings.stream().map(Tag::new).toList())` beim Übernehmen/Laden
+validieren und `fotoTags.alle().stream().map(Tag::wert).toList()` für die Speicherung
+verwenden. Der vorliegende Persistenzadapter prüft die Struktur, implementiert aber
+keine zweite Fassung von Trimmen, 5-Tag-Grenze oder case-insensitiver Eindeutigkeit.
+Die gemeinsame Integration dieser Fachvalidierung ist vor der CR-1.3-Abnahme erforderlich.
+
+Automatische Deduplikation und Metadatenzusammenführung werden nicht implementiert.
+Ein manuelles Downgrade auf v1.0 benötigt eine vollständige passende Datensicherung;
+v1.0 liest Format 2 nicht. Tests: [CR-1-Nachweis](../TESTING.md).
+
+### Abgrenzung nach Review #68
+
+Der Abgleich mit dem aktualisierten Entwurf `f2b0a73` und den drei Hinweisen von Lennart steht in
+[ADR-005](adr/ADR-005-datenformat-v2.md#abgleich-mit-lennarts-review-zu-68-02122026).
+Persistenz führt bei mehreren v1-Foto-IDs gleichen Inhalts weder eine Auswahl
+noch eine Zusammenführung durch. Der zukünftige Importdienst muss die in #68
+festgelegte Auswahlregel anwenden: zuerst das Zielalbum auf Kapazität und jeden
+gleichhashigen Eintrag prüfen, nur ohne Fehler den Kandidaten mit kleinster
+`importPosition` zuordnen (Gleichstand: kleinste Foto-ID). Bei UC-13 wird die
+angezeigte Foto-ID verwendet. Übrige Alteinträge bleiben unverändert. Die
+Persistenz erhält die dafür benötigten IDs und Importpositionen, ohne selbst
+eine Auswahl oder Zusammenführung auszuführen. Eindeutige Importpositionen
+bleiben Voraussetzung eines gültigen Bestands.
+UC-13 und AK-CR-1.5/1.6 sind keine Abnahme dieses Format-PR.
+
+Bis Toms Dienstanpassung gelten für einzelne Zuordnungen weiterhin die
+v1.0-Import-/Löschabläufe. Bei Mehrfach-/Nichtzuordnung lehnt der alte Accessor
+die Operation vor Dateiänderungen ab. Tests des Speichers können bereits
+v2-Snapshots verarbeiten; sie aktivieren keine neue fachliche Zuordnungsfunktion.
+Reine Zuordnungs-/Albumänderungen müssen später mit `Plan.nurBestand` ohne
+Kopielöschung ausgeführt werden, endgültiges Löschen separat mit
+`Plan.mitEntfernen` für ein nicht zugeordnetes Foto. Dieser PR prüft die technische
+Verarbeitung solcher bereits berechneter Pläne ohne Toms Dienste zu implementieren.

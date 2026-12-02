@@ -19,6 +19,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 
 | Thema / Zuordnung | Datei | Übernommener Umfang |
 | --- | --- | --- |
+| CR-1 – Persistenz v1.1 (Robin) | [cr-1-persistenz.md](cr-1-persistenz.md) | Format 2, v1-Kompatibilität, Tags als Stringliste, D6 und dokumentierte Integrationsgrenzen, 02.12.2026 |
 | Block 2 – UI-Prototyp (Niklas) | [block-2-ui-prototyp.md](block-2-ui-prototyp.md) | Echte UC-01-/UC-05-Fensteraufnahmen, dargestellter App-Commit aus #38, Grenzen und Dokumentprüfung vom 18.11.2026 |
 | PL-01 – JaCoCo-Schichtenanalyse | [pl-01-jacoco-schichtenanalyse.md](pl-01-jacoco-schichtenanalyse.md) | Getrennte Standard-/JavaFX-Coverage, Bewertung je Schicht und priorisierte Folgeprüfungen vom 18.11.2026 |
 | Block 2 – User-Story-Backlog (Lennart) | [block-2-user-stories.md](block-2-user-stories.md) | Nachträgliche Ableitung der neun v1.0-Stories aus Requirements v2.3, UC-/FA-/AK-Zuordnung und Versionsabgrenzung vom 18.11.2026 |

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import de.dhbw.framevault.application.BestandSpeicher;
 import de.dhbw.framevault.application.SpeicherFehler;
@@ -45,7 +47,8 @@ import java.util.Objects;
  */
 public class JsonBestandSpeicher implements BestandSpeicher {
 
-    public static final int FORMAT_VERSION = 1;
+    /** Format 1 = Anwendung v1.0, Format 2 = Anwendung v1.1 (CR-1). */
+    public static final int FORMAT_VERSION = 2;
     static final String DATEINAME = "framevault-data.json";
 
     private final Path datei;
@@ -64,13 +67,14 @@ public class JsonBestandSpeicher implements BestandSpeicher {
                 .enable(SerializationFeature.INDENT_OUTPUT)
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                 .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
     }
 
     /** Identische JSON-Bytes wie beim Schreiben; für das D6-Journal. */
     byte[] serialisieren(Bestand bestand) {
         try {
-            return mapper.writeValueAsBytes(BestandDto.aus(Objects.requireNonNull(bestand)));
+            return mapper.writeValueAsBytes(BestandV2Dto.aus(Objects.requireNonNull(bestand)));
         } catch (JsonProcessingException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.SCHREIBFEHLER,
                     "Der Bestand konnte nicht für das Journal serialisiert werden.", e);
@@ -138,6 +142,9 @@ public class JsonBestandSpeicher implements BestandSpeicher {
     @Override
     public void speichern(Bestand neu) {
         Objects.requireNonNull(neu);
+        // Auch direkte Port-Aufrufer dürfen beschädigte/unbekannte Bestände nicht überschreiben.
+        // Der Koordinator hält die Sperre und hat den Ausgangszustand bereits geladen.
+        laden();
         try {
             byte[] inhalt = serialisieren(neu);
             Files.createDirectories(datei.getParent());
@@ -164,23 +171,43 @@ public class JsonBestandSpeicher implements BestandSpeicher {
 
     /** Liest einen Snapshot mit denselben Format- und Integritätsprüfungen wie beim regulären Laden (D6). */
     Bestand lese(byte[] inhalt) {
-        BestandDto dto;
         try {
-            dto = mapper.readValue(inhalt, BestandDto.class);
+            JsonNode wurzel = mapper.readTree(inhalt);
+            if (wurzel == null || !wurzel.isObject() || !wurzel.path("formatVersion").isIntegralNumber()
+                    || !wurzel.path("formatVersion").canConvertToInt()) {
+                throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten enthalten keine gültige Formatversion.");
+            }
+            int version = wurzel.get("formatVersion").intValue();
+            if (version != 1 && version != FORMAT_VERSION) {
+                throw new SpeicherFehler(SpeicherFehler.Art.UNBEKANNTE_VERSION,
+                        "Die Daten stammen aus einer anderen FrameVault-Version (" + version + ").");
+            }
+            if (version == 1) {
+                return mapper.treeToValue(wurzel, BestandDto.class).zuBestand();
+            }
+            // Fehlende neue Tags bedeuten keine Tags. Explizites null oder falsche Typen sind Fehler.
+            if (wurzel.path("photos").isArray()) {
+                for (JsonNode foto : wurzel.get("photos")) {
+                    if (foto.isObject() && !foto.has("tags")) {
+                        ((ObjectNode) foto).putArray("tags");
+                    }
+                    if (!foto.path("tags").isArray()) {
+                        throw new IllegalArgumentException("tags muss eine Liste von Strings sein.");
+                    }
+                    for (JsonNode tag : foto.get("tags")) {
+                        if (!tag.isTextual()) {
+                            throw new IllegalArgumentException("tags darf nur Strings enthalten.");
+                        }
+                    }
+                }
+            }
+            return mapper.treeToValue(wurzel, BestandV2Dto.class).zuBestand();
         } catch (JsonProcessingException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten sind beschädigt.", e);
         } catch (IOException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.NICHT_LESBAR, "Die gespeicherten Daten konnten nicht gelesen werden.", e);
-        }
-        if (dto == null) {
-            throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten enthalten keinen Bestand.");
-        }
-        if (dto.formatVersion() != FORMAT_VERSION) {
-            throw new SpeicherFehler(SpeicherFehler.Art.UNBEKANNTE_VERSION,
-                    "Die Daten stammen aus einer anderen FrameVault-Version (" + dto.formatVersion() + ").");
-        }
-        try {
-            return dto.zuBestand();
+        } catch (SpeicherFehler e) {
+            throw e;
         } catch (RuntimeException e) {
             throw new SpeicherFehler(SpeicherFehler.Art.BESCHAEDIGT, "Die gespeicherten Daten sind ungültig.", e);
         }
@@ -201,12 +228,6 @@ public class JsonBestandSpeicher implements BestandSpeicher {
         BestandDto {
             Objects.requireNonNull(albums, "albums fehlt");
             Objects.requireNonNull(photos, "photos fehlt");
-        }
-
-        static BestandDto aus(Bestand b) {
-            return new BestandDto(FORMAT_VERSION, b.naechsteImportPosition(),
-                    b.alben().stream().map(AlbumDto::aus).toList(),
-                    b.fotos().stream().map(PhotoDto::aus).toList());
         }
 
         Bestand zuBestand() {
@@ -230,14 +251,6 @@ public class JsonBestandSpeicher implements BestandSpeicher {
                     String originalFileName, String title, String description, long importPosition,
                     Instant importedAt) {
 
-        static PhotoDto aus(Photo f) {
-            return new PhotoDto(f.id().toString(), f.albumId().toString(), f.bildDatei().wert(), f.format().name(),
-                    f.sha256().hex(), f.groesseBytes(), f.originalDateiname(),
-                    f.titel().map(FotoTitel::wert).orElse(null),
-                    f.beschreibung().map(FotoBeschreibung::wert).orElse(null),
-                    f.importPosition(), f.importiertAm());
-        }
-
         Photo zuFoto() {
             if ("".equals(title) || "".equals(description)) {
                 throw new IllegalArgumentException("Leere Texte werden als null gespeichert, nie als \"\".");
@@ -246,6 +259,44 @@ public class JsonBestandSpeicher implements BestandSpeicher {
                     Bildformat.valueOf(format), new Sha256(sha256), sizeBytes, originalFileName,
                     FotoTitel.aus(title), FotoBeschreibung.aus(description), importPosition,
                     Objects.requireNonNull(importedAt));
+        }
+    }
+
+    // ------------------------------------------------------------------ JSON-Format v2
+
+    record BestandV2Dto(int formatVersion, long nextImportPosition, List<AlbumDto> albums,
+                        List<PhotoV2Dto> photos) {
+        static BestandV2Dto aus(Bestand b) {
+            return new BestandV2Dto(FORMAT_VERSION, b.naechsteImportPosition(),
+                    b.alben().stream().map(AlbumDto::aus).toList(),
+                    b.fotos().stream().map(PhotoV2Dto::aus).toList());
+        }
+
+        Bestand zuBestand() {
+            return new Bestand(albums.stream().map(AlbumDto::zuAlbum).toList(),
+                    photos.stream().map(PhotoV2Dto::zuFoto).toList(), nextImportPosition);
+        }
+    }
+
+    record PhotoV2Dto(String id, List<String> albumIds, String imageFile, String format, String sha256,
+                      long sizeBytes, String originalFileName, String title, String description,
+                      long importPosition, Instant importedAt, List<String> tags) {
+        static PhotoV2Dto aus(Photo f) {
+            return new PhotoV2Dto(f.id().toString(), f.albumIds().stream().map(AlbumId::toString).toList(),
+                    f.bildDatei().wert(), f.format().name(), f.sha256().hex(), f.groesseBytes(),
+                    f.originalDateiname(), f.titel().map(FotoTitel::wert).orElse(null),
+                    f.beschreibung().map(FotoBeschreibung::wert).orElse(null),
+                    f.importPosition(), f.importiertAm(), f.tags());
+        }
+
+        Photo zuFoto() {
+            if ("".equals(title) || "".equals(description)) {
+                throw new IllegalArgumentException("Leere Texte werden als null gespeichert.");
+            }
+            return new Photo(PhotoId.aus(id), albumIds.stream().map(AlbumId::aus).toList(),
+                    new BildPfad(imageFile), Bildformat.valueOf(format), new Sha256(sha256), sizeBytes,
+                    originalFileName, FotoTitel.aus(title), FotoBeschreibung.aus(description),
+                    importPosition, Objects.requireNonNull(importedAt), tags);
         }
     }
 }

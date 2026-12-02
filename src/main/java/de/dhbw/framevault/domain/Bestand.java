@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Unveränderliche Momentaufnahme des gesamten Bestands (v1.0).
+ * Unveränderliche Momentaufnahme des gesamten Bestands.
  *
  * <p>Alle Änderungen liefern einen neuen Bestand; der alte bleibt unverändert. Der Konstruktor
  * prüft die strukturelle Integrität, damit auch beim Laden keine ungültigen Daten entstehen.
@@ -51,13 +51,13 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     /** Fotos eines Albums nach Importposition (D4). */
     public List<Photo> fotosVon(AlbumId albumId) {
         return fotos.stream()
-                .filter(f -> f.albumId().equals(albumId))
+                .filter(f -> f.albumIds().contains(albumId))
                 .sorted(Comparator.comparingLong(Photo::importPosition))
                 .toList();
     }
 
     public int anzahlFotos(AlbumId albumId) {
-        return (int) fotos.stream().filter(f -> f.albumId().equals(albumId)).count();
+        return (int) fotos.stream().filter(f -> f.albumIds().contains(albumId)).count();
     }
 
     /**
@@ -80,7 +80,7 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     public Set<HinzufuegenFehler> pruefeHinzufuegen(AlbumId albumId, Sha256 inhalt) {
         verlangeAlbum(albumId);
         Set<HinzufuegenFehler> fehler = EnumSet.noneOf(HinzufuegenFehler.class);
-        List<Photo> imAlbum = fotos.stream().filter(f -> f.albumId().equals(albumId)).toList();
+        List<Photo> imAlbum = fotos.stream().filter(f -> f.albumIds().contains(albumId)).toList();
         if (imAlbum.size() >= Bildgrenzen.MAX_FOTOS_JE_ALBUM) {
             fehler.add(HinzufuegenFehler.ALBUM_VOLL);
         }
@@ -159,12 +159,13 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
         return new Bestand(alben, neueFotos, foto.importPosition() + 1);
     }
 
-    /** Ersetzt die Metadaten eines vorhandenen Fotos (Titel, Beschreibung). Bild und Zuordnung bleiben. */
+    /** Ersetzt globale Metadaten (Titel, Beschreibung, Tags). Bild und Zuordnungen bleiben. */
     public Bestand mitGeaendertemFoto(Photo geaendert) {
         Photo alt = foto(geaendert.id())
                 .orElseThrow(() -> new IllegalArgumentException("Unbekanntes Foto: " + geaendert.id()));
-        if (!alt.mitTitel(geaendert.titel()).mitBeschreibung(geaendert.beschreibung()).equals(geaendert)) {
-            throw new IllegalArgumentException("Nur Titel und Beschreibung dürfen geändert werden.");
+        if (!alt.mitTitel(geaendert.titel()).mitBeschreibung(geaendert.beschreibung())
+                .mitTags(geaendert.tags()).equals(geaendert)) {
+            throw new IllegalArgumentException("Nur Titel, Beschreibung und Tags dürfen geändert werden.");
         }
         List<Photo> neueFotos = fotos.stream().map(f -> f.id().equals(geaendert.id()) ? geaendert : f).toList();
         return new Bestand(alben, neueFotos, naechsteImportPosition);
@@ -215,18 +216,22 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
             if (!fotoIds.add(f.id())) {
                 throw ungueltig("Foto-ID doppelt: " + f.id());
             }
-            if (!albumIds.contains(f.albumId())) {
-                throw ungueltig("Foto " + f.id() + " verweist auf unbekanntes Album " + f.albumId());
+            for (AlbumId zuordnung : f.albumIds()) {
+                if (!albumIds.contains(zuordnung)) {
+                    throw ungueltig("Foto " + f.id() + " verweist auf unbekanntes Album " + zuordnung);
+                }
             }
             if (!positionen.add(f.importPosition())) {
                 throw ungueltig("Importposition doppelt: " + f.importPosition());
             }
-            Set<Sha256> inhalte = inhalteJeAlbum.computeIfAbsent(f.albumId(), k -> new HashSet<>());
-            if (!inhalte.add(f.sha256())) {
-                throw ungueltig("Inhaltsduplikat im Album " + f.albumId());
-            }
-            if (inhalte.size() > Bildgrenzen.MAX_FOTOS_JE_ALBUM) {
-                throw ungueltig("Album " + f.albumId() + " hat mehr als " + Bildgrenzen.MAX_FOTOS_JE_ALBUM + " Fotos");
+            for (AlbumId zuordnung : f.albumIds()) {
+                Set<Sha256> inhalte = inhalteJeAlbum.computeIfAbsent(zuordnung, k -> new HashSet<>());
+                if (!inhalte.add(f.sha256())) {
+                    throw ungueltig("Inhaltsduplikat im Album " + zuordnung);
+                }
+                if (inhalte.size() > Bildgrenzen.MAX_FOTOS_JE_ALBUM) {
+                    throw ungueltig("Album " + zuordnung + " hat mehr als " + Bildgrenzen.MAX_FOTOS_JE_ALBUM + " Fotos");
+                }
             }
             hoechste = Math.max(hoechste, f.importPosition());
         }

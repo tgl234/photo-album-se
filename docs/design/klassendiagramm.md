@@ -2,6 +2,10 @@
 
 Block 3 · Implementierungsstand `main` (`19660ff`, abgeglichen am 19.11.2026) · [CRC-Karten](crc-karten.md)
 
+Nachtrag 02.12.2026: `Photo` und seine Multiplizität zeigen den CR-1-Persistenzanteil
+nach [ADR-005](../adr/ADR-005-datenformat-v2.md). Die Anwendungsdienste und
+Löschoperationen sind weiterhin der v1.0-Stand; deren CR-1-Anpassung liegt bei Tom.
+
 Das Diagramm zeigt das Domänenmodell und die Anwendungsdienste mit ihren Speicher-, Analyse- und Koordinationsschnittstellen. Die Anbindung an die Oberfläche ist in der [Architekturübersicht](../../ARCHITECTURE.md#1-schichten) beschrieben.
 
 ```mermaid
@@ -36,7 +40,9 @@ classDiagram
         }
         class Photo {
             +PhotoId id
-            +AlbumId albumId
+            +List~AlbumId~ albumIds
+            +List~String~ tags
+            +mitTags(List~String~) Photo
             +BildPfad bildDatei
             +Bildformat format
             +Sha256 sha256
@@ -139,7 +145,7 @@ classDiagram
 
     Bestand --> "0..*" Album : alben
     Bestand --> "0..*" Photo : fotos
-    Photo "0..1000" --> "1" Album : albumId
+    Photo "0..1000" --> "0..*" Album : albumIds
     Album --> AlbumName : name
 
     AlbumService --> BestandSpeicher : liest
@@ -173,6 +179,9 @@ classDiagram
 
 `ImportErgebnis` umfasst die Varianten `Erfolg`, `Abgelehnt`, `NichtBearbeitet` und `Ungeklaert`. `AenderungsErgebnis` umfasst `Abgeschlossen`, `BereinigungAusstehend`, `NichtUebernommen` und `WiederherstellungErforderlich`.
 
-Jedes `Photo` gehört über `albumId` zu genau einem `Album`. Ein Album enthält bis zu 1.000 Fotos. `Bestand` prüft die Zuordnung, die Kapazität und SHA-256-Duplikate im jeweiligen Album. [Geschäftsregeln](../../REQUIREMENTS.md#geschäftsregeln)
+Ein `Photo` kann über `albumIds` keinem, einem oder mehreren Alben zugeordnet sein.
+Jedes Album enthält bis zu 1.000 Fotos. `Bestand` prüft alle Referenzen, Kapazität
+und SHA-256-Duplikate je Album. Tags und Texte gehören global zum Foto.
+Die Listen sind unveränderlich. [Geschäftsregeln](../../REQUIREMENTS.md#geschäftsregeln)
 
 `Main.Start` verdrahtet `AlbumService`, `BildAnzeigeService` und `ImportService`. Album- und Importdienst verwenden dieselbe Koordinatorinstanz. `FrameVaultApp` erhält getrennte Executor-Parameter für Leseaufträge und Import aus `HintergrundAufgaben`. [Startpunkt](../../src/main/java/de/dhbw/framevault/Main.java)
