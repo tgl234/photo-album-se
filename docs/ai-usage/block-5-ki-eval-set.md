@@ -37,3 +37,11 @@
   lesbaren Bildinhalte geprüft und die 20 Referenzbilder mit dem vorherigen Stand byteweise
   verglichen. Alle Links, fünf Übungskategorien und 28 Fallstatus geprüft. Die 28 Eval-Fälle
   bleiben „nicht ausgeführt“.
+
+## 02.12.2026 – Präzisierungen aus dem Review zu #69
+
+- **Entscheidung.** Codex hat Toms drei Hinweise in den Testentwurf eingearbeitet. S01 legt das
+  Timeout für 99, 100 und 101 ms fest. S08 erlaubt eine allgemeine Beschreibung der Musterkarte.
+  Für die spätere Auswertung bewerten zwei Personen unabhängig und dokumentieren Abweichungen.
+- **Prüfung.** Die Falltabellen und Bewertungsregeln wurden auf Konsistenz geprüft. Der Status
+  aller 28 Eval-Fälle bleibt „nicht ausgeführt“.
