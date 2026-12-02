@@ -29,8 +29,8 @@ final class AenderungsMeldungen {
     /** Bestätigungsfrage vor dem Löschen (GR-08: nennt Album und Anzahl der Fotos). */
     static String loeschFrage(String albumName, int anzahlFotos) {
         String fotos = anzahlFotos == 1 ? "1 Foto" : anzahlFotos + " Fotos";
-        return "Album „" + albumName + "“ mit " + fotos + " löschen? Die Fotos und ihre Kopien in FrameVault "
-                + "werden endgültig gelöscht.";
+        return "Album „" + albumName + "“ mit " + fotos + " löschen? Die Fotos bleiben in FrameVault gespeichert. "
+                + "Fotos, die in keinem anderen Album liegen, findest du danach unter „Nicht zugeordnete Fotos“.";
     }
 
     /** Hinweis für die Übersicht, solange Änderungen gesperrt sind; leer, wenn erlaubt. */

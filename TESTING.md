@@ -1,5 +1,12 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – CR-1 Schritt 2/3: Zuordnungen, Löschregeln, Importsuche (#68)
+
+- **Neu:** `BestandZuordnungTest` (14 Fälle: Mehrfachzuordnung, AK-02.3, AK-08.1, AK-07.4, AK-CR-1.2a/d, AK-CR-1.6 bei vollem oder belegtem Zielalbum, Auswahl bei Alteinträgen), `Cr1ZuordnungIntegrationTest` (4 Fälle mit echtem Dateisystem: AK-CR-1.1 eine Kopie für zwei Alben, AK-CR-1.5 ohne Originaldatei, AK-11.1 gemeinsamer Titel, AK-CR-1.6, AK-07.4), `ImportServiceTest$Zuordnungen` (9 Fälle), Import des v1.0-Alteintrags mit Robins Fixture in `Cr1PlanRecoveryIntegrationTest`.
+- **Bewusst geändert (v1.0 → v1.1):** Erwartungen „Kopie gelöscht“ beim Entfernen und Album löschen durch GR-16 ersetzt (`FotoEntfernenIntegrationTest`, `AlbumLoeschenIntegrationTest`, `AlbumServiceTest`, `ImportServiceTest$Entfernen`, `BestandTest`). Die physischen Lösch-, Rollback- und Bereinigungsfälle (AK-08.3, AK-08.5–08.7) gelten jetzt für das endgültige Löschen.
+- **Recovery #59:** `IntegrierteRecoveryIntegrationTest` mit neuem Vorgang `ENDGUELTIG_LOESCHEN`; reine Zuordnungsvorgänge werden über den neuen Hook `vorCommit()` vor dem Commit blockiert bzw. per Prozessabbruch unterbrochen. 23 → 27 Fälle, kein Fall gestrichen.
+- **Lauf:** JUnit 5.11.4 lokal (Linux, JDK 21, ohne Maven): 536 Tests, 511 bestanden, 0 Fehler, 25 JavaFX-/Werkzeug-Opt-ins übersprungen. Die angepassten JavaFX-Tests (`GalerieJavaFxTest`, `MainJavaFxTest`) sind nur kompiliert; der Lauf mit `-Dframevault.javafxTests=true` auf Windows folgt im PR.
+
 ## 02.12.2026 – CR-1: entschiedene Auswahlregel aus #68 nachgeführt
 
 Toms aktualisierte Impact Analysis `f2b0a73` und Antworten auf alle drei

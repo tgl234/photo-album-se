@@ -35,7 +35,7 @@ class BestandIntegritaetTest {
     void albumzuordnungWirdVorPositionGeprueft() {
         Photo fremd = foto(AlbumId.neu(), 1, hash(1));
         fehler(List.of(a), List.of(erstes, fremd), 0,
-                "Foto " + fremd.id() + " verweist auf unbekanntes Album " + fremd.albumId());
+                "Foto " + fremd.id() + " verweist auf unbekanntes Album " + fremd.albumIds().getFirst());
     }
 
     @Test

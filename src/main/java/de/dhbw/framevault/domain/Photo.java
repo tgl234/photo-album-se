@@ -62,16 +62,15 @@ public record Photo(
                 titel, beschreibung, importPosition, importiertAm, List.of());
     }
 
-    /**
-     * Übergang für v1.0-Aufrufer. Keine willkürliche Auswahl bei mehreren/keinen Zuordnungen.
-     * Schreibende Dienste müssen für CR-1 auf albumIds umgestellt werden.
-     */
-    @Deprecated
-    public AlbumId albumId() {
-        if (albumIds.size() != 1) {
-            throw new IllegalStateException("Die Operation benötigt genau eine Albumzuordnung.");
-        }
-        return albumIds.get(0);
+    /** Dasselbe Foto mit anderen Albumzuordnungen; Bild, Texte und Tags bleiben (CR-1.1/1.2). */
+    public Photo mitAlbumIds(List<AlbumId> neueAlbumIds) {
+        return new Photo(id, neueAlbumIds, bildDatei, format, sha256, groesseBytes, originalDateiname,
+                titel, beschreibung, importPosition, importiertAm, tags);
+    }
+
+    /** Ohne Albumzuordnung: unter „Nicht zugeordnete Fotos“ sichtbar, endgültig löschbar (GR-16). */
+    public boolean istZugeordnet() {
+        return !albumIds.isEmpty();
     }
 
     /** Joseph validiert die Fachregeln mit FotoTags; die Persistenz erhält die Stringliste. */

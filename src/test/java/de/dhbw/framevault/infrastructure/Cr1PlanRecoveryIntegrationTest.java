@@ -174,21 +174,71 @@ class Cr1PlanRecoveryIntegrationTest {
         pruefeDateien(vorher);
     }
 
-    @Test void alteDiensteLehnenMehrfachUndLeereZuordnungVorDateiaenderungenAb() throws IOException {
-        for (List<AlbumId> ids : List.of(List.of(vorher.alben().getFirst().id(), vorher.alben().get(2).id()),
-                List.<AlbumId>of())) {
+    /**
+     * Bis Schritt 1 lehnten die alten Dienste Mehrfach- und leere Zuordnungen ab (Übergang aus #71).
+     * Ab Schritt 2 (#68) behandeln sie beide fachlich: Entfernen und Album löschen ändern nur
+     * Zuordnungen, nie eine Bilddatei.
+     */
+    @Test void diensteBehandelnMehrfachUndLeereZuordnungOhneBildoperation() throws IOException {
+        AlbumId a = vorher.alben().getFirst().id();
+        AlbumId c = vorher.alben().get(2).id();
+        for (List<AlbumId> ids : List.of(List.of(a, c), List.<AlbumId>of())) {
             Photo p = mitZuordnungen(vorher.fotos().getFirst(), ids);
             Bestand neu = new Bestand(vorher.alben(), List.of(p, vorher.fotos().get(1)), vorher.naechsteImportPosition());
             speicher().speichern(neu);
-            byte[] altBytes = Files.readAllBytes(aktiv());
-            var k = new DateiAenderungskoordinator(ordner);
-            assertThrows(IllegalStateException.class, () -> new ImportService(speicher(), k,
-                    new DateiBildAnalyse()).entferne(vorher.alben().getFirst().id(), p.id()));
-            assertThrows(IllegalStateException.class, () -> new AlbumService(speicher(), k)
-                    .loeschen(vorher.alben().getFirst().id()));
-            assertArrayEquals(altBytes, Files.readAllBytes(aktiv()));
+            int[] operationen = {0};
+            var k = new DateiAenderungskoordinator(ordner) {
+                @Override void nachBildoperation() { operationen[0]++; }
+            };
+            var fotos = new ImportService(speicher(), k, new DateiBildAnalyse());
+            if (ids.isEmpty()) {
+                assertEquals(de.dhbw.framevault.domain.RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, assertThrows(
+                        de.dhbw.framevault.domain.RegelVerletzung.class, () -> fotos.entferne(a, p.id())).art());
+            } else {
+                assertInstanceOf(AenderungsErgebnis.Abgeschlossen.class, fotos.entferne(a, p.id()));
+                assertEquals(List.of(c), speicher().laden().foto(p.id()).orElseThrow().albumIds());
+            }
+            assertInstanceOf(AenderungsErgebnis.Abgeschlossen.class, new AlbumService(speicher(), k).loeschen(a));
+            Bestand danach = speicher().laden();
+            assertTrue(danach.album(a).isEmpty());
+            assertEquals(ids.isEmpty() ? List.of() : List.of(c), danach.foto(p.id()).orElseThrow().albumIds());
+            assertEquals(0, operationen[0], "keine Bildoperation");
             assertFalse(Files.exists(journal()));
             pruefeDateien(neu);
+            speicher().speichern(vorher);
         }
+    }
+
+    /** Review #68: Import eines v1-Inhalts, der als zwei Alteinträge vorliegt, mit echtem Bild und Journal. */
+    @Test void importDesAltInhaltsWaehltFruehestenEintragUndLehntBelegteAlbenAb() throws IOException {
+        var fotos = new ImportService(speicher(), new DateiAenderungskoordinator(ordner), new DateiBildAnalyse());
+        AlbumId urlaub = vorher.alben().get(0).id();
+        AlbumId familie = vorher.alben().get(1).id();
+        AlbumId leer = vorher.alben().get(2).id();
+        Photo frueher = vorher.fotos().stream().min(java.util.Comparator.comparingLong(Photo::importPosition)).orElseThrow();
+        Photo spaeter = vorher.fotos().stream().filter(p -> !p.equals(frueher)).findFirst().orElseThrow();
+        assertEquals(List.of(urlaub), frueher.albumIds());
+
+        var nachLeer = assertInstanceOf(ImportErgebnis.Erfolg.class,
+                fotos.importiere(leer, List.of(original)).ergebnisse().getFirst());
+        for (AlbumId belegt : List.of(urlaub, familie)) {
+            var abgelehnt = assertInstanceOf(ImportErgebnis.Abgelehnt.class,
+                    fotos.importiere(belegt, List.of(original)).ergebnisse().getFirst());
+            assertEquals(java.util.Set.of(ImportGrund.DUPLIKAT_IM_ALBUM), abgelehnt.gruende());
+        }
+
+        assertEquals(frueher.id(), nachLeer.fotoId(), "kleinste Importposition");
+        assertFalse(nachLeer.neueKopie());
+        Bestand danach = speicher().laden();
+        assertEquals(List.of(urlaub, leer), danach.foto(frueher.id()).orElseThrow().albumIds());
+        assertEquals(frueher.titel(), danach.foto(frueher.id()).orElseThrow().titel(), "Texte des gewählten Eintrags bleiben");
+        assertEquals(spaeter, danach.foto(spaeter.id()).orElseThrow(), "anderer Alteintrag unverändert");
+        assertEquals(2, danach.fotos().size(), "keine Zusammenführung, kein neuer Eintrag");
+        try (var bilder = Files.list(ordner.resolve("images"))) {
+            assertEquals(2, bilder.count(), "keine zusätzliche Kopie");
+        }
+        assertArrayEquals(originalBytes, Files.readAllBytes(original));
+        assertEquals(2, mapper.readTree(Files.readAllBytes(aktiv())).get("formatVersion").intValue());
+        assertFalse(Files.exists(journal()));
     }
 }

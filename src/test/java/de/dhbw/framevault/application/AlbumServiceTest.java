@@ -159,7 +159,7 @@ class AlbumServiceTest {
     // ------------------------------------------------------------------ UC-04 Album löschen
 
     @Test
-    void ak04_loeschenEntferntAlbumMitAllenFotosUndPlantKopienZumEntfernen() {
+    void ak07_4_loeschenEntferntNurAlbumUndZuordnungenOhneKopienZuPlanen() {
         InMemoryBestandSpeicher mitFotos = new InMemoryBestandSpeicher();
         InMemoryAenderungskoordinator koordinator = new InMemoryAenderungskoordinator(mitFotos);
         AlbumService dienst = new AlbumService(mitFotos, koordinator);
@@ -168,16 +168,20 @@ class AlbumServiceTest {
         Photo a = TestDaten.foto(urlaub.id(), 1, TestDaten.hash(1));
         Photo b = TestDaten.foto(urlaub.id(), 2, TestDaten.hash(2));
         Photo c = TestDaten.foto(alltag.id(), 3, TestDaten.hash(3));
-        mitFotos.speichern(mitFotos.laden().mitFoto(a).mitFoto(b).mitFoto(c));
+        // b liegt zusätzlich in „Alltag“ (AK-07.4: Foto Y)
+        mitFotos.speichern(mitFotos.laden().mitFoto(a).mitFoto(b).mitFoto(c).mitZuordnung(b.id(), alltag.id()));
 
         AenderungsErgebnis<Album> ergebnis = dienst.loeschen(urlaub.id());
 
         assertEquals(urlaub, TestDaten.wert(ergebnis));
         Bestand danach = mitFotos.laden();
         assertTrue(danach.album(urlaub.id()).isEmpty());
-        assertEquals(List.of(c), danach.fotos(), "Fotos anderer Alben bleiben");
+        assertEquals(3, danach.fotos().size(), "kein Foto wird gelöscht");
+        assertEquals(List.of(a.mitAlbumIds(List.of())), danach.nichtZugeordnet(), "X ist nicht zugeordnet");
+        assertEquals(List.of(b.mitAlbumIds(List.of(alltag.id())), c), danach.fotosVon(alltag.id()),
+                "Y bleibt in B, Fotos anderer Alben bleiben");
         Plan<?> plan = koordinator.ausgefuehrtePlaene().get(koordinator.ausgefuehrtePlaene().size() - 1);
-        assertEquals(Set.of(a.bildDatei(), b.bildDatei()), Set.copyOf(plan.zuEntfernen()));
+        assertTrue(plan.zuEntfernen().isEmpty(), "keine Kopie wird gelöscht (GR-16)");
         assertTrue(plan.neueKopien().isEmpty());
     }
 

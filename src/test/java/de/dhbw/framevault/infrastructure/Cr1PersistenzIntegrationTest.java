@@ -141,8 +141,10 @@ class Cr1PersistenzIntegrationTest {
         assertEquals(List.of("Paris"), neu.tags());
         assertThrows(UnsupportedOperationException.class, () -> neu.albumIds().clear());
         assertThrows(UnsupportedOperationException.class, () -> neu.tags().clear());
-        assertThrows(IllegalArgumentException.class, () -> mitListen(p, List.of(p.albumId(), p.albumId()), List.of()));
-        assertThrows(IllegalStateException.class, () -> mitListen(p, List.of(), List.of()).albumId());
+        AlbumId eins = p.albumIds().getFirst();
+        assertThrows(IllegalArgumentException.class, () -> mitListen(p, List.of(eins, eins), List.of()));
+        // Der Übergangsaccessor albumId() ist mit Schritt 2 entfallen (#68); ohne Zuordnung gilt istZugeordnet().
+        assertFalse(mitListen(p, List.of(), List.of()).istZugeordnet());
     }
 
     @Test void fehlendeTagsSindLeer() throws IOException {

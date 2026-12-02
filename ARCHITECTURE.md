@@ -143,7 +143,9 @@ sequenceDiagram
 
 Kann schon der aktuelle Bestand nicht geladen werden, wirft der Koordinator `SpeicherFehler`, bevor geplant wird (nichts verändert). Ein unklarer Commit ergibt `WiederherstellungErforderlich`; der Dienst sperrt dann weitere Änderungen.
 
-## 4 Sequenz: Album löschen mit Commitpunkt (UC-04, D6)
+## 4 Sequenz: Löschen mit Commitpunkt (D6)
+
+> **Ab v1.1 (CR-1, #68):** „Album löschen“ (UC-04) und „Aus Album entfernen“ (UC-07) entfernen nur Zuordnungen und laufen als reiner Bestandsvorgang (`Plan.nurBestand`) ohne Bildoperation über den Koordinator; Fotos ohne weitere Zuordnung bleiben unter „Nicht zugeordnete Fotos“ (GR-16, AK-07.4). Die folgende Sequenz mit Recovery-Verschiebung gilt seitdem für **„Foto endgültig löschen“** (UC-12, `ImportService.loescheEndgueltig`, nur ohne Zuordnung, AK-CR-1.2a–d). Bis v1.0.0 beschrieb sie das Löschen eines Albums mit allen Kopien.
 
 Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3. Umgesetzt: Koordinator `DateiAenderungskoordinator` (PL-03, #34), `AlbumService.loeschen` mit Bestätigung in der Übersicht (PL-02). Alle Schreibvorgänge des `AlbumService` (Erstellen, Umbenennen, Löschen) laufen über den Koordinator; `Main.Start.init()` ruft beim Start **einmal** `AlbumService.beimStartPruefen()` auf, bevor die Oberfläche Änderungen anbietet; danach merkt sich der Dienst den Zustand aus jedem Ergebnis (`bearbeitungsZustand()`). Meldet der Koordinator „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“, sperrt die Übersicht „Neues Album“, „Umbenennen“ und „Löschen“ und zeigt einen Hinweis.
 
@@ -155,9 +157,9 @@ sequenceDiagram
     participant B as Bildkopien
     participant P as JSON-Datei
     S->>K: ausfuehren(planer) nach Bestätigung
-    K->>S: planer.planen(aktuell) → Plan.mitEntfernen(ohneAlbum, Kopien, Album)
+    K->>S: planer.planen(aktuell) → Plan.mitEntfernen(ohneFoto, Kopie, Foto) (v1.0: ohneAlbum, Kopien, Album)
     K->>J: alten und neuen Bestand sichern
-    K->>B: Kopien des Albums reversibel in Recovery-Ordner verschieben
+    K->>B: zu löschende Kopie(n) reversibel in Recovery-Ordner verschieben
     alt Fehler vor dem Commit
         K->>B: zurückverschieben
         K-->>S: nicht übernommen (alter Zustand nachweislich erhalten)

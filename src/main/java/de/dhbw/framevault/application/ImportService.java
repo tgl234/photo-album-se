@@ -24,7 +24,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * Use Cases für Fotos: hinzufügen (UC-05, FA-10, GR-12), Titel und Beschreibung
- * ändern (UC-08/UC-09, FA-09/FA-11, GR-07/GR-10) und entfernen (UC-07, FA-08, GR-15).
+ * ändern (UC-08/UC-09, FA-09/FA-11, GR-07/GR-10), ab v1.1 (CR-1) einem weiteren Album zuordnen
+ * (UC-13, GR-17), aus einem Album entfernen (UC-07, GR-16) und endgültig löschen (UC-12, CR-1.2).
  * Datenvertrag §4, Joseph L und M.
  *
  * <p>Jede Datei eines Mehrfachimports ist ein eigener Importversuch in Auswahlreihenfolge:
@@ -33,8 +34,9 @@ import java.util.function.UnaryOperator;
  *       das Original und läuft deshalb vor dem Koordinator.</li>
  *   <li>Je Datei genau ein {@link Aenderungskoordinator#ausfuehren}. Der Planer prüft unter der
  *       Sperre mit {@link Bestand#pruefeHinzufuegen} Kapazität und Duplikat gegen den aktuellen
- *       Bestand (Datenvertrag H) und plant eine {@link NeueKopie}; das Original bleibt
- *       unverändert (GR-11).</li>
+ *       Bestand (Datenvertrag H). Ist der Inhalt bereits verwaltet, plant er nur eine weitere
+ *       Zuordnung ohne Kopie (AK-CR-1.1, Auswahl nach {@link Bestand#fotoMitInhalt}); sonst eine
+ *       {@link NeueKopie}. Das Original bleibt unverändert (GR-11).</li>
  *   <li>Der Koordinator übernimmt Kopie und Bestand ganz oder gar nicht (D6, AK-10.5);
  *       frühere Erfolge bleiben bestehen.</li>
  * </ol>
@@ -163,10 +165,9 @@ public class ImportService {
 
         return switch (ergebnis) {
             case AenderungsErgebnis.Abgeschlossen<Uebernahme> a ->
-                    Schritt.weiter(new ImportErgebnis.Erfolg(name, a.wert().id()), a.wert().neu());
+                    Schritt.weiter(a.wert().alsErfolg(name), a.wert().neu());
             case AenderungsErgebnis.BereinigungAusstehend<Uebernahme> b ->
-                    Schritt.abbruch(new ImportErgebnis.Erfolg(name, b.wert().id()), b.wert().neu(),
-                            Abbruch.BEREINIGUNG_AUSSTEHEND);
+                    Schritt.abbruch(b.wert().alsErfolg(name), b.wert().neu(), Abbruch.BEREINIGUNG_AUSSTEHEND);
             case AenderungsErgebnis.NichtUebernommen<Uebernahme> n -> n.grund() == AenderungsErgebnis.Grund.GESPERRT
                     ? Schritt.abbruch(new ImportErgebnis.NichtBearbeitet(name), bekannt, Abbruch.GESPERRT)
                     : Schritt.weiter(abgelehnt(name, EnumSet.of(ImportGrund.SPEICHERFEHLER)), bekannt);
@@ -180,9 +181,18 @@ public class ImportService {
         if (aktuell.album(albumId).isEmpty()) {
             throw albumNichtGefunden();
         }
+        // Zuerst das Zielalbum prüfen (Review #68): voll, oder irgendein Eintrag mit diesem Inhalt
+        // ist dort schon zugeordnet. Erst danach wird zugeordnet oder kopiert.
         Set<HinzufuegenFehler> regelFehler = aktuell.pruefeHinzufuegen(albumId, bild.sha256());
         if (!regelFehler.isEmpty()) {
             throw new Ablehnung(alsImportGruende(regelFehler), aktuell);
+        }
+        Optional<Photo> verwaltet = aktuell.fotoMitInhalt(bild.sha256());
+        if (verwaltet.isPresent()) {
+            // Ab v1.1 nur eine weitere Zuordnung, keine zweite Kopie (CR-1.1, AK-CR-1.1).
+            PhotoId vorhanden = verwaltet.get().id();
+            Bestand neu = aktuell.mitZuordnung(vorhanden, albumId);
+            return Plan.nurBestand(neu, new Uebernahme(vorhanden, neu, false));
         }
         PhotoId id = PhotoId.neu();
         Photo foto = new Photo(id, albumId, BildPfad.fuer(id, bild.format()), bild.format(), bild.sha256(),
@@ -190,11 +200,15 @@ public class ImportService {
                 aktuell.naechsteImportPosition(), uhr.instant());
         Bestand neu = aktuell.mitFoto(foto);
         return Plan.mitNeuerKopie(neu, new NeueKopie(datei, id, bild.format(), bild.sha256()),
-                new Uebernahme(id, neu));
+                new Uebernahme(id, neu, true));
     }
 
-    /** Wert eines übernommenen Imports: neue Foto-ID und der Bestand danach. */
-    private record Uebernahme(PhotoId id, Bestand neu) {
+    /** Wert eines übernommenen Imports: Foto-ID, Bestand danach und ob eine Kopie entstand. */
+    private record Uebernahme(PhotoId id, Bestand neu, boolean neueKopie) {
+
+        ImportErgebnis.Erfolg alsErfolg(String dateiname) {
+            return new ImportErgebnis.Erfolg(dateiname, id, neueKopie);
+        }
     }
 
     /**
@@ -295,42 +309,70 @@ public class ImportService {
         });
     }
 
-    // ---------------------------------------------------------------- Entfernen
+    // ---------------------------------------------------------------- Zuordnen, Entfernen, Löschen
 
     /**
-     * Entfernt ein Foto aus dem Album (UC-07, FA-08, nur v1.0: GR-15). Albumzuordnung, Metadaten
-     * und FrameVault-Anwendungskopie werden als ein Vorgang über den Koordinator gelöscht
-     * ({@link Plan#mitEntfernen}); das externe Original bleibt unverändert. Die Warnung und
-     * Bestätigung holt die Oberfläche vorher ein (UD-18, AK-08.2/08.4).
+     * Ordnet ein bereits verwaltetes Foto einem weiteren Album zu (UC-13, CR-1.1, GR-17,
+     * AK-CR-1.5). Arbeitet nur mit der Foto-ID; Originaldatei und Dateidialog werden nicht
+     * gebraucht, es entsteht keine Kopie ({@link Plan#nurBestand}).
      *
-     * <p>Album und Foto werden unter der Sperre gegen den aktuellen Bestand geprüft, damit eine
-     * veraltete Anzeige kein Foto aus einem anderen Album entfernt. Die Ergebnisse:
-     * <ul>
-     *   <li>{@code Abgeschlossen}: entfernt, keine Recovery-Kopie mehr vorhanden (AK-08.3)</li>
-     *   <li>{@code NichtUebernommen}: Fehler vor dem Commitpunkt, Foto und Kopie bleiben (AK-08.5);
-     *       {@code GESPERRT}, wenn ein offenes Journal weitere Änderungen verhindert</li>
-     *   <li>{@code BereinigungAusstehend}: entfernt, Journal und Sperre bleiben bis zur
-     *       Bereinigung beim nächsten Start (AK-08.6/08.7)</li>
-     *   <li>{@code WiederherstellungErforderlich}: Zustand unklar, weitere Änderungen gesperrt</li>
-     * </ul>
-     * Wie bei den Texten setzt die Oberfläche bei {@link AenderungsErgebnis#sperrtWeitereAenderungen()}
-     * die Schreibsperre.
+     * @return Ergebnis des Koordinators; der Wert ist das Foto mit der neuen Zuordnung
+     * @throws HinzufuegenAbgelehnt Zielalbum voll oder Inhalt dort schon zugeordnet (AK-CR-1.6);
+     *                              nichts wird verändert
+     * @throws RegelVerletzung      {@code ALBUM_NICHT_GEFUNDEN} oder {@code FOTO_NICHT_GEFUNDEN}
+     * @throws SpeicherFehler       wenn der Bestand nicht geladen werden kann
+     */
+    public AenderungsErgebnis<Photo> zuAlbumHinzufuegen(PhotoId fotoId, AlbumId albumId) {
+        Objects.requireNonNull(fotoId, "Das Foto darf nicht fehlen.");
+        Objects.requireNonNull(albumId, "Das Album darf nicht fehlen.");
+        return koordinator.ausfuehren(aktuell -> {
+            Bestand neu = aktuell.mitZuordnung(fotoId, albumId);
+            return Plan.nurBestand(neu, neu.foto(fotoId).orElseThrow());
+        });
+    }
+
+    /**
+     * Entfernt ein Foto aus einem Album (UC-07, FA-08, ab v1.1: GR-16, AK-08.1). Nur die Zuordnung
+     * wird gelöscht; Bildkopie, Texte, Tags und übrige Zuordnungen bleiben. Ohne weitere Zuordnung
+     * erscheint das Foto unter „Nicht zugeordnete Fotos“. Reiner Bestandsvorgang ohne
+     * Dateioperation ({@link Plan#nurBestand}).
      *
-     * @return Ergebnis des Koordinators; der Wert ist das entfernte Foto
+     * <p>Album und Zuordnung werden unter der Sperre gegen den aktuellen Bestand geprüft, damit
+     * eine veraltete Anzeige keine fremde Zuordnung entfernt. Bei
+     * {@link AenderungsErgebnis#sperrtWeitereAenderungen()} setzt die Oberfläche die Schreibsperre.
+     *
+     * @return Ergebnis des Koordinators; der Wert ist das Foto nach dem Entfernen
      * @throws RegelVerletzung mit {@code ALBUM_NICHT_GEFUNDEN} oder {@code FOTO_NICHT_GEFUNDEN}
-     *                         (auch für ein Foto eines anderen Albums); nichts wird verändert
+     *                         (auch für ein Foto, das diesem Album nicht zugeordnet ist)
      * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird verändert
      */
     public AenderungsErgebnis<Photo> entferne(AlbumId albumId, PhotoId fotoId) {
         Objects.requireNonNull(albumId, "Das Album darf nicht fehlen.");
         Objects.requireNonNull(fotoId, "Das Foto darf nicht fehlen.");
         return koordinator.ausfuehren(aktuell -> {
-            if (aktuell.album(albumId).isEmpty()) {
-                throw albumNichtGefunden();
-            }
-            Photo foto = aktuell.foto(fotoId)
-                    .filter(f -> f.albumId().equals(albumId))
-                    .orElseThrow(ImportService::fotoNichtGefunden);
+            Bestand neu = aktuell.ohneZuordnung(fotoId, albumId);
+            return Plan.nurBestand(neu, neu.foto(fotoId).orElseThrow());
+        });
+    }
+
+    /**
+     * Löscht ein nicht zugeordnetes Foto endgültig (UC-12, CR-1.2, AK-CR-1.2a–d): Eintrag,
+     * Metadaten und FrameVault-Kopie als ein Vorgang über den Koordinator ({@link Plan#mitEntfernen});
+     * das Original bleibt (GR-11). Die Bestätigung holt die Oberfläche vorher ein.
+     *
+     * <p>Ergebnisse wie bisher beim Entfernen in v1.0: {@code Abgeschlossen}; {@code NichtUebernommen}
+     * bei Fehler vor dem Commitpunkt (Foto und Kopie bleiben, AK-CR-1.2c); {@code BereinigungAusstehend};
+     * {@code WiederherstellungErforderlich}.
+     *
+     * @return Ergebnis des Koordinators; der Wert ist das gelöschte Foto
+     * @throws RegelVerletzung {@code FOTO_NOCH_ZUGEORDNET} (AK-CR-1.2d) oder {@code FOTO_NICHT_GEFUNDEN};
+     *                         nichts wird verändert
+     * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird verändert
+     */
+    public AenderungsErgebnis<Photo> loescheEndgueltig(PhotoId fotoId) {
+        Objects.requireNonNull(fotoId, "Das Foto darf nicht fehlen.");
+        return koordinator.ausfuehren(aktuell -> {
+            Photo foto = aktuell.foto(fotoId).orElseThrow(ImportService::fotoNichtGefunden);
             return Plan.mitEntfernen(aktuell.ohneFoto(fotoId), List.of(foto.bildDatei()), foto);
         });
     }

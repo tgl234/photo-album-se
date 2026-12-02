@@ -548,9 +548,10 @@ final class AlbumNavigation extends BorderPane {
             return;
         }
         Photo foto = zustand.foto();
-        ButtonType bestaetigen = new ButtonType("Entfernen und Kopie löschen", ButtonType.OK.getButtonData());
+        ButtonType bestaetigen = new ButtonType("Aus Album entfernen", ButtonType.OK.getButtonData());
         String name = foto.titel().map(FotoTitel::wert).orElse(foto.originalDateiname());
-        String folgen = "Die FrameVault-Kopie und die Fotometadaten werden endgültig gelöscht.";
+        String folgen = "Das Foto wird nur aus diesem Album entfernt. Liegt es in keinem anderen Album, "
+                + "findest du es danach unter „Nicht zugeordnete Fotos“.";
         String original = "Deine Originaldatei bleibt erhalten.";
         Alert frage = new Alert(Alert.AlertType.CONFIRMATION,
                 "„" + name + "“ aus „" + album.name().wert() + "“ entfernen? " + folgen + " " + original,
@@ -624,7 +625,7 @@ final class AlbumNavigation extends BorderPane {
         }
         importZustandAnzeigen();
         if (ergebnis instanceof AenderungsErgebnis.Abgeschlossen<?>) {
-            hinweisZeigen("Foto entfernt", "Die FrameVault-Kopie und die Fotometadaten wurden gelöscht.", false);
+            hinweisZeigen("Foto entfernt", "Das Foto wurde aus dem Album entfernt.", false);
         } else if (ergebnis instanceof AenderungsErgebnis.NichtUebernommen<?> nein) {
             String text = nein.grund() == AenderungsErgebnis.Grund.GESPERRT
                     ? AenderungsMeldungen.VORUEBERGEHEND_GESPERRT

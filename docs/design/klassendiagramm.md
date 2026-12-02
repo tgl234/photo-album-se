@@ -21,10 +21,15 @@ classDiagram
             +fotosVon(AlbumId) List~Photo~
             +namensKollision(AlbumName, AlbumId) Optional~Album~
             +pruefeHinzufuegen(AlbumId, Sha256) Set~HinzufuegenFehler~
+            +nichtZugeordnet() List~Photo~
+            +fotoMitInhalt(Sha256) Optional~Photo~
             +mitAlbum(Album) Bestand
             +mitUmbenanntemAlbum(AlbumId, AlbumName) Bestand
             +ohneAlbum(AlbumId) Bestand
             +mitFoto(Photo) Bestand
+            +mitZuordnung(PhotoId, AlbumId) Bestand
+            +ohneZuordnung(PhotoId, AlbumId) Bestand
+            +ohneFoto(PhotoId) Bestand
             +mitGeaendertemFoto(Photo) Bestand
         }
         class Album {
@@ -43,6 +48,8 @@ classDiagram
             +List~AlbumId~ albumIds
             +List~String~ tags
             +mitTags(List~String~) Photo
+            +mitAlbumIds(List~AlbumId~) Photo
+            +istZugeordnet() boolean
             +BildPfad bildDatei
             +Bildformat format
             +Sha256 sha256
@@ -63,6 +70,7 @@ classDiagram
             +umbenennen(AlbumId, String) AenderungsErgebnis~NamensErgebnis~
             +loeschInfo(AlbumId) LoeschInfo
             +loeschen(AlbumId) AenderungsErgebnis~Album~
+            +nichtZugeordnete() List~Photo~
             +beimStartPruefen() StartZustand
             +bearbeitungsZustand() StartZustand
         }
@@ -76,6 +84,9 @@ classDiagram
             +importiere(AlbumId, List~Path~) ImportBericht
             +aendereTitel(PhotoId, String) AenderungsErgebnis~Photo~
             +aendereBeschreibung(PhotoId, String) AenderungsErgebnis~Photo~
+            +zuAlbumHinzufuegen(PhotoId, AlbumId) AenderungsErgebnis~Photo~
+            +entferne(AlbumId, PhotoId) AenderungsErgebnis~Photo~
+            +loescheEndgueltig(PhotoId) AenderungsErgebnis~Photo~
         }
         class ImportBericht {
             +List~ImportErgebnis~ ergebnisse

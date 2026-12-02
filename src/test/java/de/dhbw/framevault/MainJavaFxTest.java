@@ -232,6 +232,7 @@ class MainJavaFxTest {
         warte(() -> fx(() -> wurzel.lookup("#galerie") != null
                 && wurzel.lookup("#kachel-" + foto.id()) == null));
         assertFalse(Files.exists(daten.resolve("framevault-aenderung.json")));
+        assertTrue(Files.isRegularFile(kopie), "Ab v1.1 bleibt die Kopie, nur die Zuordnung ist entfernt (GR-16)");
     }
 
     private static void pruefeEntfernungSperre(Path daten, Parent wurzel, Stage besitzer) throws Exception {

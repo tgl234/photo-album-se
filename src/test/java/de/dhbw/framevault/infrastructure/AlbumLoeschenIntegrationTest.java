@@ -23,8 +23,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * UC-04 mit echter Infrastruktur: AlbumService → DateiAenderungskoordinator → JSON und Bildkopien.
- * Fachliche Frage: Sind nach dem Löschen Eintrag und Kopie weg, andere Alben und das Original
- * unverändert – auch nach einem Neustart?
+ * Fachliche Frage (ab v1.1, AK-07.4): Ist nach dem Löschen nur das Album weg, während Fotos,
+ * Kopien, andere Alben und das Original erhalten bleiben – Fotos ohne weiteres Album als
+ * „nicht zugeordnet“, auch nach einem Neustart?
  */
 class AlbumLoeschenIntegrationTest {
 
@@ -45,7 +46,8 @@ class AlbumLoeschenIntegrationTest {
     }
 
     @Test
-    void ak04_albumMitFotoLoeschenEntferntKopieUndEintragUndLaesstOriginalUndAndereAlben() throws IOException {
+    void ak07_4_albumLoeschenBehaeltFotosUndKopienUndMachtNurEinzelzugeordneteFotosNichtZugeordnet()
+            throws IOException {
         AlbumService dienst = dienst();
         assertEquals(StartZustand.BEREIT, dienst.beimStartPruefen());
         Album urlaub = TestDaten.wert(dienst.erstellen("Urlaub")).album();
@@ -60,7 +62,7 @@ class AlbumLoeschenIntegrationTest {
         AenderungsErgebnis<Album> ergebnis = dienst.loeschen(urlaub.id());
 
         assertInstanceOf(AenderungsErgebnis.Abgeschlossen.class, ergebnis);
-        assertFalse(Files.exists(ablage.aufloesen(zuLoeschen.bildDatei())), "Anwendungskopie gelöscht");
+        assertTrue(ablage.existiert(zuLoeschen.bildDatei()), "Anwendungskopie bleibt (GR-16)");
         assertTrue(ablage.existiert(bleibt.bildDatei()), "Kopie des anderen Albums bleibt");
         assertArrayEquals(new byte[] {1, 2, 3}, Files.readAllBytes(original1), "Original unverändert");
         assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json")), "Journal abgeschlossen");
@@ -69,6 +71,7 @@ class AlbumLoeschenIntegrationTest {
         assertEquals(StartZustand.BEREIT, nachNeustart.beimStartPruefen());
         assertEquals(java.util.List.of(alltag), nachNeustart.alle());
         assertEquals(java.util.List.of(bleibt), nachNeustart.fotosVon(alltag.id()));
+        assertEquals(java.util.List.of(zuLoeschen.mitAlbumIds(java.util.List.of())), nachNeustart.nichtZugeordnete());
     }
 
     @Test
