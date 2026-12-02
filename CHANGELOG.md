@@ -43,9 +43,15 @@ Pflichtfunktionalität vollständig: Alben anlegen, anzeigen, umbenennen und lö
 - Block 3: CRC-Karten und Klassendiagramm (#46), Sequenzdiagramm „Foto hinzufügen“ mit Duplikat-Fehlerpfad (#49), ADR-004 KI-Komponente mit Priorität Won't und KI-Review des Klassendiagramms (#41).
 - KI-Nachweise je Arbeitspaket unter `docs/ai-usage/` (#28); [Risikoanalyse](RISK_ANALYSIS.md) zur Release-Entscheidung.
 
+### Vor dem Update
+
+- **Datenordner sichern:** FrameVault schließen und den Datenordner kopieren, bevor eine neue Version zum ersten Mal startet – Windows `%LOCALAPPDATA%\FrameVault`, macOS `~/Library/Application Support/FrameVault`, Linux `~/.local/share/FrameVault`. Mit dieser Kopie lässt sich ein Update zurücknehmen (siehe [Risikoanalyse §4](RISK_ANALYSIS.md#4-rollout-migration-und-rollback)). Originaldateien verändert FrameVault nicht.
+- v1.0.0 liest Datenordner von v0.1.0 ohne Umwandlung (Formatversion 1).
+
 ### Bekannte Einschränkungen
 
-- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht; Speichern über die Schaltfläche (#65).
+- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht; gespeichert wird über „Speichern“ (#65).
+- NFA-05 ist auf dem Windows-Referenzlaptop mit geringer Reserve erfüllt: 9/10 Läufe ≤ 2 s, langsamster Lauf 2.040 ms; eine frühere gültige Serie erreichte nur 7/10. Auf schwächerer Hardware oder im Energiesparmodus kann das Öffnen großer Alben länger dauern. macOS: 10/10.
 - Ein Foto gehört genau einem Album; Mehrfachzuordnung, Tags und Filter folgen mit CR-1 in v1.1.0.
 - Keine KI-Funktion in der App (UD-08, ADR-004).
 - Start über `mvnw javafx:run`; kein Installer.
