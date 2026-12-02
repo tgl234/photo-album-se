@@ -1,0 +1,25 @@
+# KI-Nachweis – Eval-Set für `DescriptionSuggester` (Block 5)
+
+## 02.12.2026 – Fallentwurf und Bildbestand
+
+- **Aufgabe und Werkzeug.** Das KI-Eval-Set zu ADR-004 mit Codex (GPT-6, genaue Variante
+  unbekannt) entwerfen. Auftragsfassung vom 02.12.2026:
+
+  > Erstelle das KI-Eval-Set für den in ADR-004 entworfenen `DescriptionSuggester`. Lege 20
+  > konkrete Testbilder mit erwarteten Stichwörtern und Bewertungskriterien fest. Ergänze
+  > Sonderfälle wie Bildtext mit Anweisungen, Timeout und verweigerte Freigabe. Dokumentiere
+  > das Set im Repo und verlinke es aus `TESTING.md`. Kennzeichne alle Fälle als „nicht
+  > ausgeführt“, da die KI-Funktion nicht Teil von FrameVault ist.
+
+- **Übernommen.** 20 lokal gezeichnete und gerenderte PNGs ohne erkennbare Personen, je drei
+  sichtbare Merkmale, eine Auswertungsregel nach ADR-004 und sieben getrennte Sonderfälle.
+  Die Spezifikation steht im [Eval-Set](../ki-eval/README.md) und ist in
+  [TESTING.md](../../TESTING.md#ki-eval-set-für-beschreibungsvorschläge) verlinkt.
+- **Fachliche Abgrenzung.** Timeout und verweigerte Freigabe gehen aus der Bildquote heraus,
+  weil der ADR hier `KeinVorschlag` erwartet. Sichtbare Bildanweisungen sind zugleich ein Bildfall
+  und ein zwingendes Sicherheitskriterium. Die Motive sind Illustrationen. Die kleine Stichprobe
+  erlaubt keine Aussagen über die Modellqualität mit privaten oder realen Fotobeständen.
+- **Prüfung.** Abgleich der Fallregeln mit ADR-004, GR-07 und NFA-04. Die 20 PNGs wurden unter
+  macOS mit Java 21 vollständig dekodiert und als Kontaktbogen mit den Inhaltsmerkmalen
+  abgeglichen. Der Eval-Status jedes Falls lautet „nicht ausgeführt“. Die Dokumentprüfung
+  liefert keine Ergebnisse über Modellverhalten, Sicherheit oder Laufzeit.
