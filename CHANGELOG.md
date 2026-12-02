@@ -4,24 +4,59 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
+## [1.0.0] – 2026-12-02
+
+Pflichtfunktionalität vollständig: Alben anlegen, anzeigen, umbenennen und löschen, Fotos importieren, anzeigen, betiteln, beschreiben und aus dem Album entfernen. Alle Änderungen laufen über einen Änderungskoordinator mit Journal und Wiederherstellung (D6). Abgenommen auf macOS (#63) und Windows (#64), NFA-05 auf beiden Plattformen erfüllt.
+
 ### Hinzugefügt
 
-- Album löschen (UC-04): „Löschen …“ in der Übersicht mit Bestätigung (Albumname, Fotoanzahl, Hinweis auf erhaltene Originale); entfernt Album, Fotos und Anwendungskopien über den Änderungskoordinator (PL-02).
-
-### Behoben
-
-- Hinweis- und Fehlerdialoge zeigen ihren Text vollständig. Unter Windows bei 200 % Skalierung wurde z. B. „Das Foto wurde nicht entfernt …“ nach „Bitte …“ abgeschnitten (#65, NFA-01).
-- Unklarer Speicherzustand beim Erstellen, Umbenennen, vor dem Löschen eines Albums oder vor einem Import sperrt jetzt wie „Wiederherstellung erforderlich“ alle weiteren Änderungen im gemeinsamen Änderungskoordinator, auch wenn die Datei ohne Neustart wieder lesbar wird; vorher blieben Albumformular und Dienste bedienbar (Befund aus #59, PL-02).
-
-### Dokumentation
-
-- ADR-004: Entwurf der KI-Komponente `DescriptionSuggester` (Port, Adapter, Freigabe, Eval-Set-Entwurf) mit Priorität Won't; keine Umsetzung (UD-08, NFA-04).
-- Architektur: Schichtenbild, Pakettabelle und Klassendiagramm um Änderungskoordinator und Import ergänzt; KI-Review des Klassendiagramms dokumentiert.
+- **Fotoimport (UC-05):** Mehrfachauswahl von JPEG/PNG bis 20 MiB je Datei. Duplikate (SHA-256) und Bilder über 1.000 Fotos je Album werden mit Grund abgelehnt, ungültige Dateien ebenso. Ein Importbericht zeigt je Datei das Ergebnis, Originale bleiben unverändert (PL-04 #19, #30, #37, #39; PL-05 #38).
+- **Galerie und Einzelansicht (UC-02, UC-06):** Kachelgalerie mit Vorschauen im Hintergrund, Platzhalter für fehlende oder defekte Kopien, Einzelansicht mit Blättern (PL-05 #26, #33, #36; Main-Anbindung #31).
+- **Titel und Beschreibung (UC-08, UC-09):** in der Einzelansicht bearbeiten, Titel bis 50 und Beschreibung bis 250 Zeichen (PL-05 #55).
+- **Foto aus Album entfernen (UC-07):** nach Warnung werden Zuordnung, FrameVault-Kopie und Metadaten gelöscht, das Original bleibt (PL-04 #57, PL-05 #62).
+- **Album löschen (UC-04):** Bestätigung mit Name, Fotoanzahl und Hinweis auf erhaltene Originale; entfernt Album, Fotos und Anwendungskopien (PL-02 #35).
+- **Änderungskoordinator mit Datei-Journal (D6):** Sperrdatei, Journal `framevault-aenderung.json` und Recovery-Kopien; Rollback vor dem Commitpunkt, ausstehende Bereinigung und „Wiederherstellung erforderlich“ werden beim Start erkannt (PL-03 #34; Vertrag #24).
+- Neu gestaltete Oberfläche mit einheitlichen Dialogen (PL-05 #56).
 
 ### Geändert
 
-- `AlbumService` schreibt nur noch über den Änderungskoordinator (Erstellen, Umbenennen, Löschen) und liefert `AenderungsErgebnis`; `Main` erzeugt den `DateiAenderungskoordinator` und prüft beim Start ein offenes Journal.
-- Bei „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“ sind Neues Album, Umbenennen und Löschen gesperrt; die Übersicht zeigt den Grund (D6).
+- `AlbumService` schreibt nur noch über den Änderungskoordinator (Erstellen, Umbenennen, Löschen) und liefert `AenderungsErgebnis`. `Main` erzeugt den `DateiAenderungskoordinator` und prüft beim Start ein offenes Journal.
+- Bei „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“ sind alle schreibenden Aktionen gesperrt; die Übersicht zeigt den Grund (D6).
+- Bestandsintegrität in benannte Prüfschritte zerlegt, ohne Verhaltensänderung (Refactoring #61).
+
+### Behoben
+
+- Ein unklarer Speicherzustand beim Erstellen, Umbenennen, vor dem Löschen eines Albums oder vor einem Import sperrt jetzt alle weiteren Änderungen im gemeinsamen Koordinator, auch wenn die Datei ohne Neustart wieder lesbar wird (#60).
+- Hinweis- und Fehlerdialoge zeigen ihren Text vollständig. Unter Windows bei 200 % Skalierung wurde z. B. „Das Foto wurde nicht entfernt …“ nach „Bitte …“ abgeschnitten (#65, #66, NFA-01).
+- NFA-Messläufe von Betriebsdateien isoliert (#40).
+
+### Tests und Nachweise
+
+- 476 automatisierte Tests, davon 35 per Opt-in (JavaFX-Fenster, NFA-05-Werkzeug); der Dialogtest aus #66 lief unter Windows bei 200 % grün. Integrationstests mit echtem Dateisystem für Import, Löschen, Foto entfernen und 23 Fehler- und Wiederanlaufpfade (#37, #59).
+- Blackbox-Ableitung (Äquivalenzklassen, Grenzwerte, Entscheidungstabelle) und Security-Tests für den Import (#58); COV-06-Regressionstests (#50).
+- JaCoCo je Schicht bewertet (#44).
+- NFA-05 (erste 30 Vorschauen eines 1.000er-Albums in ≤ 2 s): macOS 10/10, Windows 9/10 ([macOS](docs/pruefprotokolle/V1.0_macOS_Abnahme_2026-11-29.md), [Windows](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md)).
+
+### Dokumentation
+
+- Block 2: User-Story-Backlog (#43), evolutionärer UI-Prototyp (#45).
+- Architektur: Schichtenbild, Pakettabelle und Klassendiagramm um Änderungskoordinator und Import ergänzt (#41).
+- Block 3: CRC-Karten und Klassendiagramm (#46), Sequenzdiagramm „Foto hinzufügen“ mit Duplikat-Fehlerpfad (#49), ADR-004 KI-Komponente mit Priorität Won't und KI-Review des Klassendiagramms (#41).
+- KI-Nachweise je Arbeitspaket unter `docs/ai-usage/` (#28); [Risikoanalyse](RISK_ANALYSIS.md) zur Release-Entscheidung.
+
+### Vor dem Update
+
+- **Datenordner sichern:** FrameVault schließen und den Datenordner kopieren, bevor eine neue Version zum ersten Mal startet – Windows `%LOCALAPPDATA%\FrameVault`, macOS `~/Library/Application Support/FrameVault`, Linux `~/.local/share/FrameVault`. Mit dieser Kopie lässt sich ein Update zurücknehmen (siehe [Risikoanalyse §4](RISK_ANALYSIS.md#4-rollout-migration-und-rollback)). Originaldateien verändert FrameVault nicht.
+- v1.0.0 liest Datenordner von v0.1.0 ohne Umwandlung (Formatversion 1).
+
+### Bekannte Einschränkungen
+
+- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht; gespeichert wird über „Speichern“ (#65).
+- NFA-05 ist auf dem Windows-Referenzlaptop mit geringer Reserve erfüllt: 9/10 Läufe ≤ 2 s, langsamster Lauf 2.040 ms; eine frühere gültige Serie erreichte nur 7/10. Auf schwächerer Hardware oder im Energiesparmodus kann das Öffnen großer Alben länger dauern. macOS: 10/10.
+- Ein Foto gehört genau einem Album; Mehrfachzuordnung, Tags und Filter folgen mit CR-1 in v1.1.0.
+- Keine KI-Funktion in der App (UD-08, ADR-004).
+- Start über `mvnw javafx:run`; kein Installer.
+- Manuell abgenommen auf je einem Windows- und macOS-Gerät; Linux nur über CI.
 
 ## [0.1.0] – 2026-11-11
 

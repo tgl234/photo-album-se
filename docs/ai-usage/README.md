@@ -44,6 +44,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | D6 – Koordinatorvertrag und Fake | [d6-koordinator-vertrag.md](d6-koordinator-vertrag.md) | Kurzangaben vom 10.11.2026 |
 | Block 3 – Review des Klassendiagramms, ADR-004 | [architektur-klassendiagramm-review.md](architektur-klassendiagramm-review.md) | Toms Nachweis vom 18.11.2026 mit übernommenen, verworfenen und zurückgestellten Vorschlägen |
 | PL-05 – Fehlerdialog-Umbruch (Tom, #65) | [pl-05-fehlerdialog-umbruch.md](pl-05-fehlerdialog-umbruch.md) | Ursache und Fix für abgeschnittene Dialogtexte bei 200 % Skalierung |
+| Release v1.0.0 – Release Notes und Risikoanalyse (Tom) | [release-v1.0.0.md](release-v1.0.0.md) | Entwurf CHANGELOG 1.0.0 und RISK_ANALYSIS.md |
 | NFA-05 – Windows-Messung (Tom) | [pl-02-nfa05-windows-messung.md](pl-02-nfa05-windows-messung.md) | Toms Nachweis vom 22.11.2026 zu Messbefehlen, Kalibrierfehlern und Auswertung |
 
 ## Historischer Kontext und diese Umstellung
