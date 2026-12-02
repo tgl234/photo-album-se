@@ -1,5 +1,67 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – CR-1-Persistenz: Format 2 und v1.0-Kompatibilität
+
+Basis main `cc59f9f`, Branch `feature/cr-1-persistenz-v1-1`, Windows 11,
+Temurin JDK 21.0.13, Maven Wrapper 3.9.11. Umsetzung/Abgrenzung:
+[ADR-005](docs/adr/ADR-005-datenformat-v2.md),
+[Datenvertrag §9](docs/DATENVERTRAG.md#9-persistenzschnittstelle-v11--cr-1-02122026).
+Sämtliche bisherigen Nachweise unterhalb dieses neuen Abschnitts bleiben erhalten.
+
+### Automatisierte Format- und Integritätsprüfung
+
+`Cr1PersistenzIntegrationTest`: **16 Tests erfolgreich**, echtes temporäres Dateisystem.
+Die [feste v1-Fixture](src/test/resources/persistenz/v1.0.0-bestand.json) wurde mit
+dem Serializer aus Release-Tag `v1.0.0` erzeugt; [Herkunft/Grenzen](src/test/resources/persistenz/README.md).
+
+| Anforderung / Verfahren | Prüffälle / Testmethoden |
+| --- | --- |
+| Pflicht-Datenübernahme, Äquivalenzklassen Alt-/Neuformat | `v10WirdVollstaendigUndOhneSchreibenGelesen`: drei Alben, zwei eigenständige gleichhashige Fotos, Texte einschließlich null/Unicode, Importlücken; Lesen lässt JSON bytegleich. `ersterCommitSichertV1BytesUndErhaeltKopienOriginalUndMetadaten`: erste Änderung über D6, v1-Backup bytegleich, Kopien und Original unverändert. |
+| CR-1.1, Formatfähigkeit (keine Dienstabnahme) | `v2RoundtripMitMehrerenUndKeinenZuordnungenUndTags`: mehrere und leere Zuordnungen, drei Tags einschließlich Unicode, neuer Speicher/Koordinator, wiederholte Startprüfung. |
+| CR-1.3, Persistenzschnittstelle | `metadatenaenderungenErhaltenZuordnungenUndTags`, `listenSindGekapseltUndDoppelteZuordnungenWerdenAbgelehnt`, `fehlendeTagsSindLeer`. Tag-Fachregeln aus #70 sind hier noch nicht angebunden. |
+| Strukturelle Integrität, Grenzwerte | `integritaetPrueftAuchDieZweiteZuordnungAufDuplikateUndKapazitaet`: Duplikat über zweite Zuordnung, Kapazität 1.000/1.001. |
+| Fehlerklassen / unzulässige Eingaben | `beschaedigteV2FelderWerdenNichtRepariertOderUeberschrieben`: neun getrennte Feldvarianten; `unbekannteOderFehlendeVersionUndDefektesJsonSperrenSchreiben`: sieben ungültige Dokumente, auch direkte Speicherung verweigert, Bytes erhalten. |
+| NFA-02, Fehler vor Commit | `speicherfehlerBeimUpgradeRolltZurueckAufExakteV1Bytes`: blockierte Tempdatei → NichtUebernommen, aktive v1-Bytes unverändert; erneutes Laden und Startprüfung. |
+
+### Automatisierte Koordinator-, Rollback- und Recovery-Prüfung
+
+- `unterbrochenesUpgradeVorCommitBelaesstV1UndKannErneutSpeichern`: gemischtes
+  v1/v2-Journal vor Commit, zunächst Schreibsperre, Recovery, erneuter erfolgreicher Versuch.
+- `unterbrochenesUpgradeNachCommitErhaeltV2UndBereinigtJournal`: aktive v2-Datei,
+  Journal noch VORBEREITET; bestätigten Commit anhand der Bytes erkennen, nicht zurücksetzen.
+- `bereinigungsfehlerNachUpgradeSperrtBisZumNeustart`: Übernommen/BereinigungAusstehend,
+  Sperre, erfolgreicher Wiederanlauf mit erhaltenen Zuordnungen/Tags.
+- `unklarerCommitUndBeschaedigterSnapshotBleibenGesperrt`: unklarer aktiver Stand
+  und beschädigter Snapshot, Recovery-Sperre und Journal bleiben erhalten.
+- `bestehendesV1JournalWirdWeiterVerarbeitet`: beide Snapshots noch Format 1,
+  Recovery schreibt den Bestand nicht ungefragt auf Format 2 um.
+- `fremdeDateisperreVerhindertAuchUpgrade`: keine Planung/Änderung unter fremder Sperre.
+- Bestehende `DateiAenderungskoordinatorTest` (18) und
+  `IntegrierteRecoveryIntegrationTest` (23) laufen unverändert mit dem neuen Writer.
+
+### Ausgeführte Läufe und Grenzen
+
+- Erster gezielter Lauf: 77 Tests, ein Fehler in der historischen Prüfpriorität
+  (unbekannte Albumreferenz muss vor doppelter Importposition gemeldet werden).
+  Prüfpriorität im Produktcode wiederhergestellt, bestehende Erwartung erhalten.
+- Anschließend `mvnw.cmd -B -Dtest=Cr1PersistenzIntegrationTest,JsonBestandSpeicherTest,BestandTest,BestandIntegritaetTest,DateiAenderungskoordinatorTest,IntegrierteRecoveryIntegrationTest test`:
+  **92/92 erfolgreich**, damals 15 neue Tests, Ende 18:54:28 Europe/Berlin.
+- Vollständiges `mvnw.cmd -B verify` nach Ergänzung des 16. neuen Tests:
+  **492 erfasst, 457 erfolgreich, 35 übersprungen**, keine Fehler/Fehlschläge,
+  BUILD SUCCESS, Ende 18:55:51. JaCoCo meldete alte Ausführungsdaten aus dem vorhandenen target.
+- Deshalb abschließend `mvnw.cmd -B clean verify`: **492 erfasst, 457 erfolgreich,
+  35 übersprungen**, keine Fehler/Fehlschläge, BUILD SUCCESS, Ende **18:57:51 Europe/Berlin**.
+  JaCoCo-Bericht neu erzeugt, keine Class-Mismatch-Warnungen. 34 separate UI-/Mess-Opt-ins
+  und der Windows-Steuerzeichenfall aus `ImportSicherheitTest` wurden übersprungen.
+
+Keine manuelle UI-Abnahme, kein echter Prozessabsturz/Stromausfall, keine neue
+NFA-05-Messung, kein macOS-Lauf und kein Zugriff auf Lennarts gesicherten Nutzerbestand.
+Neustart wird durch neue Adapter-/Koordinatorinstanzen und gespeicherte Journalzustände
+simuliert. Die v1-Fixture ist synthetisch und vom alten Serializer geschrieben.
+Die vollständigen fachlichen Mehrfachzuordnungs-/Löschfälle bleiben Toms Aufgabe;
+dieser Nachweis erklärt sie nicht für bestanden. Vor v1.1-Release sind außerdem
+Josephs Tag-Fachvalidierung und Niklas' UI-Anpassungen zu integrieren.
+
 ## 02.12.2026 – Fehlerdialog bei 200 % (#65, #66)
 
 - Windows, 200 % Skalierung: `FehlerDialogJavaFxTest` auf dem ersten Fix `10ffb34` rot (98,5 statt 118,5 px), auf `a918579` grün (2/2).

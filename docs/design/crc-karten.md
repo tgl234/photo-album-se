@@ -2,6 +2,11 @@
 
 Block 3 · Implementierungsstand `main` (`19660ff`, abgeglichen am 19.11.2026)
 
+Nachtrag 02.12.2026: Die strukturelle Fotozuordnung in `Bestand` berücksichtigt
+den CR-1-Persistenzanteil ([ADR-005](../adr/ADR-005-datenformat-v2.md)). Neue
+Zuordnungs-/Löschabläufe der Dienste bleiben Toms Folgearbeit; die übrigen
+Ablaufkarten beschreiben weiterhin v1.0.
+
 Die fünf Karten beschreiben Klassen, ihre Verantwortlichkeiten und die Klassen oder Schnittstellen, mit denen sie dafür zusammenarbeiten. [Anforderungen und Use Cases](../../REQUIREMENTS.md) · [Datenvertrag](../DATENVERTRAG.md)
 
 Die Abhängigkeiten und Multiplizitäten stehen im [Klassendiagramm](klassendiagramm.md).
@@ -19,7 +24,7 @@ Die Abhängigkeiten und Multiplizitäten stehen im [Klassendiagramm](klassendiag
 
 | Verantwortlichkeiten | Zusammenarbeit |
 | --- | --- |
-| Hält den unveränderlichen Gesamtbestand aus Alben, Fotos und der nächsten Importposition. Prüft IDs, eindeutige Albumnamen, gültige Fotozuordnungen und Importpositionen auch beim Erzeugen eines geladenen Bestands. | `Album` und `Photo` sind die Einträge. `Photo.albumId` verweist auf das zugehörige Album. `AlbumName` liefert den Schlüssel für den Namensvergleich. |
+| Hält den unveränderlichen Gesamtbestand aus Alben, Fotos und der nächsten Importposition. Prüft IDs, eindeutige Albumnamen, sämtliche Fotozuordnungen und Importpositionen auch beim Erzeugen eines geladenen Bestands. | `Album` und `Photo` sind die Einträge. `Photo.albumIds` verweist auf null bis mehrere vorhandene Alben. `AlbumName` liefert den Schlüssel für den Namensvergleich. |
 | Sucht Alben und Fotos, ermittelt Namenskollisionen und liefert Alben nach Erstellzeitpunkt sowie Fotos eines Albums nach Importposition. | `AlbumService` nutzt diese Abfragen für Albumverwaltung und Anzeige. `ImportService` ermittelt damit das Zielalbum und vorhandene Fotoeinträge. |
 | Prüft mit `pruefeHinzufuegen`, ob im Zielalbum bereits 1.000 Fotos oder ein Foto mit demselben SHA-256-Wert vorhanden sind. Wenn beides zutrifft, liefert die Methode beide Gründe (GR-03/04). `mitFoto` verwendet dieselbe Prüfung. | `ImportService` ruft die Prüfung beim Planen auf. `Bildgrenzen` definiert die Obergrenze. `Sha256` und `HinzufuegenFehler` repräsentieren Inhaltsschlüssel und Ablehnungsgründe. |
 | Erzeugt bei Änderungen eine neue Momentaufnahme. Beim Albumlöschen entfernt sie auch dessen Fotoeinträge. Bei Fototextänderungen sind nur Titel und Beschreibung änderbar. | `AlbumService` und `ImportService` verwenden den neuen `Bestand` in einem `Plan`. Geplante Dateioperationen führt der Koordinator aus. |

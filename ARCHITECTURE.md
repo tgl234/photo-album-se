@@ -81,7 +81,26 @@ flowchart TB
 
 Das [Klassendiagramm unter `docs/design/`](docs/design/klassendiagramm.md) zeigt Domäne, Anwendungsdienste, Ports und Dateiadapter. Die [CRC-Karten](docs/design/crc-karten.md) beschreiben die Verantwortlichkeiten der fünf Kernrollen.
 
-In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt mit CR-1 in v1.1.
+In v1.0 gehört jedes Foto zu genau einem Album. Der CR-1-Persistenzanteil führt
+`Photo.albumIds(): List<AlbumId>` und `Photo.tags(): List<String>` ein: beide
+Listen sind unveränderlich, Zuordnungen eindeutig und auch leer erlaubt. Globale
+Texte und Bilddaten bleiben am Foto. `Bestand` prüft Referenzen, Duplikate und
+Kapazität je zugeordnetem Album; die Albumabfragen zählen über Mitgliedschaft.
+Die fachlichen Zuordnungs-/Löschdienste sind weiterhin Toms Folgearbeit. Der
+veraltete Einzelalbum-Accessor ist nur für bestehende v1.0-Aufrufer verfügbar und
+lehnt Fotos ohne oder mit mehreren Zuordnungen ab. Das ist kein v1.1-Release.
+
+`JsonBestandSpeicher` liest Format 1 und 2 und schreibt nur Format 2. Alte Bestände
+werden beim Lesen nicht verändert. Erst eine Änderung unter D6 aktiviert v2 über
+die bestehende geprüfte Tempdatei, bytegenaue Sicherung und atomare Ersetzung.
+Das Journalformat und der Commitpunkt ändern sich nicht; v1-/v2-Snapshots werden
+mit denselben Integritätsregeln gelesen. Bildkopien und Originale sind von der
+Formatübernahme unberührt. Verfahren, Übergabeschnittstellen und Grenzen stehen
+in [ADR-005](docs/adr/ADR-005-datenformat-v2.md) und im
+[Datenvertrag §9](docs/DATENVERTRAG.md#9-persistenzschnittstelle-v11--cr-1-02122026).
+Die folgenden Löschsequenzen beschreiben weiterhin v1.0 und sind mit CR-1.2 durch
+Tom anzupassen. Joseph integriert die Tag-Fachvalidierung aus #70; der Adapter
+prüft bisher die Stringlistenstruktur.
 
 Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Block 3 (#42):** CRC-Karten und Klassendiagramm liegen unter `docs/design/`. Die [Sequenz „Foto hinzufügen“](docs/design/sequenz-foto-hinzufuegen.md) mit Duplikat-Fehlerpfad liegt ebenfalls dort.
 

@@ -108,8 +108,8 @@ class JsonBestandSpeicherTest {
         new JsonBestandSpeicher(ordner).speichern(Bestand.leer().mitAlbum(a).mitFoto(foto(a.id(), 1, hash(1))));
         String json = Files.readString(datei());
 
-        assertTrue(json.contains("\"formatVersion\" : 1"));
-        assertTrue(json.contains("\"albumId\""));
+        assertTrue(json.contains("\"formatVersion\" : 2"));
+        assertTrue(json.contains("\"albumIds\""));
         assertTrue(json.contains("\"description\" : null"));
         assertTrue(json.contains("\"createdAt\" : \"2026-11-05T09:15:00Z\""));
         assertFalse(json.contains(ordner.toString()));
@@ -150,7 +150,7 @@ class JsonBestandSpeicherTest {
 
     @Test
     void unbekannteVersionWirdGemeldet() throws IOException {
-        Files.writeString(datei(), "{\"formatVersion\":2,\"nextImportPosition\":1,\"albums\":[],\"photos\":[]}");
+        Files.writeString(datei(), "{\"formatVersion\":99,\"nextImportPosition\":1,\"albums\":[],\"photos\":[]}");
         byte[] vorher = Files.readAllBytes(datei());
         SpeicherFehler fehler = assertThrows(SpeicherFehler.class, () -> new JsonBestandSpeicher(ordner).laden());
         assertEquals(SpeicherFehler.Art.UNBEKANNTE_VERSION, fehler.art());

@@ -46,3 +46,21 @@ Nur wenn CR-1.1 bis CR-1.4 umgesetzt und getestet sind und Zeit bleibt. Die Migr
 ## Dokumentation / Durchführung
 
 Fachliche Detailanforderungen und testbare Kriterien stehen in `REQUIREMENTS.md` (UD-18 bis UD-22, GR-15/16; optionale Kriterien AK-MIG-01 bis AK-MIG-06). Technische Backup-, Aktivierungs-, Wiederanlauf- und Löschverfahren werden erst in `ARCHITECTURE.md`, konkrete Testumgebungen und Nachweise in `TESTING.md` festgelegt. Git-Releases `v1.0.0` und `v1.1.0` dokumentieren die schrittweise Entwicklung.
+
+### Persistenzanteil Robin (02.12.2026)
+
+Auf Basis von main `cc59f9f` und der vor Implementierung gelesenen separaten
+[Impact Analysis #68](https://github.com/tgl234/photo-album-se/pull/68): Format 2
+mit `albumIds[]` und `tags[]`, schreibfreies Einlesen von Format 1 und v2-Speicherung
+beim nächsten tatsächlichen Commit. Keine automatische Zusammenführung. Modell,
+strukturelle Integrität, Risiken, Alternativen und Übergang sind in
+[ADR-005](docs/adr/ADR-005-datenformat-v2.md) beschrieben; der
+[Datenvertrag §9](docs/DATENVERTRAG.md#9-persistenzschnittstelle-v11--cr-1-02122026)
+enthält die konkreten Schnittstellen. D6-Commitpunkt, Journal und Sperren bleiben
+erhalten. [TESTING.md](TESTING.md) enthält tatsächliche automatisierte Nachweise.
+
+Keine Übernahme der fachlichen Mehrfachzuordnung, globalen Importsuche und neuen
+Löschregeln von Tom; keine Releasevorbereitung oder Tags. Josephs eigenständige
+Tag-/Filterregeln (#70) werden nicht dupliziert; ihre Anbindung/Validierung ist
+vor der v1.1-Abnahme noch erforderlich. Ein vollständiger CR-1-Abschluss, ein
+Teamreview oder eine manuelle/macOS-/NFA-05-Abnahme wird damit nicht behauptet.
