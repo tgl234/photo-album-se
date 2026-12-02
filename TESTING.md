@@ -1,5 +1,12 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – Fehlerdialog bei 200 % (#65, #66)
+
+- Windows, 200 % Skalierung: `FehlerDialogJavaFxTest` auf dem ersten Fix `10ffb34` rot (98,5 statt 118,5 px), auf `a918579` grün (2/2).
+  Vollständiger `verify`: 476 Tests, 0 Fehler, 35 Opt-in übersprungen.
+- Von Hand: Der Fehlerdialog „Foto aus Album entfernen“ zeigt den vollständigen Text bis „Bitte versuche es erneut.“ (NFA-01). Das Rollback bleibt unverändert.
+  [Protokoll mit Screenshot](docs/pruefprotokolle/PL-05_Fehlerdialog_Windows200_2026-12-02.md)
+
 ## 29.11.–01.12.2026 – Windows-Abnahme für v1.0 (#14)
 
 Prüfcommit `7c2cdac`, Windows-Referenzgerät (Intel Core Ultra 7 155U, 32 GB, Windows 11 Home),
