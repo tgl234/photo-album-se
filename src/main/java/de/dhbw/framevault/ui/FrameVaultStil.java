@@ -1,14 +1,18 @@
 package de.dhbw.framevault.ui;
 
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
@@ -62,6 +66,15 @@ final class FrameVaultStil {
         DialogPane pane = dialog.getDialogPane();
         if (dialog instanceof Alert hinweis) {
             hinweis.setGraphic(null);
+            if (pane.getContent() == null) {
+                // #65: Der eingebaute Inhaltstext eines Alerts wird bei hoher Skalierung (Windows 200 %)
+                // nach der zweiten Zeile mit „…“ gekürzt. Ein eigenes umbrechendes Label meldet seine
+                // Höhe zuverlässig; Aufrufer mit eigenem Inhalt (setContent) bleiben unberührt.
+                Label text = dialogText(pane.getContentText());
+                text.textProperty().bind(pane.contentTextProperty());
+                text.getStyleClass().add("dialog-text");
+                pane.setContent(text);
+            }
         }
         anwenden(pane);
         pane.getStyleClass().add("framevault-dialog");
@@ -70,6 +83,11 @@ final class FrameVaultStil {
         titel.getStyleClass().add("dialog-titel");
         pane.setHeader(titel);
         pane.setPrefWidth(470);
+        // Fenster nie kleiner als der Inhalt, sonst schneidet JavaFX Text ab (#65).
+        pane.setMinHeight(Region.USE_PREF_SIZE);
+        // Die Startgröße des Dialogfensters berechnet JavaFX ohne die endgültige Breite; umbrechende
+        // Texte bekommen dadurch bei hoher Skalierung zu wenig Höhe. Nach dem Anzeigen nachmessen.
+        dialog.addEventHandler(DialogEvent.DIALOG_SHOWN, ereignis -> Platform.runLater(() -> vollstaendigZeigen(pane)));
         if (pane.getScene() != null) {
             pane.getScene().setFill(Color.TRANSPARENT);
         }
@@ -90,6 +108,33 @@ final class FrameVaultStil {
                 }
             });
         }
+    }
+
+    /**
+     * Vergrößert das Dialogfenster, bis Kopf und Inhalt ihre benötigte Höhe bei der tatsächlichen
+     * Breite haben (#65, NFA-01). Höchstens drei Durchgänge, weil sich der Umbruch nicht mehr ändert.
+     */
+    static void vollstaendigZeigen(DialogPane pane) {
+        for (int durchgang = 0; durchgang < 3; durchgang++) {
+            if (pane.getScene() == null || pane.getScene().getWindow() == null) {
+                return;
+            }
+            pane.applyCss();
+            pane.layout();
+            double fehlt = fehlendeHoehe(pane.getHeader()) + fehlendeHoehe(pane.getContent());
+            if (fehlt <= 0.5) {
+                return;
+            }
+            Window fenster = pane.getScene().getWindow();
+            fenster.setHeight(fenster.getHeight() + Math.ceil(fehlt));
+        }
+    }
+
+    private static double fehlendeHoehe(Node knoten) {
+        if (!(knoten instanceof Region bereich) || bereich.getWidth() <= 0) {
+            return 0;
+        }
+        return Math.max(0, bereich.prefHeight(bereich.getWidth()) - bereich.getHeight());
     }
 
     static Label dialogText(String text) {

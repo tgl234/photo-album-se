@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
-## [1.0.0] – 2026-12-0X
+## [1.0.0] – 2026-12-02
 
 Pflichtfunktionalität vollständig: Alben anlegen, anzeigen, umbenennen und löschen, Fotos importieren, anzeigen, betiteln, beschreiben und aus dem Album entfernen. Alle Änderungen laufen über einen Änderungskoordinator mit Journal und Wiederherstellung (D6). Abgenommen auf macOS (#63) und Windows (#64), NFA-05 auf beiden Plattformen erfüllt.
 
@@ -27,12 +27,12 @@ Pflichtfunktionalität vollständig: Alben anlegen, anzeigen, umbenennen und lö
 ### Behoben
 
 - Ein unklarer Speicherzustand beim Erstellen, Umbenennen, vor dem Löschen eines Albums oder vor einem Import sperrt jetzt alle weiteren Änderungen im gemeinsamen Koordinator, auch wenn die Datei ohne Neustart wieder lesbar wird (#60).
-- Hinweis- und Fehlerdialoge zeigen ihren Text vollständig. Unter Windows bei 200 % Skalierung wurde z. B. „Das Foto wurde nicht entfernt …“ nach „Bitte …“ abgeschnitten (#65, NFA-01).
+- Hinweis- und Fehlerdialoge zeigen ihren Text vollständig. Unter Windows bei 200 % Skalierung wurde z. B. „Das Foto wurde nicht entfernt …“ nach „Bitte …“ abgeschnitten (#65, #66, NFA-01).
 - NFA-Messläufe von Betriebsdateien isoliert (#40).
 
 ### Tests und Nachweise
 
-- 474 automatisierte Tests, davon 33 per Opt-in (JavaFX-Fenster, NFA-05-Werkzeug). Integrationstests mit echtem Dateisystem für Import, Löschen, Foto entfernen und 23 Fehler- und Wiederanlaufpfade (#37, #59).
+- 476 automatisierte Tests, davon 35 per Opt-in (JavaFX-Fenster, NFA-05-Werkzeug); der Dialogtest aus #66 lief unter Windows bei 200 % grün. Integrationstests mit echtem Dateisystem für Import, Löschen, Foto entfernen und 23 Fehler- und Wiederanlaufpfade (#37, #59).
 - Blackbox-Ableitung (Äquivalenzklassen, Grenzwerte, Entscheidungstabelle) und Security-Tests für den Import (#58); COV-06-Regressionstests (#50).
 - JaCoCo je Schicht bewertet (#44).
 - NFA-05 (erste 30 Vorschauen eines 1.000er-Albums in ≤ 2 s): macOS 10/10, Windows 9/10 ([macOS](docs/pruefprotokolle/V1.0_macOS_Abnahme_2026-11-29.md), [Windows](docs/pruefprotokolle/V1.0_Windows_Abnahme_2026-12-01.md)).
@@ -40,6 +40,7 @@ Pflichtfunktionalität vollständig: Alben anlegen, anzeigen, umbenennen und lö
 ### Dokumentation
 
 - Block 2: User-Story-Backlog (#43), evolutionärer UI-Prototyp (#45).
+- Architektur: Schichtenbild, Pakettabelle und Klassendiagramm um Änderungskoordinator und Import ergänzt (#41).
 - Block 3: CRC-Karten und Klassendiagramm (#46), Sequenzdiagramm „Foto hinzufügen“ mit Duplikat-Fehlerpfad (#49), ADR-004 KI-Komponente mit Priorität Won't und KI-Review des Klassendiagramms (#41).
 - KI-Nachweise je Arbeitspaket unter `docs/ai-usage/` (#28); [Risikoanalyse](RISK_ANALYSIS.md) zur Release-Entscheidung.
 
