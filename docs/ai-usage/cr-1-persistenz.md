@@ -61,3 +61,26 @@ Testfehler. Anschließend Clean Verify mit denselben Ergebnissen und sauberem
 JaCoCo-Bericht; Details einschließlich Fehlversuch und Grenzen in [TESTING](../../TESTING.md).
 Diff gegen main geprüft; alte Testnachweise bleiben erhalten. Unabhängiges
 Teamreview und CI sind gesonderte Schritte und werden nicht als eigene Freigabe ausgegeben.
+
+## Arbeitsauftrag v2 – Abgleich #68 und Lennarts Review (02.12.2026)
+
+> Aktuellen Impact-Analysis-Entwurf und Lennarts Hinweise berücksichtigen:
+> v2 mit albumIds/String-Tags, v1 lesen, erster v2-Commit mit Journal/Rollback/Recovery,
+> alte doppelte Bildkopien ohne Zusammenführung, eigenständig kompilierbarer PR.
+> Nur Persistenzanteil, Tests/Dokumentation und bestehenden Feature-PR aktualisieren;
+> kein Merge ohne unabhängiges Review.
+
+Entwurf `c4cc696` und alle drei Inline-Hinweise sowie Changes-requested-Review
+von `Nufner` über die GitHub-API gelesen. Keine Freigabe daraus abgeleitet.
+Die bestehende Implementierung erfüllt die Formatvorgabe; kein neuer Produktions-
+oder Dienstcode nötig. Ergänzt wurden 15 technische Plan-/Recovery-Fälle mit realen
+JPEG-Kopien, Prüfung des tatsächlich erzeugten Journals, unverändertem zweitem
+Altduplikat, Null-Bildoperationen bei reinen Zuordnungsplänen, Rollback bei
+Speicherfehlern, Bereinigungsfehler und simulierter Abbruch nach physischem Verschieben.
+Zusätzlich Backup-Schreibfehler beim ersten Upgrade und unveränderter v1-Plan.
+
+Bewusst keine ID-Auswahl für Toms künftigen Import erfunden: #68 enthält dazu
+eine offene Reviewfrage. Kein Zugriff auf Lennarts persönliches Backup behauptet.
+Die alten Dienste werden auf sicheren Abbruch bei mehreren/keinen Zuordnungen
+geprüft, nicht als CR-1.2-Implementierung ausgegeben. Ergebnisse des erneuten
+vollständigen Verify stehen im neuen datierten Abschnitt von TESTING.md.

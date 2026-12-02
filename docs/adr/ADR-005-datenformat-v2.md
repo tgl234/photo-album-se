@@ -76,3 +76,40 @@ kein dauerhaftes Vollbackup der Bilder.
 Ein unklarer Journalzustand sperrt weitere Änderungen und bleibt zur Diagnose
 erhalten. Keine automatische Übernahme beschädigter JSON-Dateien aus `.bak` und
 keine neue automatische Löschbereinigung. Tests/Nachweise: [TESTING.md](../../TESTING.md).
+
+## Abgleich mit Lennarts Review zu #68 (02.12.2026)
+
+Geprüfter Entwurf: `c4cc6969f87b4083ebaa71c0ea59820604df3198`. Lennarts
+[Review](https://github.com/tgl234/photo-album-se/pull/68#pullrequestreview-6156030084)
+steht auf Changes requested; eine erfolgte Abstimmung der drei offenen Punkte
+wird nicht behauptet. Persistenzentscheidungen und offene Dienstentscheidung:
+
+1. **Alte Inhaltsduplikate** ([Hinweis](https://github.com/tgl234/photo-album-se/pull/68#discussion_r4773613687)):
+   v1-Fotos bleiben auch nach dem ersten v2-Commit eigenständige Einträge mit ihren
+   IDs, Bildkopien und Texten. Der Speicher wählt bei gleichem Hash keine Foto-ID,
+   sortiert nicht um und vereinigt keine Metadaten. Eine zusätzliche Zuordnung in
+   einem vorgegebenen Plan betrifft ausschließlich die darin explizit genannte ID;
+   der zweite gleichhashige Eintrag bleibt unverändert. **Noch offen in #68:**
+   Welche ID soll Toms künftiger Importdienst bei mehreren Alt-Einträgen für ein
+   drittes Album wählen? Keine implizite Regel „erster Listeneintrag“ oder
+   „erster Import“ in diesem PR. Zielalbum-Duplikat/Kapazität müssen vor der
+   Zuordnung geprüft werden; UC-13 ohne Original und AK-CR-1.5/1.6 gehören zu Toms Tests.
+2. **Journal und Dateioperationen** ([Hinweis](https://github.com/tgl234/photo-album-se/pull/68#discussion_r4773613690)):
+   Das tatsächlich vom Koordinator geschriebene Journal wird im Test dekodiert:
+   ALT ist bytegleich mit aktivem v1, NEU mit dem bestätigten v2-Stand. Reines
+   Lesen, Startprüfung und ein unveränderter Plan schreiben nichts um. Tests
+   unterscheiden reine Zuordnungs-/Album-Snapshots (`Plan.nurBestand`, null
+   Bildoperationen) von endgültigem Löschen eines nicht zugeordneten Fotos
+   (`Plan.mitEntfernen`, eine reversible Verschiebung). Für beide Planarten
+   werden Speicherfehler, Bereinigungsfehler und Wiederanlauf geprüft, für die
+   physische Löschung zusätzlich ein Abbruch nach der Verschiebung.
+3. **Eigenständiger Schritt 1** ([Hinweis](https://github.com/tgl234/photo-album-se/pull/68#discussion_r4773613700)):
+   Branch/Build benötigen weder Toms Schritt 2/3 noch Josephs #70. Vorhandene
+   Einzelalbum-Konstruktoren und der nur für Einzelzuordnung gültige Accessor
+   halten bestehende Aufrufer kompilierbar. Der Import erzeugt bis Schritt 2/3
+   weiterhin eigene Kopien, die bestehenden Löschdienste verwenden bei
+   Einzelzuordnung weiterhin die v1.0-Regeln. Bei mehreren/keinen Zuordnungen
+   brechen diese alten Dienstpfade vor Journal- und Bildänderungen ab; das wird
+   mit echten Diensten getestet. Das ist ein technisch separat prüfbarer
+   Zwischenstand, keine fachliche CR-1.2-Freigabe. Unabhängiges Review und grüne
+   Plattform-CI sind vor dem Merge erforderlich und werden nicht ersetzt.

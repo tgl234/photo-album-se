@@ -64,3 +64,12 @@ Löschregeln von Tom; keine Releasevorbereitung oder Tags. Josephs eigenständig
 Tag-/Filterregeln (#70) werden nicht dupliziert; ihre Anbindung/Validierung ist
 vor der v1.1-Abnahme noch erforderlich. Ein vollständiger CR-1-Abschluss, ein
 Teamreview oder eine manuelle/macOS-/NFA-05-Abnahme wird damit nicht behauptet.
+
+Nachtrag zum [Review von Lennart in #68](https://github.com/tgl234/photo-album-se/pull/68#pullrequestreview-6156030084):
+Der Format-PR bleibt unabhängig von den Dienstanpassungen baubar. Zusätzliche
+Plan-/Recovery-Tests unterscheiden Zuordnungsvorgänge ohne Bildoperationen von
+endgültiger physischer Löschung und prüfen das tatsächlich erzeugte v1-ALT/v2-NEU-Journal.
+Die für den späteren Import offene Auswahl zwischen mehreren gleichhashigen
+v1-Foto-IDs bleibt bei Tom/Team; die Persistenz erhält alle Einträge unverändert.
+Abgleich jedes Reviewpunkts und Übergangssemantik: [ADR-005](docs/adr/ADR-005-datenformat-v2.md).
+Die offenen Reviewthreads in #68 werden damit nicht als entschieden/erledigt erklärt.

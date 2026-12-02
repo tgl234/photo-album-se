@@ -316,3 +316,21 @@ Die gemeinsame Integration dieser Fachvalidierung ist vor der CR-1.3-Abnahme erf
 Automatische Deduplikation und Metadatenzusammenführung werden nicht implementiert.
 Ein manuelles Downgrade auf v1.0 benötigt eine vollständige passende Datensicherung;
 v1.0 liest Format 2 nicht. Tests: [CR-1-Nachweis](../TESTING.md).
+
+### Abgrenzung nach Review #68
+
+Der Abgleich mit Entwurf `c4cc696` und den drei Hinweisen von Lennart steht in
+[ADR-005](adr/ADR-005-datenformat-v2.md#abgleich-mit-lennarts-review-zu-68-02122026).
+Persistenz führt bei mehreren v1-Foto-IDs gleichen Inhalts weder eine Auswahl
+noch eine Zusammenführung durch. Der zukünftige Importdienst muss die in #68
+noch offene Auswahlregel festlegen und Zielalbum-Duplikat/Kapazität prüfen.
+UC-13 und AK-CR-1.5/1.6 sind keine Abnahme dieses Format-PR.
+
+Bis Toms Dienstanpassung gelten für einzelne Zuordnungen weiterhin die
+v1.0-Import-/Löschabläufe. Bei Mehrfach-/Nichtzuordnung lehnt der alte Accessor
+die Operation vor Dateiänderungen ab. Tests des Speichers können bereits
+v2-Snapshots verarbeiten; sie aktivieren keine neue fachliche Zuordnungsfunktion.
+Reine Zuordnungs-/Albumänderungen müssen später mit `Plan.nurBestand` ohne
+Kopielöschung ausgeführt werden, endgültiges Löschen separat mit
+`Plan.mitEntfernen` für ein nicht zugeordnetes Foto. Dieser PR prüft die technische
+Verarbeitung solcher bereits berechneter Pläne ohne Toms Dienste zu implementieren.

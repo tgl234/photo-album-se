@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static de.dhbw.framevault.TestDaten.album;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -215,10 +217,11 @@ class Cr1PersistenzIntegrationTest {
         }
     }
 
-    @Test void speicherfehlerBeimUpgradeRolltZurueckAufExakteV1Bytes() throws IOException {
+    @ParameterizedTest @ValueSource(strings = {".tmp", ".bak"})
+    void speicherfehlerBeimUpgradeRolltZurueckAufExakteV1Bytes(String rest) throws IOException {
         Bestand alt = alterBestand();
         // Nichtleeres Verzeichnis verhindert das Schreiben und die Temp-Bereinigung deterministisch.
-        Path temp = Files.createDirectory(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".tmp"));
+        Path temp = Files.createDirectory(ordner.resolve(JsonBestandSpeicher.DATEINAME + rest));
         Files.writeString(temp.resolve("belegt"), "unverändert");
         var ergebnis = new DateiAenderungskoordinator(ordner)
                 .ausfuehren(b -> Plan.nurBestand(geteilt(b), "v2"));
@@ -228,6 +231,17 @@ class Cr1PersistenzIntegrationTest {
         assertEquals(alt, speicher().laden());
         assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json")));
         assertEquals(StartZustand.BEREIT, new DateiAenderungskoordinator(ordner).beimStartPruefen());
+    }
+
+    @Test void unveraenderterDienstplanSchreibtV1NichtUm() throws IOException {
+        Bestand alt = alterBestand();
+        var k = new DateiAenderungskoordinator(ordner);
+        assertInstanceOf(AenderungsErgebnis.Abgeschlossen.class,
+                k.ausfuehren(b -> Plan.nurBestand(b, "unverändert")));
+        assertArrayEquals(v1(), Files.readAllBytes(datei()));
+        assertFalse(Files.exists(ordner.resolve(JsonBestandSpeicher.DATEINAME + ".bak")));
+        assertFalse(Files.exists(ordner.resolve("framevault-aenderung.json")));
+        assertEquals(alt, speicher().laden());
     }
 
     private void journal(byte[] alt, byte[] neu) throws IOException {

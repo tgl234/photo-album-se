@@ -1,5 +1,67 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – CR-1-Format-PR: Abgleich #68 und Lennarts Review
+
+Ausgangspunkt PR #71 bei `347ae4a`, main weiterhin `cc59f9f`. Entwurf #68 bei
+`c4cc696` und Lennarts Review einschließlich aller drei Inline-Hinweise gelesen.
+[Abgleich und offene Entscheidungen](docs/adr/ADR-005-datenformat-v2.md#abgleich-mit-lennarts-review-zu-68-02122026).
+Keine Produktionsquellen, Anwendungsdienste oder Abhängigkeiten gegenüber
+`347ae4a` geändert; keine Übernahme aus Toms oder Josephs Branch. Der Format-PR
+bleibt separat baubar. Historische Nachweise unten unverändert erhalten.
+
+### Format und v1-Kompatibilität
+
+`Cr1PersistenzIntegrationTest` jetzt **18 erfolgreiche Fälle**: zusätzlich
+Backup-Schreibfehler (`.bak`) beim ersten v2-Commit und ein unveränderter D6-Plan,
+der v1 bytegleich belässt und weder Backup noch Journal anlegt. Die v1-Einlese-
+und v2-Roundtripfälle mit `albumIds`/String-Tags bleiben aktiv.
+
+### Journal, Rollback und Recovery
+
+`Cr1PlanRecoveryIntegrationTest`: **15 neue erfolgreiche Fälle**, aus vier
+Planvarianten mit je drei Prüfungen und drei separaten Schutz-/Abbruchfällen.
+Ausgangsdaten: v1-Fixture mit zwei gleichhashigen Foto-IDs, eigenen JPEG-Kopien,
+verschiedenen Texten, echtem Original und passenden Hash-/Größenangaben.
+Snapshots werden im Test vorgegeben; keine fachlichen CR-1-Dienste implementiert.
+
+| #59-Regressionsbereich / geänderter Plan ab CR-1 | Technischer Nachweis im neuen Test |
+| --- | --- |
+| IMPORT: neuer Inhalt weiter mit `Plan.mitNeuerKopie`; bereits verwalteter Inhalt später reine Zuordnung | Neue-Inhalt-Regressionsfälle bleiben unverändert in `IntegrierteRecoveryIntegrationTest`. Vorgabe ZUORDNUNG_ERGAENZEN speichert explizite Foto-ID nach C, erhält beide alten Kopien und sämtliche Metadaten des zweiten Eintrags. Die Auswahl der Foto-ID bei mehreren Altkandidaten bleibt offene Dienstentscheidung. |
+| ALBUM_LOESCHEN: zuvor physische Entfernung, künftig `Plan.nurBestand` ohne Zuordnung zum entfernten Album | Vorgabe ALBUM_ENTFERNEN erhält beide Fotos und Bildkopien, null Bildoperationen. |
+| FOTO_ENTFERNEN: zuvor physische Entfernung, künftig `Plan.nurBestand` nur für die Zuordnung | Vorgabe ZUORDNUNG_ENTFERNEN erhält Foto/Tags/Texte und Bildkopie auch ohne letzte Zuordnung, null Bildoperationen. |
+| Physische Entfernung künftig eigener Vorgang für nicht zugeordnetes Foto: `Plan.mitEntfernen` | Vorgabe ENDGUELTIG_LOESCHEN entfernt ausschließlich eine Foto-ID und Kopie; zweites Altduplikat und Original bleiben unverändert. Abbruch nach reversibler Verschiebung wird beim Wiederanlauf zurückgerollt. |
+
+Für **jede der vier Planvarianten** geprüft: erfolgreicher Commit und Neustart,
+Schreibfehler mit bytegleichem alten JSON und unveränderten Kopien nach Rollback,
+Bereinigungsfehler mit Schreibsperre und erfolgreicher Recovery. Das tatsächlich
+erzeugte Journal wird ausgelesen: `altJson` enthält exakt die vorherigen aktiven
+Bytes, `neuJson` exakt die neue aktive Datei, Bildmanifest leer bei reinen
+Zuordnungsvorgängen. Die ersten drei Varianten wechseln v1 → v2; endgültiges
+Löschen beginnt mit einem nicht zugeordneten v2-Foto. Die bereits vorhandenen
+gemischten Journaltests decken Wiederanlauf vor/nach Commit ab.
+
+Weitere Schutzprüfungen: Ein Plan darf keine weiterhin referenzierte Bildkopie
+entfernen. Alte Album-/Foto-Löschdienste mit null/mehreren Zuordnungen brechen
+unter dem Koordinator vor Journal-/Dateiänderungen ab. Das ist die explizite
+Übergangssemantik bis Toms Dienstanpassung, keine CR-1.2-Abnahme.
+
+### Eigenständiger Build und ausgeführte Läufe
+
+- Gezielter Vorlauf: `mvnw.cmd -B -Dtest=Cr1PlanRecoveryIntegrationTest,Cr1PersistenzIntegrationTest,IntegrierteRecoveryIntegrationTest test`:
+  **54/54 erfolgreich**, damals noch 16 Fälle in der bisherigen Persistenzklasse,
+  Ende 19:20:28 Europe/Berlin.
+- Anschließend mit allen Ergänzungen `mvnw.cmd -B clean verify` auf Windows 11,
+  Temurin 21.0.13/Maven 3.9.11: **509 erfasst, 474 erfolgreich, 35 vorhandene
+  Opt-in-/Plattformfälle übersprungen**, keine Fehler/Fehlschläge, BUILD SUCCESS,
+  Ende **19:22:13 Europe/Berlin**. JaCoCo-Bericht erfolgreich erzeugt.
+- Der PR umfasst damit **33 Format-/Plan-Integrationstestfälle**, davon 17 zusätzlich
+  gegenüber `347ae4a`. Bestehende v1.0-Dienst- und Recoverytests sind unverändert.
+
+Weiter offen: unabhängiges Review und GitHub-CI am aktualisierten Head, echte
+Altbestand-Gegenprobe durch Lennart, Toms Dienstabnahmen UC-13/AK-CR-1.5/1.6
+und die Auswahlregel für alte Inhaltsduplikate sowie Josephs Tag-Fachvalidierung.
+Keine manuelle UI-/macOS-/NFA-05-Freigabe oder echte Prozessabstürze behauptet.
+
 ## 02.12.2026 – CR-1-Persistenz: Format 2 und v1.0-Kompatibilität
 
 Basis main `cc59f9f`, Branch `feature/cr-1-persistenz-v1-1`, Windows 11,
