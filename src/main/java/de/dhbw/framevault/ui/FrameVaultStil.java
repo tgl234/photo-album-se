@@ -9,6 +9,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
@@ -62,6 +63,15 @@ final class FrameVaultStil {
         DialogPane pane = dialog.getDialogPane();
         if (dialog instanceof Alert hinweis) {
             hinweis.setGraphic(null);
+            if (pane.getContent() == null) {
+                // #65: Der eingebaute Inhaltstext eines Alerts wird bei hoher Skalierung (Windows 200 %)
+                // nach der zweiten Zeile mit „…“ gekürzt. Ein eigenes umbrechendes Label meldet seine
+                // Höhe zuverlässig; Aufrufer mit eigenem Inhalt (setContent) bleiben unberührt.
+                Label text = dialogText(pane.getContentText());
+                text.textProperty().bind(pane.contentTextProperty());
+                text.getStyleClass().add("dialog-text");
+                pane.setContent(text);
+            }
         }
         anwenden(pane);
         pane.getStyleClass().add("framevault-dialog");
@@ -70,6 +80,8 @@ final class FrameVaultStil {
         titel.getStyleClass().add("dialog-titel");
         pane.setHeader(titel);
         pane.setPrefWidth(470);
+        // Fenster nie kleiner als der Inhalt, sonst schneidet JavaFX Text ab (#65).
+        pane.setMinHeight(Region.USE_PREF_SIZE);
         if (pane.getScene() != null) {
             pane.getScene().setFill(Color.TRANSPARENT);
         }

@@ -10,6 +10,7 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ### Behoben
 
+- Hinweis- und Fehlerdialoge zeigen ihren Text vollständig. Unter Windows bei 200 % Skalierung wurde z. B. „Das Foto wurde nicht entfernt …“ nach „Bitte …“ abgeschnitten (#65, NFA-01).
 - Unklarer Speicherzustand beim Erstellen, Umbenennen, vor dem Löschen eines Albums oder vor einem Import sperrt jetzt wie „Wiederherstellung erforderlich“ alle weiteren Änderungen im gemeinsamen Änderungskoordinator, auch wenn die Datei ohne Neustart wieder lesbar wird; vorher blieben Albumformular und Dienste bedienbar (Befund aus #59, PL-02).
 
 ### Dokumentation
