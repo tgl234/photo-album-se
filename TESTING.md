@@ -1,5 +1,24 @@
 # FrameVault – Testprotokoll
 
+## 02.12.2026 – CR-1.3/1.4: Tag-Regeln und Tagfilter (Domäne)
+
+Basis main `cc59f9f` (v1.0.0). Neue Domänenklassen `Tag`, `FotoTags` und `TagFilter`; noch nicht an `Photo`, Speicherformat oder Oberfläche angebunden (folgt mit dem v1.1-Format von Robin und Niklas' Oberfläche).
+
+| Akzeptanzkriterium | Verfahren | Testmethode |
+| --- | --- | --- |
+| AK-CR-1.3a (fünfter Tag, Tag entfernen) | Äquivalenzklassen | `FotoTagsTest.fuenfterTagWirdZugewiesen`, `vorhandenerTagWirdEntfernt` |
+| AK-CR-1.3b (sechster Tag, „PARIS“, 0/21 Zeichen; 1/20 Zeichen zulässig) | Grenzwerte 0/1/20/21 Zeichen und 5/6 Tags | `FotoTagsTest.sechsterTagWirdAbgelehntUndBestandBleibt`, `gleicherTagInAndererSchreibweiseWirdAbgelehnt`, `ohneTagsBeginntLeerUndNimmtGenauFuenfAuf`; `TagTest.leererTagWirdAbgelehnt`, `einZeichenIstZulaessig`, `zwanzigZeichenSindZulaessig`, `einundzwanzigZeichenWerdenAbgelehnt` |
+| AK-CR-1.3c (inneres Leerzeichen, 20/21 Zeichen) | Grenzwerte | `TagTest.inneresLeerzeichenZaehltMitZwanzigZeichen`, `inneresLeerzeichenZaehltMitEinundzwanzigZeichen` |
+| AK-CR-1.3d („  New York  “, nur Leerraum) | Äquivalenzklassen | `TagTest.randLeerraumWirdEntfernt`, `tagNurAusLeerraumWirdAbgelehnt` |
+| AK-CR-1.4 („Paris“ 2 Treffer, „Berlin“ 0) | Äquivalenzklassen | `TagFilterTest.filterNachParisZeigtGenauDiePassendenFotos`, `filterOhnePassendesFotoLiefertNullTreffer` |
+| AK-CR-1.4b („ד hebt Filter auf, 4 Treffer, Tags bleiben) | Zustandsübergang | `TagFilterTest.aufhebenZeigtWiederAlleFotosUndLaesstTagsUnveraendert` |
+
+Festgelegt und getestet, wo die Anforderungen offen sind: Der Vergleich ohne Groß-/Kleinschreibung ist unabhängig von der Systemsprache („TITEL“ = „titel“ auch unter Türkisch) und behandelt „Straße“ = „STRASSE“. Der Filter passt nur auf ganze Tags, nicht auf Teilwörter („Par“ findet „Paris“ nicht). Gespeicherte Tagbestände mit mehr als fünf oder doppelten Tags werden beim Bauen abgelehnt statt gekürzt.
+
+**Nicht abgedeckt:** „Nach erneutem Laden“ und „in A und B derselbe Tagbestand“ aus AK-CR-1.3a sowie die Anzeige der Trefferzahl brauchen Speicherformat, Mehrfachzuordnung und Oberfläche; die Integrations- und Oberflächentests folgen mit der Anbindung.
+
+**Ausführung 02.12.2026:** Windows 11, OpenJDK 25 (Ziel Java 21). Gezielt `TagTest` (13), `FotoTagsTest` (14), `TagFilterTest` (10) grün; `.\mvnw.cmd -q clean verify` mit 513 Tests, 0 Fehlern, 35 übersprungen (bekannte Opt-ins), Ende 18:40:19 Europe/Berlin.
+
 ## 02.12.2026 – Fehlerdialog bei 200 % (#65, #66)
 
 - Windows, 200 % Skalierung: `FehlerDialogJavaFxTest` auf dem ersten Fix `10ffb34` rot (98,5 statt 118,5 px), auf `a918579` grün (2/2).
