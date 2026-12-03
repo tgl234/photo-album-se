@@ -22,7 +22,12 @@ public class RegelVerletzung extends IllegalArgumentException {
         TITEL_ZU_LANG,
         BESCHREIBUNG_ZU_LANG,
         HINZUFUEGEN_ABGELEHNT,
-        BESTAND_UNGUELTIG
+        BESTAND_UNGUELTIG,
+        TAG_LEER,
+        TAG_ZU_LANG,
+        TAG_VERGEBEN,
+        ZU_VIELE_TAGS,
+        TAG_NICHT_GEFUNDEN
     }
 
     private static final long serialVersionUID = 1L;

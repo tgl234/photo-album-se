@@ -7,8 +7,13 @@ import de.dhbw.framevault.domain.Bestand;
 import de.dhbw.framevault.domain.BildPfad;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.RegelVerletzung;
+import de.dhbw.framevault.domain.Tag;
+import de.dhbw.framevault.domain.TagFilter;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -73,6 +78,33 @@ public class AlbumService {
             throw albumNichtGefunden();
         }
         return bestand.fotosVon(albumId);
+    }
+
+    /**
+     * Fotos eines Albums nach Tag gefiltert (UC-11, CR-1.4), in Importreihenfolge. Die
+     * Trefferzahl ist die Größe der Liste; {@link TagFilter#keiner()} liefert alle Fotos.
+     * Nur lesend: Filtern und Aufheben ändern nichts (A-10).
+     */
+    public List<Photo> fotosVon(AlbumId albumId, TagFilter filter) {
+        Objects.requireNonNull(filter, "Der Filter darf nicht fehlen.");
+        return filter.anwenden(fotosVon(albumId), Photo::fotoTags);
+    }
+
+    /**
+     * Alle Tags der Fotos eines Albums, etwa zur Auswahl des Filters: je Bedeutung einmal
+     * (ohne Groß-/Kleinschreibung) in der Schreibweise des ersten Vorkommens, alphabetisch.
+     */
+    public List<Tag> tagsIn(AlbumId albumId) {
+        List<Tag> gefunden = new ArrayList<>();
+        for (Photo foto : fotosVon(albumId)) {
+            for (Tag tag : foto.fotoTags().alle()) {
+                if (gefunden.stream().noneMatch(tag::gleichBedeutend)) {
+                    gefunden.add(tag);
+                }
+            }
+        }
+        gefunden.sort(Comparator.comparing(tag -> tag.wert().toLowerCase(Locale.ROOT)));
+        return List.copyOf(gefunden);
     }
 
     /** Fotos ohne Albumzuordnung nach Importreihenfolge (GR-13/GR-16 ab v1.1). */

@@ -11,6 +11,7 @@ import de.dhbw.framevault.domain.HinzufuegenFehler;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
 import de.dhbw.framevault.domain.RegelVerletzung;
+import de.dhbw.framevault.domain.Tag;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -311,6 +312,35 @@ public class ImportService {
         Objects.requireNonNull(eingabe, "Die Eingabe darf nicht fehlen.");
         Optional<FotoBeschreibung> beschreibung = FotoBeschreibung.aus(eingabe);
         return aendere(fotoId, foto -> foto.mitBeschreibung(beschreibung));
+    }
+
+    /**
+     * Weist dem Foto einen Tag zu (UC-10, CR-1.3, GR-14). Tags gehören zum Foto und gelten in
+     * allen zugeordneten Alben (AK-CR-1.3a).
+     *
+     * @return Ergebnis des Koordinators; bei Übernahme mit dem gespeicherten Foto
+     * @throws RegelVerletzung mit {@code TAG_LEER}, {@code TAG_ZU_LANG}, {@code TAG_VERGEBEN},
+     *                         {@code ZU_VIELE_TAGS} oder {@code FOTO_NICHT_GEFUNDEN}; nichts wird gespeichert
+     * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird gespeichert
+     */
+    public AenderungsErgebnis<Photo> tagHinzufuegen(PhotoId fotoId, String eingabe) {
+        Objects.requireNonNull(eingabe, "Die Eingabe darf nicht fehlen.");
+        Tag tag = new Tag(eingabe);
+        return aendere(fotoId, foto -> foto.mitFotoTags(foto.fotoTags().mit(tag)));
+    }
+
+    /**
+     * Entfernt einen Tag vom Foto, unabhängig von der Schreibweise (UC-10, CR-1.3).
+     *
+     * @return Ergebnis des Koordinators; bei Übernahme mit dem gespeicherten Foto
+     * @throws RegelVerletzung mit {@code TAG_NICHT_GEFUNDEN}, {@code TAG_LEER}, {@code TAG_ZU_LANG}
+     *                         oder {@code FOTO_NICHT_GEFUNDEN}; nichts wird gespeichert
+     * @throws SpeicherFehler  wenn der Bestand nicht geladen werden kann; nichts wird gespeichert
+     */
+    public AenderungsErgebnis<Photo> tagEntfernen(PhotoId fotoId, String eingabe) {
+        Objects.requireNonNull(eingabe, "Die Eingabe darf nicht fehlen.");
+        Tag tag = new Tag(eingabe);
+        return aendere(fotoId, foto -> foto.mitFotoTags(foto.fotoTags().ohne(tag)));
     }
 
     /**

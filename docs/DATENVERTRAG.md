@@ -313,6 +313,22 @@ verwenden. Der vorliegende Persistenzadapter prüft die Struktur, implementiert 
 keine zweite Fassung von Trimmen, 5-Tag-Grenze oder case-insensitiver Eindeutigkeit.
 Die gemeinsame Integration dieser Fachvalidierung ist vor der CR-1.3-Abnahme erforderlich.
 
+**Umgesetzt (Joseph, #70, 03.12.2026):** Der `Photo`-Konstruktor prüft die Stringliste mit
+`FotoTags.von(...)` und speichert die bereinigte Schreibweise. Ungültige Tags beim Laden
+(mehr als fünf, doppelt ohne Groß-/Kleinschreibung, leer, über 20 Zeichen) führen damit zu
+`SpeicherFehler.BESCHAEDIGT`, nicht zu einer Kürzung. Für die Oberfläche (Niklas):
+
+| Aufruf | Zweck | Ablehnung |
+| --- | --- | --- |
+| `ImportService.tagHinzufuegen(PhotoId, String)` | Tag zuweisen (UC-10), über den Koordinator | `RegelVerletzung` `TAG_LEER`, `TAG_ZU_LANG`, `TAG_VERGEBEN`, `ZU_VIELE_TAGS`, `FOTO_NICHT_GEFUNDEN`; Meldung ist für Nutzer:innen formuliert |
+| `ImportService.tagEntfernen(PhotoId, String)` | Tag entfernen, Schreibweise egal | `TAG_NICHT_GEFUNDEN`, `FOTO_NICHT_GEFUNDEN` |
+| `AlbumService.fotosVon(AlbumId, TagFilter)` | Gefilterte Albumansicht (UC-11); Trefferzahl = Listengröße | `ALBUM_NICHT_GEFUNDEN` |
+| `AlbumService.tagsIn(AlbumId)` | Auswahl für den Filter: jeder Tag einmal, alphabetisch | `ALBUM_NICHT_GEFUNDEN` |
+| `TagFilter.nach(new Tag(...))`, `aufheben()`, `Photo.fotoTags()` | Filterzustand und „ד (A-10); reine Anzeige | – |
+
+Tagänderungen liefern `AenderungsErgebnis<Photo>` wie Titel und Beschreibung und sind bei
+gesperrtem Koordinator `GESPERRT`.
+
 Automatische Deduplikation und Metadatenzusammenführung werden nicht implementiert.
 Ein manuelles Downgrade auf v1.0 benötigt eine vollständige passende Datensicherung;
 v1.0 liest Format 2 nicht. Tests: [CR-1-Nachweis](../TESTING.md).

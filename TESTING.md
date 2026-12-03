@@ -1,5 +1,44 @@
 # FrameVault – Testprotokoll
 
+## 03.12.2026 – CR-1.3/1.4: Tags und Filter an Format 2 und Dienste angebunden (#70)
+
+Basis main `1745858` (#71 Format 2, #72 Zuordnungen). `Photo` prüft seine Tags mit `FotoTags` (GR-14) und speichert die bereinigte Schreibweise; neue Dienstmethoden `ImportService.tagHinzufuegen`/`tagEntfernen` und `AlbumService.fotosVon(AlbumId, TagFilter)`/`tagsIn` (Übersicht im Datenvertrag, Format 2). Damit sind die im Abschnitt vom 02.12. offenen Teile von AK-CR-1.3a abgedeckt.
+
+| Akzeptanzkriterium | Verfahren | Testmethode |
+| --- | --- | --- |
+| AK-CR-1.3a (Foto in A und B, fünfter Tag / Tag entfernen, nach erneutem Laden) | Äquivalenzklassen, Integrationstest mit JSON-Datei | `ImportServiceTest$Tags.akCr1_3a_fuenfterTagGiltInBeidenAlben`, `akCr1_3a_tagEntfernenLaesstDreiTags`; `TagIntegrationTest.akCr1_3a_fuenfterTagIstNachNeustartInBeidenAlbenSichtbar`, `akCr1_3a_entfernterTagBleibtNachNeustartEntfernt` |
+| AK-CR-1.3b (sechster Tag, „PARIS“, 0/21 Zeichen) über den Dienst, Bestand und Speicherzahl unverändert | Grenzwerte | `ImportServiceTest$Tags.akCr1_3b_sechsterTagWirdAbgelehnt`, `akCr1_3b_parisInGrossbuchstabenWirdAbgelehnt`, `akCr1_3b_leererUndZuLangerTagWerdenAbgelehnt` |
+| AK-CR-1.3c, AK-CR-1.3d über den Dienst | Grenzwerte, Äquivalenzklassen | `ImportServiceTest$Tags.akCr1_3c_zwanzigZeichenMitLeerzeichenWerdenGespeichert`, `akCr1_3d_newYorkBereinigtUndLeerraumAbgelehnt` |
+| AK-CR-1.4 über den Dienst und nach Neustart | Äquivalenzklassen | `AlbumServiceTagFilterTest.akCr1_4_filterParisZeigtZweiTreffer`, `akCr1_4_filterBerlinZeigtNullTrefferNurAusDiesemAlbum`; `TagIntegrationTest.akCr1_4_filterNachNeustartFindetDasFotoInBeidenAlben` |
+| AK-CR-1.4b über den Dienst, keine Speicherung | Zustandsübergang | `AlbumServiceTagFilterTest.akCr1_4b_aufhebenZeigtAlleVierUndSpeichertNichts` |
+
+Weitere Fälle: Speicherfehler und gesperrter Koordinator (D6) lassen die Tags unverändert (`ImportServiceTest$Tags.speicherfehlerBehaeltAlteTags`, `gesperrterKoordinatorMeldetTagaenderungAlsGesperrt`). Ungültige gespeicherte Tags (sechs, „Paris“/„PARIS“, 21 Zeichen, nur Leerraum) werden als `BESCHAEDIGT` abgelehnt, die Datei bleibt unverändert; Rand-Leerraum wird beim Laden bereinigt (`TagIntegrationTest.ungueltigeGespeicherteTagsWerdenNichtGekuerztSondernAbgelehnt`, `randLeerraumInGespeichertenTagsWirdBeimLadenBereinigt`). Robins und Toms CR-1-Tests (`Cr1PersistenzIntegrationTest`, `Cr1PlanRecoveryIntegrationTest`, `Cr1ZuordnungIntegrationTest`) laufen unverändert grün mit der neuen Prüfung im Konstruktor.
+
+**Nicht abgedeckt:** Anzeige der Trefferzahl und das „ד in der Oberfläche; folgen mit Niklas' UI.
+
+**Ausführung 03.12.2026:** Windows 11, OpenJDK 25 (Ziel Java 21). Gezielt Tag-, Import-, Album- und CR-1-Tests grün; `.\mvnw.cmd -q clean verify` mit 610 Tests, davon 575 bestanden und 35 übersprungen (bekannte Opt-ins), 0 Fehler, Ende 15:45:04 Europe/Berlin.
+
+**Nachtrag Review Robin (#70, Head `16b82cf`):** Das große ẞ (U+1E9E) fiel im Vergleich nicht mit „ß“/„SS“ zusammen: Der Schlüssel „groß, dann klein“ machte aus „STRAẞE“ „straße“, aus „Straße“ aber „strasse“. Dadurch wurden „Straße“ und „STRAẞE“ als zwei Tags akzeptiert, auch beim Laden; der Filter und `tagEntfernen` fanden den jeweils anderen nicht, `tagsIn` listete beide. Der Schlüssel ist jetzt „klein, groß, klein“ (`Tag.schluessel`); alle Vergleiche laufen über diese eine Stelle. Neue Regressionstests: `TagTest.grossesEszettIstGleichBedeutendMitKleinemUndMitSS` (einschließlich der bisherigen Gleichheit „Straße“ = „STRASSE“), `FotoTagsTest.grossesEszettGiltAlsDuplikatUndEntferntDenTag`, `TagFilterTest.filterMitGrossemEszettFindetKleinesEszett`, `ImportServiceTest$Tags.grossesEszettWirdWieKleinesBehandelt` (Photo-Konstruktor, Zuweisen, Entfernen), `AlbumServiceTagFilterTest.grossesEszettErscheintInTagsInEinmalUndFiltertBeideFotos`, dazu der Fall „Straße“/„STRAẞE“ in `TagIntegrationTest.ungueltigeGespeicherteTagsWerdenNichtGekuerztSondernAbgelehnt`. Gegenprobe: Mit dem alten Schlüssel sind alle sechs rot, mit dem neuen grün. `clean verify` am 03.12.2026: 615 Tests, davon 580 bestanden und 35 übersprungen, 0 Fehler, Ende 17:19:14 Europe/Berlin.
+
+## 02.12.2026 – CR-1.3/1.4: Tag-Regeln und Tagfilter (Domäne)
+
+Basis main `cc59f9f` (v1.0.0). Neue Domänenklassen `Tag`, `FotoTags` und `TagFilter`; noch nicht an `Photo`, Speicherformat oder Oberfläche angebunden (folgt mit dem v1.1-Format von Robin und Niklas' Oberfläche).
+
+| Akzeptanzkriterium | Verfahren | Testmethode |
+| --- | --- | --- |
+| AK-CR-1.3a (fünfter Tag, Tag entfernen) | Äquivalenzklassen | `FotoTagsTest.fuenfterTagWirdZugewiesen`, `vorhandenerTagWirdEntfernt` |
+| AK-CR-1.3b (sechster Tag, „PARIS“, 0/21 Zeichen; 1/20 Zeichen zulässig) | Grenzwerte 0/1/20/21 Zeichen und 5/6 Tags | `FotoTagsTest.sechsterTagWirdAbgelehntUndBestandBleibt`, `gleicherTagInAndererSchreibweiseWirdAbgelehnt`, `ohneTagsBeginntLeerUndNimmtGenauFuenfAuf`; `TagTest.leererTagWirdAbgelehnt`, `einZeichenIstZulaessig`, `zwanzigZeichenSindZulaessig`, `einundzwanzigZeichenWerdenAbgelehnt` |
+| AK-CR-1.3c (inneres Leerzeichen, 20/21 Zeichen) | Grenzwerte | `TagTest.inneresLeerzeichenZaehltMitZwanzigZeichen`, `inneresLeerzeichenZaehltMitEinundzwanzigZeichen` |
+| AK-CR-1.3d („  New York  “, nur Leerraum) | Äquivalenzklassen | `TagTest.randLeerraumWirdEntfernt`, `tagNurAusLeerraumWirdAbgelehnt` |
+| AK-CR-1.4 („Paris“ 2 Treffer, „Berlin“ 0) | Äquivalenzklassen | `TagFilterTest.filterNachParisZeigtGenauDiePassendenFotos`, `filterOhnePassendesFotoLiefertNullTreffer` |
+| AK-CR-1.4b („ד hebt Filter auf, 4 Treffer, Tags bleiben) | Zustandsübergang | `TagFilterTest.aufhebenZeigtWiederAlleFotosUndLaesstTagsUnveraendert` |
+
+Festgelegt und getestet, wo die Anforderungen offen sind: Der Vergleich ohne Groß-/Kleinschreibung ist unabhängig von der Systemsprache („TITEL“ = „titel“ auch unter Türkisch) und behandelt „Straße“ = „STRASSE“. Der Filter passt nur auf ganze Tags, nicht auf Teilwörter („Par“ findet „Paris“ nicht). Gespeicherte Tagbestände mit mehr als fünf oder doppelten Tags werden beim Bauen abgelehnt statt gekürzt.
+
+**Nicht abgedeckt:** „Nach erneutem Laden“ und „in A und B derselbe Tagbestand“ aus AK-CR-1.3a sowie die Anzeige der Trefferzahl brauchen Speicherformat, Mehrfachzuordnung und Oberfläche; die Integrations- und Oberflächentests folgen mit der Anbindung.
+
+**Ausführung 02.12.2026:** Windows 11, OpenJDK 25 (Ziel Java 21). Gezielt `TagTest` (13), `FotoTagsTest` (14), `TagFilterTest` (10) grün; `.\mvnw.cmd -q clean verify` mit 513 Tests, 0 Fehlern, 35 übersprungen (bekannte Opt-ins), Ende 18:40:19 Europe/Berlin.
+
 ## 02.12.2026 – CR-1 Schritt 2/3: Zuordnungen, Löschregeln, Importsuche (#68)
 
 - **Neu:** `BestandZuordnungTest` (14 Fälle: Mehrfachzuordnung, AK-02.3, AK-08.1, AK-07.4, AK-CR-1.2a/d, AK-CR-1.6 bei vollem oder belegtem Zielalbum, Auswahl bei Alteinträgen), `Cr1ZuordnungIntegrationTest` (4 Fälle mit echtem Dateisystem: AK-CR-1.1 eine Kopie für zwei Alben, AK-CR-1.5 ohne Originaldatei, AK-11.1 gemeinsamer Titel, AK-CR-1.6, AK-07.4), `ImportServiceTest$Zuordnungen` (9 Fälle), Import des v1.0-Alteintrags mit Robins Fixture in `Cr1PlanRecoveryIntegrationTest`.

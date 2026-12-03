@@ -690,6 +690,144 @@ class ImportServiceTest {
         }
     }
 
+    /** UC-10, CR-1.3, GR-14: Tags zuweisen und entfernen (AK-CR-1.3a–d). */
+    @Nested
+    class Tags {
+
+        private Album zweites;
+        private Photo foto;
+
+        @BeforeEach
+        void geteiltesFotoMitVierTags() {
+            zweites = TestDaten.album("Familie");
+            foto = foto(album.id(), 1, hash(1)).mitAlbumIds(List.of(album.id(), zweites.id()))
+                    .mitTitel(FotoTitel.aus("Strand"))
+                    .mitTags(List.of("Paris", "Urlaub", "Familie", "Sommer"));
+            starteMit(Bestand.leer().mitAlbum(album).mitAlbum(zweites).mitFoto(foto));
+        }
+
+        // AK-CR-1.3a: fünfter Tag, in A und B derselbe Bestand
+        @Test
+        void akCr1_3a_fuenfterTagGiltInBeidenAlben() {
+            Photo ergebnis = abgeschlossen(service.tagHinzufuegen(foto.id(), "Strand"));
+
+            List<String> erwartet = List.of("Paris", "Urlaub", "Familie", "Sommer", "Strand");
+            assertEquals(erwartet, ergebnis.tags());
+            assertEquals(erwartet, speicher.laden().fotosVon(album.id()).get(0).tags());
+            assertEquals(erwartet, speicher.laden().fotosVon(zweites.id()).get(0).tags());
+            assertEquals(foto.albumIds(), gespeichert().albumIds(), "Zuordnungen unverändert");
+            assertEquals(foto.titel(), gespeichert().titel());
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertTrue(plan.neueKopien().isEmpty() && plan.zuEntfernen().isEmpty(), "Bild unverändert");
+        }
+
+        // AK-CR-1.3a: Tag entfernen
+        @Test
+        void akCr1_3a_tagEntfernenLaesstDreiTags() {
+            abgeschlossen(service.tagEntfernen(foto.id(), "urlaub"));
+
+            assertEquals(List.of("Paris", "Familie", "Sommer"), gespeichert().tags());
+            assertEquals(foto.albumIds(), gespeichert().albumIds());
+        }
+
+        // AK-CR-1.3b: sechster Tag
+        @Test
+        void akCr1_3b_sechsterTagWirdAbgelehnt() {
+            abgeschlossen(service.tagHinzufuegen(foto.id(), "Strand"));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.ZU_VIELE_TAGS, () -> service.tagHinzufuegen(foto.id(), "Meer"));
+        }
+
+        // AK-CR-1.3b: „PARIS“ neben „Paris“
+        @Test
+        void akCr1_3b_parisInGrossbuchstabenWirdAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_VERGEBEN, () -> service.tagHinzufuegen(foto.id(), "PARIS"));
+        }
+
+        // AK-CR-1.3b/c: 0 und 21 Zeichen
+        @Test
+        void akCr1_3b_leererUndZuLangerTagWerdenAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_LEER, () -> service.tagHinzufuegen(foto.id(), ""));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_ZU_LANG,
+                    () -> service.tagHinzufuegen(foto.id(), "a".repeat(10) + " " + "b".repeat(10)));
+        }
+
+        // AK-CR-1.3c: 20 Zeichen mit innerem Leerzeichen
+        @Test
+        void akCr1_3c_zwanzigZeichenMitLeerzeichenWerdenGespeichert() {
+            String tag = "a".repeat(10) + " " + "b".repeat(9);
+            assertEquals(tag, abgeschlossen(service.tagHinzufuegen(foto.id(), tag)).tags().get(4));
+        }
+
+        // AK-CR-1.3d: Rand-Leerraum entfernt, reiner Leerraum abgelehnt
+        @Test
+        void akCr1_3d_newYorkBereinigtUndLeerraumAbgelehnt() {
+            assertEquals("New York", abgeschlossen(service.tagHinzufuegen(foto.id(), "  New York  ")).tags().get(4));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_LEER, () -> service.tagEntfernen(foto.id(), "   "));
+        }
+
+        // Review #70: großes ẞ bei Duplikatprüfung im Foto, Zuweisen und Entfernen
+        @Test
+        void grossesEszettWirdWieKleinesBehandelt() {
+            assertEquals(RegelVerletzung.Art.TAG_VERGEBEN, assertThrows(RegelVerletzung.class,
+                    () -> foto.mitTags(List.of("Straße", "STRAẞE"))).art(), "Photo-Konstruktor");
+
+            abgeschlossen(service.tagHinzufuegen(foto.id(), "Straße"));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_VERGEBEN,
+                    () -> service.tagHinzufuegen(foto.id(), "STRAẞE"));
+
+            abgeschlossen(service.tagEntfernen(foto.id(), "STRAẞE"));
+            assertEquals(List.of("Paris", "Urlaub", "Familie", "Sommer"), gespeichert().tags());
+        }
+
+        @Test
+        void nichtVorhandenenTagEntfernenWirdAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_NICHT_GEFUNDEN, () -> service.tagEntfernen(foto.id(), "Berlin"));
+        }
+
+        @Test
+        void unbekanntesFotoWirdAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, () -> service.tagHinzufuegen(PhotoId.neu(), "Meer"));
+        }
+
+        @Test
+        void speicherfehlerBehaeltAlteTags() {
+            koordinator.simuliere(Ausgang.SPEICHERN_FEHLGESCHLAGEN);
+
+            assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN),
+                    service.tagHinzufuegen(foto.id(), "Strand"));
+            assertEquals(foto, gespeichert());
+        }
+
+        // D6: auch Tagänderungen umgehen die Sperre nicht
+        @ParameterizedTest
+        @EnumSource(value = Ausgang.class, names = {"BEREINIGUNG_AUSSTEHEND", "WIEDERHERSTELLUNG_ERFORDERLICH"})
+        void gesperrterKoordinatorMeldetTagaenderungAlsGesperrt(Ausgang sperrzustand) {
+            koordinator.simuliere(sperrzustand);
+            service.importiere(album.id(), List.of(analyse.gueltig("sperre.jpg", Bildformat.JPEG, 50)));
+            Bestand vorher = speicher.laden();
+            AenderungsErgebnis<Photo> gesperrt =
+                    new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.GESPERRT);
+
+            assertEquals(gesperrt, service.tagHinzufuegen(foto.id(), "Strand"));
+            assertEquals(gesperrt, service.tagEntfernen(foto.id(), "Paris"));
+            assertEquals(vorher, speicher.laden());
+        }
+
+        private void assertAbgelehntOhneSpeichern(RegelVerletzung.Art art, org.junit.jupiter.api.function.Executable aufruf) {
+            Bestand vorher = speicher.laden();
+            int speicherungen = speicher.anzahlSpeicherungen();
+
+            assertEquals(art, assertThrows(RegelVerletzung.class, aufruf).art());
+
+            assertSame(vorher, speicher.laden());
+            assertEquals(speicherungen, speicher.anzahlSpeicherungen());
+        }
+
+        private Photo gespeichert() {
+            return speicher.laden().foto(foto.id()).orElseThrow();
+        }
+    }
+
     @Nested
     class Entfernen {
 

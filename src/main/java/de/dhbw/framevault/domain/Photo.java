@@ -32,7 +32,9 @@ public record Photo(
         if (new HashSet<>(albumIds).size() != albumIds.size()) {
             throw new IllegalArgumentException("Albumzuordnungen dürfen nicht doppelt vorkommen.");
         }
-        tags = List.copyOf(tags);
+        // GR-14 an einer Stelle: ungültige Tags (auch beim Laden) werden abgelehnt, nicht gekürzt;
+        // gespeichert wird die bereinigte Schreibweise.
+        tags = FotoTags.von(tags.stream().map(Tag::new).toList()).alle().stream().map(Tag::wert).toList();
         Objects.requireNonNull(bildDatei, "Der Bildpfad darf nicht fehlen.");
         Objects.requireNonNull(format, "Das Bildformat darf nicht fehlen.");
         Objects.requireNonNull(sha256, "Der SHA-256-Wert darf nicht fehlen.");
@@ -73,10 +75,19 @@ public record Photo(
         return !albumIds.isEmpty();
     }
 
-    /** Joseph validiert die Fachregeln mit FotoTags; die Persistenz erhält die Stringliste. */
+    /** Die Persistenz arbeitet mit der Stringliste; der Konstruktor prüft sie nach GR-14. */
     public Photo mitTags(List<String> neueTags) {
         return new Photo(id, albumIds, bildDatei, format, sha256, groesseBytes, originalDateiname,
                 titel, beschreibung, importPosition, importiertAm, neueTags);
+    }
+
+    /** Die Tags als Fachwert, etwa für {@link TagFilter#anwenden} mit {@code Photo::fotoTags}. */
+    public FotoTags fotoTags() {
+        return FotoTags.von(tags.stream().map(Tag::new).toList());
+    }
+
+    public Photo mitFotoTags(FotoTags neueTags) {
+        return mitTags(neueTags.alle().stream().map(Tag::wert).toList());
     }
 
     public Photo mitTitel(Optional<FotoTitel> neuerTitel) {
