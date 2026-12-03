@@ -211,7 +211,8 @@ class Cr1PlanRecoveryIntegrationTest {
 
     /** Review #68: Import eines v1-Inhalts, der als zwei Alteinträge vorliegt, mit echtem Bild und Journal. */
     @Test void importDesAltInhaltsWaehltFruehestenEintragUndLehntBelegteAlbenAb() throws IOException {
-        var fotos = new ImportService(speicher(), new DateiAenderungskoordinator(ordner), new DateiBildAnalyse());
+        var fotos = new ImportService(speicher(), new DateiAenderungskoordinator(ordner), new DateiBildAnalyse(),
+                new DateiBildAblage(ordner)::inhaltIntakt);
         AlbumId urlaub = vorher.alben().get(0).id();
         AlbumId familie = vorher.alben().get(1).id();
         AlbumId leer = vorher.alben().get(2).id();

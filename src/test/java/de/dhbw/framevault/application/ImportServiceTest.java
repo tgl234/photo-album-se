@@ -902,6 +902,35 @@ class ImportServiceTest {
         }
 
         @Test
+        void unbrauchbareVerwalteteKopieFuehrtZurAblehnungUndLaesstZielalbumUnveraendert() {
+            // Review #72: Kopie fehlt oder enthält ein anderes Bild → keine stille Zuordnung.
+            List<de.dhbw.framevault.domain.BildPfad> geprueft = new java.util.ArrayList<>();
+            service = new ImportService(speicher, koordinator, analyse, (pfad, erwartet) -> {
+                geprueft.add(pfad);
+                return false;
+            });
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(zweites.id(),
+                    List.of(analyse.gueltig("strand-kopie.jpg", Bildformat.JPEG, 1))).get(0));
+
+            assertEquals(Set.of(ImportGrund.VERWALTETE_KOPIE_UNBRAUCHBAR), ergebnis.gruende());
+            assertEquals(List.of(x.bildDatei()), geprueft, "geprüft wird die Kopie des gewählten Eintrags");
+            assertSame(vorher, speicher.laden());
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+
+        @Test
+        void kopienpruefungGreiftNurBeiWiederverwendung() {
+            service = new ImportService(speicher, koordinator, analyse, (pfad, erwartet) -> {
+                throw new AssertionError("neuer Inhalt braucht keine Prüfung einer vorhandenen Kopie");
+            });
+
+            assertTrue(erfolg(importiere(zweites.id(),
+                    List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 5))).get(0)).neueKopie());
+        }
+
+        @Test
         void neuerInhaltErzeugtWeiterhinEineKopie() {
             ImportErgebnis.Erfolg ergebnis = erfolg(importiere(zweites.id(),
                     List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 5))).get(0));

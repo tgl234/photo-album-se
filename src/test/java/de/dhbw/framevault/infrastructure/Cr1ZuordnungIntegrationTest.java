@@ -46,7 +46,10 @@ class Cr1ZuordnungIntegrationTest {
     private JsonBestandSpeicher speicher() { return new JsonBestandSpeicher(daten); }
     private DateiAenderungskoordinator koordinator() { return new DateiAenderungskoordinator(daten); }
     private AlbumService alben() { return new AlbumService(speicher(), koordinator()); }
-    private ImportService fotos() { return new ImportService(speicher(), koordinator(), new DateiBildAnalyse()); }
+    private ImportService fotos() {
+        // wie Main: vorhandene Kopien vor der Wiederverwendung prüfen (#72)
+        return new ImportService(speicher(), koordinator(), new DateiBildAnalyse(), new DateiBildAblage(daten)::inhaltIntakt);
+    }
 
     private long kopien() throws IOException {
         try (Stream<Path> dateien = Files.list(daten.resolve("images"))) {
@@ -111,6 +114,34 @@ class Cr1ZuordnungIntegrationTest {
         assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM), import2.gruende());
         assertArrayEquals(json, Files.readAllBytes(daten.resolve(JsonBestandSpeicher.DATEINAME)));
         assertEquals(1, kopien());
+    }
+
+    /** Review #72 (Lennart, auf Windows von Niklas bestätigt): fehlende und ersetzte Kopie. */
+    @org.junit.jupiter.params.ParameterizedTest(name = "Kopie {0}")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"fehlt", "ersetzt"})
+    void importLehntUnbrauchbareVerwalteteKopieAbUndLaesstZielalbumUnveraendert(String fall) throws IOException {
+        Photo vorhanden = speicher().laden().foto(x).orElseThrow();
+        Path kopie = daten.resolve(vorhanden.bildDatei().wert());
+        if (fall.equals("fehlt")) {
+            Files.delete(kopie);
+        } else {
+            BufferedImage anderes = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB);
+            anderes.setRGB(2, 2, 0xffcc0000);
+            assertTrue(ImageIO.write(anderes, "png", kopie.toFile()), "gültiges, aber anderes PNG");
+        }
+        byte[] json = Files.readAllBytes(daten.resolve(JsonBestandSpeicher.DATEINAME));
+        byte[] originalVorher = Files.readAllBytes(original);
+
+        var ergebnis = assertInstanceOf(ImportErgebnis.Abgelehnt.class,
+                fotos().importiere(b.id(), List.of(original)).ergebnisse().getFirst());
+
+        assertEquals(Set.of(ImportGrund.VERWALTETE_KOPIE_UNBRAUCHBAR), ergebnis.gruende());
+        assertArrayEquals(json, Files.readAllBytes(daten.resolve(JsonBestandSpeicher.DATEINAME)), "Bestand bytegleich");
+        assertTrue(alben().fotosVon(b.id()).isEmpty(), "Zielalbum unverändert");
+        assertEquals(List.of(a.id()), speicher().laden().foto(x).orElseThrow().albumIds());
+        assertArrayEquals(originalVorher, Files.readAllBytes(original), "Original unverändert");
+        assertFalse(Files.exists(daten.resolve("framevault-aenderung.json")));
+        assertEquals(StartZustand.BEREIT, alben().beimStartPruefen());
     }
 
     @Test

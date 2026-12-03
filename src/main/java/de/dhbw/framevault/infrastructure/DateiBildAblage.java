@@ -93,6 +93,21 @@ public BildStatus pruefen(BildPfad pfad) {
     }
 }
 
+/**
+ * {@link de.dhbw.framevault.application.KopienPruefung} für den Import (AK-CR-1.1, Review #72):
+ * vorhanden, lesbar und mit dem erwarteten SHA-256. Jeder Lesefehler zählt als unbrauchbar.
+ */
+public boolean inhaltIntakt(BildPfad pfad, Sha256 erwartet) {
+    if (pruefen(pfad) != BildStatus.VORHANDEN) {
+        return false;
+    }
+    try {
+        return Hashing.sha256(aufloesen(pfad)).equals(erwartet);
+    } catch (IOException | RuntimeException e) {
+        return false;
+    }
+}
+
 @Override
 public boolean existiert(BildPfad pfad) {
     return pruefen(pfad) == BildStatus.VORHANDEN;

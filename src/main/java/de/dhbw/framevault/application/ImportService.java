@@ -67,22 +67,40 @@ public class ImportService {
     private final BestandSpeicher speicher;
     private final Aenderungskoordinator koordinator;
     private final BildAnalyse analyse;
+    private final KopienPruefung kopien;
     private final Clock uhr;
 
     /**
      * @param speicher    nur zum Lesen; geschrieben wird ausschließlich über den Koordinator
      * @param koordinator einziger Schreibweg für den Bestand (D6)
      */
+    /**
+     * @param kopien prüft vor der Wiederverwendung bereits verwalteter Inhalte die vorhandene
+     *               Kopie (AK-CR-1.1); im Produktivbetrieb die Dateiablage
+     */
     public ImportService(BestandSpeicher speicher, Aenderungskoordinator koordinator, BildAnalyse analyse,
-                         Clock uhr) {
+                         KopienPruefung kopien, Clock uhr) {
         this.speicher = Objects.requireNonNull(speicher);
         this.koordinator = Objects.requireNonNull(koordinator);
         this.analyse = Objects.requireNonNull(analyse);
+        this.kopien = Objects.requireNonNull(kopien);
         this.uhr = Objects.requireNonNull(uhr);
     }
 
+    public ImportService(BestandSpeicher speicher, Aenderungskoordinator koordinator, BildAnalyse analyse,
+                         KopienPruefung kopien) {
+        this(speicher, koordinator, analyse, kopien, Clock.systemUTC());
+    }
+
+    /** Ohne Dateisystem (Tests mit Fakes): verwaltete Kopien gelten als intakt. */
+    public ImportService(BestandSpeicher speicher, Aenderungskoordinator koordinator, BildAnalyse analyse,
+                         Clock uhr) {
+        this(speicher, koordinator, analyse, KopienPruefung.OHNE_DATEISYSTEM, uhr);
+    }
+
+    /** Ohne Dateisystem (Tests mit Fakes): verwaltete Kopien gelten als intakt. */
     public ImportService(BestandSpeicher speicher, Aenderungskoordinator koordinator, BildAnalyse analyse) {
-        this(speicher, koordinator, analyse, Clock.systemUTC());
+        this(speicher, koordinator, analyse, KopienPruefung.OHNE_DATEISYSTEM, Clock.systemUTC());
     }
 
     // ---------------------------------------------------------------- Import
@@ -189,8 +207,14 @@ public class ImportService {
         }
         Optional<Photo> verwaltet = aktuell.fotoMitInhalt(bild.sha256());
         if (verwaltet.isPresent()) {
-            // Ab v1.1 nur eine weitere Zuordnung, keine zweite Kopie (CR-1.1, AK-CR-1.1).
-            PhotoId vorhanden = verwaltet.get().id();
+            // Ab v1.1 nur eine weitere Zuordnung, keine zweite Kopie (CR-1.1, AK-CR-1.1) – aber nur,
+            // wenn die vorhandene Kopie wirklich dieses Bild enthält (Review #72). Sonst ablehnen,
+            // Zielalbum und Bestand bleiben unverändert.
+            Photo gefunden = verwaltet.get();
+            if (!kopien.intakt(gefunden.bildDatei(), gefunden.sha256())) {
+                throw new Ablehnung(Set.of(ImportGrund.VERWALTETE_KOPIE_UNBRAUCHBAR), aktuell);
+            }
+            PhotoId vorhanden = gefunden.id();
             Bestand neu = aktuell.mitZuordnung(vorhanden, albumId);
             return Plan.nurBestand(neu, new Uebernahme(vorhanden, neu, false));
         }
