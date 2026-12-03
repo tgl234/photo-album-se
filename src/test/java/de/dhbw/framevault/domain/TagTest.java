@@ -96,6 +96,20 @@ class TagTest {
         assertFalse(new Tag("New York").gleichBedeutend(new Tag("NewYork")), "inneres Leerzeichen zählt");
     }
 
+    // Review #70 (Robin): großes ẞ (U+1E9E) fiel nicht mit „ß“/„SS“ zusammen
+    @Test
+    void grossesEszettIstGleichBedeutendMitKleinemUndMitSS() {
+        Tag klein = new Tag("Straße");
+        Tag gross = new Tag("STRAẞE");
+        Tag doppelS = new Tag("STRASSE");
+
+        assertTrue(klein.gleichBedeutend(gross));
+        assertTrue(gross.gleichBedeutend(klein));
+        assertTrue(gross.gleichBedeutend(doppelS));
+        assertTrue(klein.gleichBedeutend(doppelS), "bisherige Zusage bleibt");
+        assertFalse(gross.gleichBedeutend(new Tag("STRAE")));
+    }
+
     @Test
     void vergleichHaengtNichtVonDerSystemspracheAb() {
         Locale vorher = Locale.getDefault();

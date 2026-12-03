@@ -114,6 +114,7 @@ class TagIntegrationTest {
         for (List<String> defekt : List.of(
                 List.of("a", "b", "c", "d", "e", "f"),
                 List.of("Paris", "PARIS"),
+                List.of("Straße", "STRAẞE"), // Review #70
                 List.of("x".repeat(21)),
                 List.of("   "))) {
             ObjectNode json = (ObjectNode) mapper.readTree(gueltig);

@@ -87,6 +87,19 @@ class AlbumServiceTagFilterTest {
                 service.tagsIn(album.id()).stream().map(Tag::wert).toList());
     }
 
+    // Review #70: „Straße“ und „STRAẞE“ an verschiedenen Fotos erscheinen einmal, der Filter findet beide
+    @Test
+    void grossesEszettErscheintInTagsInEinmalUndFiltertBeideFotos() {
+        Album gassen = TestDaten.album("Gassen");
+        Photo klein = foto(gassen.id(), 10, hash(10)).mitTags(List.of("Straße"));
+        Photo gross = foto(gassen.id(), 11, hash(11)).mitTags(List.of("STRAẞE"));
+        speicher = new InMemoryBestandSpeicher(speicher.laden().mitAlbum(gassen).mitFoto(klein).mitFoto(gross));
+        service = new AlbumService(speicher, new InMemoryAenderungskoordinator(speicher));
+
+        assertEquals(List.of("Straße"), service.tagsIn(gassen.id()).stream().map(Tag::wert).toList());
+        assertEquals(List.of(klein, gross), service.fotosVon(gassen.id(), TagFilter.nach(new Tag("strasse"))));
+    }
+
     @Test
     void tagsInEinesAlbumsOhneTagsIstLeer() {
         Album leer = TestDaten.album("Leer");

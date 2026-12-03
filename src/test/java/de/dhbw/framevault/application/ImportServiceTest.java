@@ -765,6 +765,20 @@ class ImportServiceTest {
             assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_LEER, () -> service.tagEntfernen(foto.id(), "   "));
         }
 
+        // Review #70: großes ẞ bei Duplikatprüfung im Foto, Zuweisen und Entfernen
+        @Test
+        void grossesEszettWirdWieKleinesBehandelt() {
+            assertEquals(RegelVerletzung.Art.TAG_VERGEBEN, assertThrows(RegelVerletzung.class,
+                    () -> foto.mitTags(List.of("Straße", "STRAẞE"))).art(), "Photo-Konstruktor");
+
+            abgeschlossen(service.tagHinzufuegen(foto.id(), "Straße"));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_VERGEBEN,
+                    () -> service.tagHinzufuegen(foto.id(), "STRAẞE"));
+
+            abgeschlossen(service.tagEntfernen(foto.id(), "STRAẞE"));
+            assertEquals(List.of("Paris", "Urlaub", "Familie", "Sommer"), gespeichert().tags());
+        }
+
         @Test
         void nichtVorhandenenTagEntfernenWirdAbgelehnt() {
             assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_NICHT_GEFUNDEN, () -> service.tagEntfernen(foto.id(), "Berlin"));

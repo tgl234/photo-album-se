@@ -34,11 +34,14 @@ public record Tag(String wert) {
     }
 
     /**
-     * Vergleichsschlüssel ohne Groß-/Kleinschreibung. Erst groß, dann klein, damit auch
-     * Sonderfälle wie „ß“/„SS“ zusammenfallen; unabhängig von der Systemsprache.
+     * Vergleichsschlüssel ohne Groß-/Kleinschreibung, unabhängig von der Systemsprache.
+     * Klein, groß, wieder klein: So fallen auch Zeichen zusammen, deren Groß- und Kleinform
+     * nicht eins zu eins zurückführen. „ß“, „SS“ und das große „ẞ“ (U+1E9E) ergeben alle „ss“;
+     * nur „groß, dann klein“ würde „ẞ“ zu „ß“ machen und „STRAẞE“ von „Straße“ trennen
+     * (Review #70).
      */
     String schluessel() {
-        return wert.toUpperCase(Locale.ROOT).toLowerCase(Locale.ROOT);
+        return wert.toLowerCase(Locale.ROOT).toUpperCase(Locale.ROOT).toLowerCase(Locale.ROOT);
     }
 
     @Override

@@ -80,6 +80,19 @@ class FotoTagsTest {
         assertFalse(bestand.istLeer());
     }
 
+    // Review #70: „STRAẞE“ ist ein Duplikat von „Straße“ und entfernt es
+    @Test
+    void grossesEszettGiltAlsDuplikatUndEntferntDenTag() {
+        FotoTags strasse = tags("Straße");
+
+        var fehler = assertThrows(RegelVerletzung.class, () -> strasse.mit(new Tag("STRAẞE")));
+
+        assertEquals(RegelVerletzung.Art.TAG_VERGEBEN, fehler.art());
+        assertTrue(strasse.ohne(new Tag("STRAẞE")).istLeer());
+        assertEquals(RegelVerletzung.Art.TAG_VERGEBEN,
+                assertThrows(RegelVerletzung.class, () -> tags("Straße", "STRAẞE")).art());
+    }
+
     @Test
     void entfernenIgnoriertGrossUndKleinschreibung() {
         assertEquals(List.of("Urlaub", "Familie", "Sommer"), werte(VIER.ohne(new Tag("PARIS"))));

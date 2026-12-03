@@ -76,6 +76,15 @@ class TagFilterTest {
                 namen(TagFilter.nach(new Tag("  pARIS ")).anwenden(ALBUM, Foto::tags)));
     }
 
+    // Review #70: Filter „STRAẞE“ findet ein mit „Straße“ markiertes Foto
+    @Test
+    void filterMitGrossemEszettFindetKleinesEszett() {
+        List<Foto> fotos = List.of(foto("gasse", "Straße"), foto("platz", "Platz"));
+
+        assertEquals(List.of("gasse"), namen(TagFilter.nach(new Tag("STRAẞE")).anwenden(fotos, Foto::tags)));
+        assertEquals(List.of("gasse"), namen(TagFilter.nach(new Tag("STRASSE")).anwenden(fotos, Foto::tags)));
+    }
+
     @Test
     void teilwortPasstNicht() {
         assertEquals(0, TagFilter.nach(new Tag("Par")).anwenden(ALBUM, Foto::tags).size());

@@ -16,7 +16,9 @@ Weitere Fälle: Speicherfehler und gesperrter Koordinator (D6) lassen die Tags u
 
 **Nicht abgedeckt:** Anzeige der Trefferzahl und das „ד in der Oberfläche; folgen mit Niklas' UI.
 
-**Ausführung 03.12.2026:** Windows 11, OpenJDK 25 (Ziel Java 21). Gezielt Tag-, Import-, Album- und CR-1-Tests grün; `.\mvnw.cmd -q clean verify` mit 610 Tests, 0 Fehlern, 35 übersprungen (bekannte Opt-ins), Ende 15:45:04 Europe/Berlin.
+**Ausführung 03.12.2026:** Windows 11, OpenJDK 25 (Ziel Java 21). Gezielt Tag-, Import-, Album- und CR-1-Tests grün; `.\mvnw.cmd -q clean verify` mit 610 Tests, davon 575 bestanden und 35 übersprungen (bekannte Opt-ins), 0 Fehler, Ende 15:45:04 Europe/Berlin.
+
+**Nachtrag Review Robin (#70, Head `16b82cf`):** Das große ẞ (U+1E9E) fiel im Vergleich nicht mit „ß“/„SS“ zusammen: Der Schlüssel „groß, dann klein“ machte aus „STRAẞE“ „straße“, aus „Straße“ aber „strasse“. Dadurch wurden „Straße“ und „STRAẞE“ als zwei Tags akzeptiert, auch beim Laden; der Filter und `tagEntfernen` fanden den jeweils anderen nicht, `tagsIn` listete beide. Der Schlüssel ist jetzt „klein, groß, klein“ (`Tag.schluessel`); alle Vergleiche laufen über diese eine Stelle. Neue Regressionstests: `TagTest.grossesEszettIstGleichBedeutendMitKleinemUndMitSS` (einschließlich der bisherigen Gleichheit „Straße“ = „STRASSE“), `FotoTagsTest.grossesEszettGiltAlsDuplikatUndEntferntDenTag`, `TagFilterTest.filterMitGrossemEszettFindetKleinesEszett`, `ImportServiceTest$Tags.grossesEszettWirdWieKleinesBehandelt` (Photo-Konstruktor, Zuweisen, Entfernen), `AlbumServiceTagFilterTest.grossesEszettErscheintInTagsInEinmalUndFiltertBeideFotos`, dazu der Fall „Straße“/„STRAẞE“ in `TagIntegrationTest.ungueltigeGespeicherteTagsWerdenNichtGekuerztSondernAbgelehnt`. Gegenprobe: Mit dem alten Schlüssel sind alle sechs rot, mit dem neuen grün. `clean verify` am 03.12.2026: 615 Tests, davon 580 bestanden und 35 übersprungen, 0 Fehler, Ende 17:19:14 Europe/Berlin.
 
 ## 02.12.2026 – CR-1.3/1.4: Tag-Regeln und Tagfilter (Domäne)
 

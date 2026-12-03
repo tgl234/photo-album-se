@@ -32,4 +32,12 @@ Siehe TESTING, Abschnitt „02.12.2026 – CR-1.3/1.4: Tag-Regeln und Tagfilter 
 - **Ergebnis:** main `1745858` (#71, #72) integriert, Konflikte in TESTING und KI-Übersicht additiv gelöst. `Photo` prüft Tags im Konstruktor mit `FotoTags`, wie in Robins Übergabe im Datenvertrag vorgesehen. Neue Dienstmethoden `tagHinzufuegen`/`tagEntfernen` (über den Koordinator, wie Titel und Beschreibung) sowie `fotosVon(AlbumId, TagFilter)` und `tagsIn`. 24 weitere Tests (`ImportServiceTest$Tags` 12, `AlbumServiceTagFilterTest` 7, `TagIntegrationTest` 5 mit echter JSON-Datei).
 - **Bewertung:** Die Prüfung im Konstruktor statt nur im Dienst wurde gewählt, weil so auch das Laden ungültige Tags als beschädigt meldet und es nur eine Stelle für GR-14 gibt. Risiko war, dass bestehende Tests von Robin und Tom ungültige Tags verwenden; geprüft: alle CR-1-Tests laufen unverändert.
 - **Verworfen:** Einen eigenen „TagService“ anzulegen. Tagänderungen brauchen dieselbe Koordinatorlogik wie Titel und Beschreibung im `ImportService`; ein zweiter Dienst hätte sie dupliziert.
-- **Prüfung:** TESTING, Abschnitt vom 03.12.2026; `clean verify` 610 Tests, 0 Fehler, 35 übersprungen.
+- **Prüfung:** TESTING, Abschnitt vom 03.12.2026; `clean verify` 610 Tests, davon 575 bestanden und 35 übersprungen, 0 Fehler.
+
+## Nachtrag 03.12.2026 – Review Robin (#70)
+
+- **Befund (Robin):** „Straße“ und „STRAẞE“ galten als verschiedene Tags. Duplikatprüfung, JSON-Laden, Filter, Entfernen und `tagsIn` waren betroffen.
+- **Bewertung:** Der Befund ist berechtigt und war ein Fehler der eigenen Annahme in der ersten Fassung: „groß, dann klein“ deckt „ß“ → „SS“ ab, aber nicht das große ẞ, dessen Kleinform wieder „ß“ ist. Der Test zu „Straße“/„STRASSE“ hatte nur die eine Richtung geprüft.
+- **Änderung:** Schlüssel „klein, groß, klein“ an der einen gemeinsamen Stelle; sechs Regressionstests auf allen genannten Wegen, am alten Schlüssel alle rot, am neuen grün.
+- **Verworfen:** Nur „ẞ“ gezielt durch „ss“ zu ersetzen. Das hätte genau diesen Fall geflickt, aber nicht andere Zeichen, deren Groß- und Kleinform nicht eins zu eins zurückführen.
+- **Prüfung:** `clean verify` 615 Tests, davon 580 bestanden und 35 übersprungen, 0 Fehler.
