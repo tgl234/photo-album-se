@@ -76,6 +76,10 @@ final class KachelGalerie extends BorderPane {
         aufteilen();
     }
 
+    void leerHinweis(String text) {
+        zeilen.setPlaceholder(new Label(text));
+    }
+
     List<Photo> fotos() { return fotos; }
     ReadOnlyObjectProperty<Photo> auswahlProperty() { return auswahl.getReadOnlyProperty(); }
     Photo auswahl() { return auswahl.get(); }

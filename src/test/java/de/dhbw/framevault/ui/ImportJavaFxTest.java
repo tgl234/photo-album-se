@@ -25,6 +25,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Fensterprüfung mit echtem ImportService und kontrollierten Analyse-/Koordinatorports, kein nativer Dateidialog. */
 @EnabledIfSystemProperty(named = "framevault.javafxTests", matches = "true")
@@ -64,6 +65,35 @@ class ImportJavaFxTest {
             assertEquals(f.dateien, f.importe.auswahl);
             assertFalse(f.importe.fxThread);
             assertEquals(1, f.importe.aufrufe);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void importberichtUnterscheidetZuordnungUndUnbrauchbareKopie(boolean kopieIntakt) {
+        try (Fenster f = new Fenster((pfad, erwartet) -> kopieIntakt)) {
+            Path datei = Path.of("vorhanden.png");
+            Photo vorhanden = TestDaten.foto(f.a.id(), 1,
+                    TestDaten.hash(Integer.toUnsignedLong(datei.toString().hashCode())));
+            f.speicher.speichern(f.speicher.laden().mitFoto(vorhanden));
+            f.dateien = List.of(datei);
+            f.oeffnen(f.b);
+            f.importStarten();
+            f.importe.freigabe.countDown();
+            warte(() -> fx(() -> f.tabelle() != null
+                    && f.hatText(kopieIntakt ? "1 Foto" : "0 Fotos")));
+
+            fx(() -> {
+                TableView<ImportErgebnis> tabelle = f.tabelle();
+                assertEquals(kopieIntakt ? "Erfolg – übernommen" : "Abgelehnt",
+                        tabelle.getColumns().get(1).getCellData(0));
+                String hinweis = (String) tabelle.getColumns().get(2).getCellData(0);
+                assertTrue(hinweis.contains(kopieIntakt ? "Keine weitere Kopie erstellt"
+                        : "Das Foto wurde diesem Album nicht hinzugefügt"), hinweis);
+                return null;
+            });
+            assertEquals(kopieIntakt ? List.of(vorhanden.id()) : List.of(),
+                    f.speicher.laden().fotosVon(f.b.id()).stream().map(Photo::id).toList());
         }
     }
 
@@ -264,11 +294,16 @@ class ImportJavaFxTest {
         final BildAnzeigeService bilder = new BildAnzeigeService(speicher, new DateiBildAblage(ordner));
         final HintergrundAufgaben hintergrund = new HintergrundAufgaben();
         final ExecutorService worker = hintergrund.lesen();
-        final VerzoegerterImport importe = new VerzoegerterImport(speicher, koordinator);
+        final VerzoegerterImport importe;
         List<Path> dateien = List.of(Path.of("z.png"), Path.of("kaputt.txt"), Path.of("a.png"));
         Stage stage;
         AlbumNavigation nav;
         Fenster() {
+            this(KopienPruefung.OHNE_DATEISYSTEM);
+        }
+
+        Fenster(KopienPruefung kopien) {
+            importe = new VerzoegerterImport(speicher, koordinator, kopien);
             fx(() -> {
                 nav = new AlbumNavigation(alben, bilder, importe, worker, hintergrund.importe(), (owner, album) -> dateien);
                 FrameVaultStil.anwenden(nav);
@@ -330,11 +365,11 @@ class ImportJavaFxTest {
         volatile String thread;
         volatile boolean voruebergehendGesperrt;
         volatile RuntimeException fehler;
-        VerzoegerterImport(BestandSpeicher speicher, Aenderungskoordinator koordinator) {
+        VerzoegerterImport(BestandSpeicher speicher, Aenderungskoordinator koordinator, KopienPruefung kopien) {
             super(speicher, koordinator, pfad -> pfad.toString().endsWith(".txt")
                     ? new BildAnalyse.Abgelehnt(pfad.getFileName().toString(), ImportGrund.KEIN_BILD)
                     : new BildAnalyse.Geprueft(pfad.getFileName().toString(), 10, Bildformat.PNG,
-                            TestDaten.hash(Integer.toUnsignedLong(pfad.toString().hashCode()))));
+                            TestDaten.hash(Integer.toUnsignedLong(pfad.toString().hashCode()))), kopien);
         }
         @Override public ImportBericht importiere(AlbumId album, List<Path> dateien) {
             ziel = album; auswahl = List.copyOf(dateien); fxThread = Platform.isFxApplicationThread(); aufrufe++;

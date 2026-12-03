@@ -11,16 +11,21 @@ import de.dhbw.framevault.domain.Album;
 import de.dhbw.framevault.domain.AlbumId;
 import de.dhbw.framevault.domain.FotoBeschreibung;
 import de.dhbw.framevault.domain.FotoTitel;
+import de.dhbw.framevault.domain.HinzufuegenAbgelehnt;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
+import de.dhbw.framevault.domain.RegelVerletzung;
 import java.util.ArrayList;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -32,12 +37,14 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
@@ -52,6 +59,8 @@ import javafx.stage.FileChooser;
 /** Anzeige und Navigation für UC-02/FA-06, ohne Geschäftsregeln oder Speicherzugriff. */
 final class AlbumNavigation extends BorderPane {
 
+    private static final String NICHT_ZUGEORDNET = "Nicht zugeordnete Fotos";
+
     private final ListView<Album> albumListe = new ListView<>();
     private final Label leerHinweis = new Label();
     private final VBox status = new VBox(8);
@@ -62,6 +71,7 @@ final class AlbumNavigation extends BorderPane {
     private final Button aktualisieren = new Button("Aktualisieren");
     private final VBox uebersicht;
     private final AlbumNavigationModell modell;
+    private final GalerieTagFilter tagFilter;
     private final AlbumService service;
     private final Executor hintergrund;
     private final boolean galerieAktiv;
@@ -75,7 +85,7 @@ final class AlbumNavigation extends BorderPane {
     private final Executor schreibWorker;
     private String fotoSchreibsperre = "";
     private final Optional<BiFunction<AlbumId, PhotoId, AenderungsErgebnis<?>>> fotoEntfernung;
-    private boolean fotoEntfernungLaeuft;
+    private String laufendeFotoAktion = "";
     private boolean geschlossen;
     private final Button importieren = new Button("Fotos importieren …");
     private final Button importErgebnis = new Button("Importergebnis …");
@@ -148,6 +158,7 @@ final class AlbumNavigation extends BorderPane {
         modell = bilder.isPresent()
                 ? new AlbumNavigationModell(service, bilder.orElseThrow(), hintergrund, Platform::runLater, this::anzeigen)
                 : new AlbumNavigationModell(service, hintergrund, Platform::runLater, this::anzeigen);
+        tagFilter = new GalerieTagFilter(() -> anzeigen(modell.zustand()));
         importAblauf = importe.map(dienst -> new ImportAblauf(service, dienst, importWorker, Platform::runLater,
                 this::importZustandAnzeigen, this::importAbgeschlossen)).orElse(null);
         importieren.setId("fotos-importieren");
@@ -231,8 +242,16 @@ final class AlbumNavigation extends BorderPane {
         sperrHinweis.visibleProperty().bind(gesperrt);
         sperrHinweis.managedProperty().bind(gesperrt);
 
-        uebersicht = new VBox(13, ueberschrift("Albumübersicht"),
-                new FlowPane(8, 8, neu, oeffnen, umbenennen, loeschen, aktualisieren),
+        FlowPane uebersichtAktionen = new FlowPane(8, 8, neu, oeffnen, umbenennen, loeschen);
+        if (galerieAktiv) {
+            Button nichtZugeordnet = new Button(NICHT_ZUGEORDNET);
+            nichtZugeordnet.setId("nicht-zugeordnete-fotos");
+            nichtZugeordnet.disableProperty().bind(albumListe.disabledProperty());
+            nichtZugeordnet.setOnAction(event -> modell.nichtZugeordneteOeffnen());
+            uebersichtAktionen.getChildren().add(nichtZugeordnet);
+        }
+        uebersichtAktionen.getChildren().add(aktualisieren);
+        uebersicht = new VBox(13, ueberschrift("Albumübersicht"), uebersichtAktionen,
                 sperrHinweis, status, albumListe);
         VBox.setVgrow(albumListe, Priority.ALWAYS);
         setCenter(uebersicht);
@@ -324,9 +343,10 @@ final class AlbumNavigation extends BorderPane {
     }
 
     private void anzeigen(AlbumNavigationModell.Zustand zustand) {
+        tagFilter.albumWechseln(zustand.album() == null ? null : zustand.album().id());
         importZustandAnzeigen();
         vorschauenSchliessen();
-        if (zustand.album() != null) {
+        if (zustand.album() != null || modell.nichtZugeordnetAktiv()) {
             zeigeAlbum(zustand);
             return;
         }
@@ -368,8 +388,8 @@ final class AlbumNavigation extends BorderPane {
         VBox albumStatus = new VBox(8);
         zeigeStatus(albumStatus, zustand, "Fotoeinträge werden geladen …");
         FlowPane aktionen = new FlowPane(8, 8, zurueck);
-        if (importAblauf != null) { aktionen.getChildren().addAll(importieren, importErgebnis); }
-        VBox albumAnsicht = new VBox(8, aktionen, ueberschrift(album.name().wert()), albumStatus);
+        if (album != null && importAblauf != null) { aktionen.getChildren().addAll(importieren, importErgebnis); }
+        VBox albumAnsicht = new VBox(8, aktionen, ueberschrift(galerieTitel(zustand)), albumStatus);
         if (importAblauf != null) { albumAnsicht.getChildren().add(importHinweis); }
         if (zustand.laedt() || !zustand.fehler().isEmpty()) {
             setCenter(albumAnsicht);
@@ -378,6 +398,9 @@ final class AlbumNavigation extends BorderPane {
         }
 
         if (galerieAktiv) {
+            if (album != null) {
+                aktionen.getChildren().add(tagFilter);
+            }
             zeigeKacheln(zustand, albumAnsicht);
             zurueck.requestFocus();
             return;
@@ -408,13 +431,24 @@ final class AlbumNavigation extends BorderPane {
         zurueck.requestFocus();
     }
 
+    private static String galerieTitel(AlbumNavigationModell.Zustand zustand) {
+        return zustand.album() == null ? NICHT_ZUGEORDNET : zustand.album().name().wert();
+    }
+
     private void zeigeKacheln(AlbumNavigationModell.Zustand zustand, VBox albumAnsicht) {
-        if (!zustand.album().id().equals(fotoAuswahlAlbum)) {
-            fotoAuswahlAlbum = zustand.album().id();
+        AlbumId albumId = zustand.album() == null ? null : zustand.album().id();
+        if (!Objects.equals(albumId, fotoAuswahlAlbum)) {
+            fotoAuswahlAlbum = albumId;
             fotoAuswahl = null;
         }
-        kacheln = new KachelGalerie(zustand.fotos(), zustand.bilder(), modell::fotoOeffnen);
+        List<Photo> sichtbar = tagFilter.fotosFiltern(zustand.fotos());
+        kacheln = new KachelGalerie(sichtbar, zustand.bilder(), modell::fotoOeffnen);
         KachelGalerie galerie = kacheln;
+        if (albumId == null) {
+            galerie.leerHinweis("Keine nicht zugeordneten Fotos vorhanden.");
+        } else if (tagFilter.istAktiv()) {
+            galerie.leerHinweis("Keine Fotos mit diesem Tag.");
+        }
         galerie.auswaehlen(fotoAuswahl);
         fotoAuswahl = galerie.auswahl() == null ? null : galerie.auswahl().id();
         galerie.auswahlProperty().addListener((q, alt, neu) -> fotoAuswahl = neu == null ? null : neu.id());
@@ -424,41 +458,43 @@ final class AlbumNavigation extends BorderPane {
         fotoOeffnen.setOnAction(event -> {
             if (galerie.auswahl() != null) { modell.fotoOeffnen(galerie.auswahl().id()); }
         });
-        Button neuLaden = new Button("Album neu laden");
+        Button neuLaden = new Button(albumId == null ? "Ansicht neu laden" : "Album neu laden");
         neuLaden.setId("album-neu-laden");
         neuLaden.setOnAction(event -> modell.erneutLaden());
-        albumAnsicht.getChildren().addAll(new Label(fotoAnzahl(zustand.fotos().size())), galerie,
-                new FlowPane(8, 8, fotoOeffnen, neuLaden));
+        Label anzahl = new Label(tagFilter.istAktiv() ? sichtbar.size() + " Treffer" : fotoAnzahl(sichtbar.size()));
+        anzahl.setId("galerie-fotoanzahl");
+        albumAnsicht.getChildren().addAll(anzahl, galerie, new FlowPane(8, 8, fotoOeffnen, neuLaden));
         VBox.setVgrow(galerie, Priority.ALWAYS);
         setCenter(albumAnsicht);
     }
 
     private void zeigeFoto(AlbumNavigationModell.Zustand zustand) {
         AlbumNavigationModell.FotoZustand foto = zustand.foto();
-        fotoAuswahlAlbum = zustand.album().id();
+        fotoAuswahlAlbum = zustand.album() == null ? null : zustand.album().id();
         fotoAuswahl = foto.foto().id();
-        Button zurueck = new Button("Zurück zum Album");
+        Button zurueck = new Button(zustand.album() == null ? "Zurück zu den Fotos" : "Zurück zum Album");
         zurueck.setId("galerie-zurueck");
         zurueck.setOnAction(event -> modell.zurGalerie());
+        List<Photo> sichtbar = tagFilter.fotosFiltern(zustand.fotos());
         int position = -1;
-        for (int i = 0; i < zustand.fotos().size(); i++) {
-            if (zustand.fotos().get(i).id().equals(foto.foto().id())) {
+        for (int i = 0; i < sichtbar.size(); i++) {
+            if (sichtbar.get(i).id().equals(foto.foto().id())) {
                 position = i;
                 break;
             }
         }
-        Button vorheriges = fotoWechsel("Vorheriges Foto", "foto-zurueck", zustand.fotos(), position - 1);
-        Button naechstes = fotoWechsel("Nächstes Foto", "foto-weiter", zustand.fotos(), position + 1);
+        Button vorheriges = fotoWechsel("Vorheriges Foto", "foto-zurueck", sichtbar, position - 1);
+        Button naechstes = fotoWechsel("Nächstes Foto", "foto-weiter", sichtbar, position < 0 ? -1 : position + 1);
         Button neuLaden = new Button("Foto neu laden");
         neuLaden.setDisable(foto.laedt());
         neuLaden.setOnAction(event -> modell.erneutLaden());
         BildVorschau bild = neueVorschau(640, 360, true);
         bild.setId("einzelbild");
-        VBox inhalt = new VBox(12, zurueck, ueberschrift(zustand.album().name().wert()));
+        VBox inhalt = new VBox(12, zurueck, ueberschrift(galerieTitel(zustand)));
         VBox details = metadaten(foto.foto());
         details.getStyleClass().add("foto-daten");
         if (fototexte != null) {
-            details.getChildren().add(fotoAktionen(foto, zustand.album()));
+            details.getChildren().addAll(fotoAktionen(foto, zustand.album()), fotoTags(foto));
             Label sperre = new Label();
             sperre.setId("foto-schreibsperre");
             sperre.getStyleClass().add("warn-hinweis");
@@ -506,7 +542,17 @@ final class AlbumNavigation extends BorderPane {
                 foto.beschreibung().map(FotoBeschreibung::wert).orElse(""),
                 text -> fototexte.aendereBeschreibung(foto.id(), text)));
         FlowPane aktionen = new FlowPane(8, 8, titel, beschreibung);
-        if (fotoEntfernung.isPresent()) {
+        Button zuordnen = new Button(album == null ? "Zu Album hinzufügen …" : "Zu anderem Album hinzufügen …");
+        zuordnen.setId("foto-zuordnen");
+        zuordnen.setOnAction(ereignis -> fotoZuordnen(foto));
+        aktionen.getChildren().add(zuordnen);
+        if (album == null && foto.albumIds().isEmpty()) {
+            Button loeschen = new Button("Endgültig löschen …");
+            loeschen.setId("foto-endgueltig-loeschen");
+            loeschen.getStyleClass().add("aktion-loeschen");
+            loeschen.setOnAction(ereignis -> fotoEndgueltigLoeschen(zustand));
+            aktionen.getChildren().add(loeschen);
+        } else if (album != null && fotoEntfernung.isPresent()) {
             Button entfernen = new Button("Aus Album entfernen …");
             entfernen.setId("foto-aus-album-entfernen");
             entfernen.setOnAction(ereignis -> fotoEntfernen(zustand, album));
@@ -518,6 +564,53 @@ final class AlbumNavigation extends BorderPane {
             aktionen.disableProperty().bind(gesperrt);
         }
         return aktionen;
+    }
+
+    private VBox fotoTags(AlbumNavigationModell.FotoZustand zustand) {
+        Photo foto = zustand.foto();
+        FlowPane tags = new FlowPane(6, 6);
+        for (String tag : foto.tags()) {
+            Button entfernen = new Button(tag + " ×");
+            entfernen.setAccessibleText("Tag „" + tag + "“ entfernen");
+            entfernen.setOnAction(event -> fotoAendern(FotoAktion.TAG_ENTFERNEN, "",
+                    () -> fototexte.tagEntfernen(foto.id(), tag), this::fotoNachTagAenderung));
+            tags.getChildren().add(entfernen);
+        }
+        tags.setVisible(!foto.tags().isEmpty());
+        tags.setManaged(tags.isVisible());
+
+        TextField eingabe = new TextField();
+        eingabe.setId("foto-tag-eingabe");
+        eingabe.setPromptText("Neuer Tag");
+        eingabe.setAccessibleText("Neuer Foto-Tag");
+        eingabe.setPrefColumnCount(10);
+        Button hinzufuegen = new Button("Tag hinzufügen");
+        hinzufuegen.setId("foto-tag-hinzufuegen");
+        hinzufuegen.setOnAction(event -> {
+            String wert = eingabe.getText();
+            fotoAendern(FotoAktion.TAG_HINZUFUEGEN, "",
+                    () -> fototexte.tagHinzufuegen(foto.id(), wert), this::fotoNachTagAenderung);
+        });
+        eingabe.setOnAction(event -> hinzufuegen.fire());
+
+        VBox bereich = new VBox(6, new Label("Tags"), tags, new FlowPane(6, 6, eingabe, hinzufuegen));
+        if (zustand.laedt() || !zustand.fehler().isEmpty()) {
+            bereich.setDisable(true);
+        } else {
+            bereich.disableProperty().bind(gesperrt);
+        }
+        return bereich;
+    }
+
+    private void fotoNachTagAenderung(Photo foto) {
+        modell.fotoAktualisieren(foto);
+        var detail = modell.zustand().foto();
+        if (detail != null && detail.foto().id().equals(foto.id())) {
+            var eingabe = lookup("#foto-tag-eingabe");
+            if (eingabe != null) {
+                eingabe.requestFocus();
+            }
+        }
     }
 
     private void fotoTextBearbeiten(String feld, int grenze, int zeilen, String startwert,
@@ -543,27 +636,91 @@ final class AlbumNavigation extends BorderPane {
         importZustandAnzeigen();
     }
 
+    private void fotoZuordnen(Photo foto) {
+        if (geschlossen || gesperrt.get()) {
+            return;
+        }
+        String titel = FotoAktion.ZUORDNEN.titel;
+        var ziele = modell.zustand().alben().stream()
+                .filter(album -> !foto.albumIds().contains(album.id())).toList();
+        if (ziele.isEmpty()) {
+            hinweisZeigen(titel, "Kein weiteres Album verfügbar. Du kannst in der Übersicht ein Album anlegen.", false);
+            return;
+        }
+        var namen = ziele.stream().map(album -> album.name().wert()).toList();
+        var auswahl = new ChoiceDialog<>(namen.getFirst(), namen);
+        auswahl.setTitle(titel);
+        auswahl.setHeaderText("Wähle das Zielalbum");
+        auswahl.setContentText("Album");
+        FrameVaultStil.dialog(auswahl, fenster());
+        auswahl.showAndWait().ifPresent(name -> {
+            Album ziel = ziele.get(namen.indexOf(name));
+            fotoAendern(FotoAktion.ZUORDNEN,
+                    "Das Foto wurde dem Album „" + name + "“ hinzugefügt.",
+                    () -> fototexte.zuAlbumHinzufuegen(foto.id(), ziel.id()), ergebnis -> {
+                        if (modell.nichtZugeordnetAktiv()) {
+                            modell.nichtZugeordnetesFotoEntfernt(foto.id());
+                        } else {
+                            modell.fotoAktualisieren(ergebnis);
+                            modell.nachImportLaden(ziel.id());
+                        }
+                    });
+        });
+    }
+
     private void fotoEntfernen(AlbumNavigationModell.FotoZustand zustand, Album album) {
         if (geschlossen || gesperrt.get()) {
             return;
         }
-        Photo foto = zustand.foto();
-        ButtonType bestaetigen = new ButtonType("Aus Album entfernen", ButtonType.OK.getButtonData());
-        String name = foto.titel().map(FotoTitel::wert).orElse(foto.originalDateiname());
+        String titel = FotoAktion.ENTFERNEN.titel;
         String folgen = "Das Foto wird nur aus diesem Album entfernt. Liegt es in keinem anderen Album, "
                 + "findest du es danach unter „Nicht zugeordnete Fotos“.";
+        if (fotoLoeschenBestaetigen(zustand, titel, "Aus Album entfernen", album, folgen)) {
+            PhotoId foto = zustand.foto().id();
+            fotoAendern(FotoAktion.ENTFERNEN, "Das Foto wurde aus dem Album entfernt.",
+                    () -> fotoEntfernung.orElseThrow().apply(album.id(), foto),
+                    ergebnis -> {
+                        modell.fotoEntfernt(album.id(), foto);
+                        modell.nichtZugeordneteNachladen();
+                    });
+        }
+    }
+
+    private void fotoEndgueltigLoeschen(AlbumNavigationModell.FotoZustand zustand) {
+        if (geschlossen || gesperrt.get()) {
+            return;
+        }
+        String titel = FotoAktion.LOESCHEN.titel;
+        String folgen = "Das Foto und seine gespeicherten Angaben werden endgültig aus FrameVault gelöscht.";
+        if (fotoLoeschenBestaetigen(zustand, titel, "Endgültig löschen", null, folgen)) {
+            PhotoId foto = zustand.foto().id();
+            fotoAendern(FotoAktion.LOESCHEN, "Das Foto wurde endgültig gelöscht.",
+                    () -> fototexte.loescheEndgueltig(foto),
+                    ergebnis -> modell.nichtZugeordnetesFotoEntfernt(foto));
+        }
+    }
+
+    private boolean fotoLoeschenBestaetigen(AlbumNavigationModell.FotoZustand zustand, String titel,
+                                            String aktionsname, Album album, String folgen) {
+        Photo foto = zustand.foto();
+        ButtonType bestaetigen = new ButtonType(aktionsname, ButtonType.OK.getButtonData());
+        String name = foto.titel().map(FotoTitel::wert).orElse(foto.originalDateiname());
         String original = "Deine Originaldatei bleibt erhalten.";
+        String kontext = album == null ? "" : " aus „" + album.name().wert() + "“";
+        String frageText = album == null ? " endgültig löschen? " : " entfernen? ";
         Alert frage = new Alert(Alert.AlertType.CONFIRMATION,
-                "„" + name + "“ aus „" + album.name().wert() + "“ entfernen? " + folgen + " " + original,
-                bestaetigen, ButtonType.CANCEL);
-        frage.setTitle("Foto aus Album entfernen");
+                "„" + name + "“" + kontext + frageText + folgen + " " + original, bestaetigen, ButtonType.CANCEL);
+        frage.setTitle(titel);
         FrameVaultStil.dialog(frage, fenster());
 
         BildVorschau vorschau = new BildVorschau(88, 70, false);
         vorschau.anzeigen(zustand.bild());
-        Label albumLabel = FrameVaultStil.dialogText("Album „" + album.name().wert() + "“");
-        albumLabel.getStyleClass().add("leiser-text");
-        VBox zielnamen = new VBox(4, FrameVaultStil.dialogText(name), albumLabel);
+        VBox zielnamen = new VBox(4, FrameVaultStil.dialogText(name));
+        if (album != null) {
+            Label albumLabel = FrameVaultStil.dialogText("Album „" + album.name().wert() + "“");
+            albumLabel.getStyleClass().add("leiser-text");
+            zielnamen.getChildren().add(albumLabel);
+        }
         HBox.setHgrow(zielnamen, Priority.ALWAYS);
         HBox ziel = new HBox(12, vorschau, zielnamen);
         ziel.setAlignment(Pos.CENTER_LEFT);
@@ -583,70 +740,112 @@ final class AlbumNavigation extends BorderPane {
         double inhaltsbreite = pane.prefWidth(-1) - rand.getLeft() - rand.getRight();
         pane.setPrefHeight(Math.ceil(pane.prefHeight(inhaltsbreite)));
 
-        boolean bestaetigt;
         try {
-            bestaetigt = frage.showAndWait().filter(bestaetigen::equals).isPresent();
+            return frage.showAndWait().filter(bestaetigen::equals).isPresent();
         } finally {
             vorschau.schliessen();
         }
-        if (!bestaetigt || geschlossen || gesperrt.get()) {
+    }
+
+    private <T> void fotoAendern(FotoAktion vorgang, String erfolg,
+                                 Supplier<? extends AenderungsErgebnis<? extends T>> aktion,
+                                 Consumer<? super T> aktualisieren) {
+        if (geschlossen || gesperrt.get()) {
             return;
         }
-
-        Task<AenderungsErgebnis<?>> task = new Task<>() {
+        Task<AenderungsErgebnis<? extends T>> task = new Task<>() {
             @Override
-            protected AenderungsErgebnis<?> call() {
-                return fotoEntfernung.orElseThrow().apply(album.id(), foto.id());
+            protected AenderungsErgebnis<? extends T> call() {
+                return aktion.get();
             }
         };
-        task.setOnSucceeded(ereignis -> fotoEntfernungAbgeschlossen(album.id(), foto.id(), task.getValue()));
-        task.setOnFailed(ereignis -> fotoEntfernungFehlgeschlagen(task.getException()));
-        fotoEntfernungLaeuft = true;
+        task.setOnSucceeded(ereignis -> fotoAenderungAbgeschlossen(vorgang, erfolg, aktualisieren, task.getValue()));
+        task.setOnFailed(ereignis -> fotoAenderungFehlgeschlagen(vorgang, task.getException()));
+        laufendeFotoAktion = vorgang.fortschritt;
         importZustandAnzeigen();
         try {
             schreibWorker.execute(task);
         } catch (RuntimeException fehler) {
-            fotoEntfernungFehlgeschlagen(fehler);
+            fotoAenderungFehlgeschlagen(vorgang, fehler);
         }
     }
 
-    private void fotoEntfernungAbgeschlossen(AlbumId album, PhotoId foto, AenderungsErgebnis<?> ergebnis) {
+    private <T> void fotoAenderungAbgeschlossen(FotoAktion vorgang, String erfolg, Consumer<? super T> aktualisieren,
+                                                AenderungsErgebnis<? extends T> ergebnis) {
         if (geschlossen) {
             return;
         }
-        fotoEntfernungLaeuft = false;
-        if (ergebnis instanceof AenderungsErgebnis.BereinigungAusstehend<?>) {
-            fotoSchreibsperre = AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND;
-        } else if (ergebnis instanceof AenderungsErgebnis.WiederherstellungErforderlich<?>) {
-            fotoSchreibsperre = AenderungsMeldungen.WIEDERHERSTELLUNG;
-        }
-        if (ergebnis.uebernommen()) {
-            modell.fotoEntfernt(album, foto);
-        }
-        importZustandAnzeigen();
-        if (ergebnis instanceof AenderungsErgebnis.Abgeschlossen<?>) {
-            hinweisZeigen("Foto entfernt", "Das Foto wurde aus dem Album entfernt.", false);
-        } else if (ergebnis instanceof AenderungsErgebnis.NichtUebernommen<?> nein) {
-            String text = nein.grund() == AenderungsErgebnis.Grund.GESPERRT
-                    ? AenderungsMeldungen.VORUEBERGEHEND_GESPERRT
-                    : AenderungsMeldungen.fehler(ergebnis, "Das Foto wurde nicht entfernt.");
-            hinweisZeigen("Foto aus Album entfernen", text, true);
+        laufendeFotoAktion = "";
+        switch (ergebnis) {
+            case AenderungsErgebnis.Abgeschlossen<? extends T> ok -> {
+                aktualisieren.accept(ok.wert());
+                importZustandAnzeigen();
+                if (!erfolg.isEmpty()) {
+                    hinweisZeigen(vorgang.erfolgstitel, erfolg, false);
+                }
+            }
+            case AenderungsErgebnis.BereinigungAusstehend<? extends T> ok -> {
+                fotoSchreibsperreSetzen(AenderungsMeldungen.BEREINIGUNG_AUSSTEHEND);
+                aktualisieren.accept(ok.wert());
+            }
+            case AenderungsErgebnis.WiederherstellungErforderlich<?> unklar ->
+                    fotoSchreibsperreSetzen(AenderungsMeldungen.WIEDERHERSTELLUNG);
+            case AenderungsErgebnis.NichtUebernommen<?> nein -> {
+                importZustandAnzeigen();
+                String text = nein.grund() == AenderungsErgebnis.Grund.GESPERRT
+                        ? AenderungsMeldungen.VORUEBERGEHEND_GESPERRT
+                        : AenderungsMeldungen.fehler(ergebnis, vorgang.fehlertext);
+                hinweisZeigen(vorgang.titel, text, true);
+            }
         }
     }
 
-    private void fotoEntfernungFehlgeschlagen(Throwable fehler) {
+    private void fotoAenderungFehlgeschlagen(FotoAktion vorgang, Throwable fehler) {
         if (geschlossen) {
             return;
         }
-        fotoEntfernungLaeuft = false;
+        laufendeFotoAktion = "";
         if (fehler instanceof SpeicherFehler speicherfehler
                 && speicherfehler.art() == SpeicherFehler.Art.UNKLARER_ZUSTAND) {
             fotoSchreibsperre = AenderungsMeldungen.WIEDERHERSTELLUNG;
         }
         importZustandAnzeigen();
-        String grund = fehler instanceof RuntimeException ausnahme
-                ? AlbumNavigationModell.grund(ausnahme) : "Bitte versuche es erneut.";
-        hinweisZeigen("Foto aus Album entfernen", "Das Foto konnte nicht entfernt werden. " + grund, true);
+        String grund = switch (fehler) {
+            case HinzufuegenAbgelehnt abgelehnt -> abgelehnt.getMessage();
+            case RegelVerletzung regel -> switch (regel.art()) {
+                case FOTO_NOCH_ZUGEORDNET -> "Das Foto gehört noch zu einem Album. Entferne zuerst alle Albumzuordnungen.";
+                case TAG_LEER, TAG_ZU_LANG, TAG_VERGEBEN, ZU_VIELE_TAGS, TAG_NICHT_GEFUNDEN -> regel.getMessage();
+                default -> AlbumNavigationModell.grund(regel);
+            };
+            case RuntimeException ausnahme -> AlbumNavigationModell.grund(ausnahme);
+            default -> "Bitte versuche es erneut.";
+        };
+        hinweisZeigen(vorgang.titel, grund, true);
+    }
+
+    private enum FotoAktion {
+        ZUORDNEN("Zu Album hinzufügen", "Foto hinzugefügt",
+                "Das Foto wird dem Album zugeordnet.", "Das Foto wurde nicht hinzugefügt."),
+        ENTFERNEN("Foto aus Album entfernen", "Foto entfernt",
+                "Das Foto wird entfernt.", "Das Foto wurde nicht entfernt."),
+        LOESCHEN("Foto endgültig löschen", "Foto gelöscht",
+                "Das Foto wird endgültig gelöscht.", "Das Foto wurde nicht gelöscht."),
+        TAG_HINZUFUEGEN("Tag hinzufügen", "",
+                "Der Tag wird gespeichert.", "Der Tag wurde nicht hinzugefügt."),
+        TAG_ENTFERNEN("Tag entfernen", "",
+                "Der Tag wird entfernt.", "Der Tag wurde nicht entfernt.");
+
+        private final String titel;
+        private final String erfolgstitel;
+        private final String fortschritt;
+        private final String fehlertext;
+
+        FotoAktion(String titel, String erfolgstitel, String fortschritt, String fehlertext) {
+            this.titel = titel;
+            this.erfolgstitel = erfolgstitel;
+            this.fortschritt = fortschritt;
+            this.fehlertext = fehlertext;
+        }
     }
 
     private Button fotoWechsel(String text, String id, List<Photo> fotos, int position) {
@@ -731,13 +930,14 @@ final class AlbumNavigation extends BorderPane {
         AlbumNavigationModell.Zustand zustand = modell.zustand();
         String sperre = schreibSperre();
         boolean laeuft = importAblauf != null && importAblauf.laeuft();
-        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft() || laeuft || fotoEntfernungLaeuft);
+        boolean fotoAktionLaeuft = !laufendeFotoAktion.isEmpty();
+        gesperrt.set(!sperre.isEmpty() || loeschAblauf.laeuft() || laeuft || fotoAktionLaeuft);
         String hinweis = sperre;
         if (hinweis.isEmpty()) {
             if (laeuft) {
                 hinweis = "Fotoimport läuft. Weitere Änderungen sind bis zum Ergebnis gesperrt.";
-            } else if (fotoEntfernungLaeuft) {
-                hinweis = "Das Foto wird entfernt. Weitere Änderungen sind bis zum Ergebnis gesperrt.";
+            } else if (fotoAktionLaeuft) {
+                hinweis = laufendeFotoAktion + " Weitere Änderungen sind bis zum Ergebnis gesperrt.";
             }
         }
         sperrHinweis.setText(hinweis);
@@ -749,7 +949,7 @@ final class AlbumNavigation extends BorderPane {
         importErgebnis.setDisable(ausgabe == null);
         importErgebnis.setText(ausgabe == null || ausgabe.bericht() == null ? "Importergebnis …"
                 : "Ergebnis: " + ImportMeldungen.zusammenfassung(ausgabe.bericht()) + " …");
-        importHinweis.setText(fotoEntfernungLaeuft ? hinweis : sperre);
+        importHinweis.setText(fotoAktionLaeuft ? hinweis : sperre);
     }
 
     private void importAbgeschlossen(AlbumId ziel) {

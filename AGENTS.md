@@ -8,6 +8,17 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 03.12.2026 – CR-1-Oberfläche gegen #70 und #72
+
+- Zuordnen, nicht zugeordnete Fotos, endgültig löschen und Importbericht
+  sind an den gemergten Dienstvertrag von #72 angebunden (`main` `1745858`).
+- Der Gesamtstand basiert auf `main` `94a5422` mit gemergtem #70. Tags werden über Josephs
+  Importdienst gespeichert, der Tagfilter arbeitet auf der geladenen
+  Galerie mit `TagFilter`. Der `×`-Knopf setzt nur die Ansicht zurück.
+- Prüfumfang und Ergebnisse stehen in [TESTING.md](TESTING.md).
+  Unabhängiges Review, Zusammenführung und formale v1.1-Abnahme mit
+  Windows-NFA-05 und Mac-Gegenprobe folgen auf dem gemeinsamen Stand.
+
 ## Aktueller Arbeitsstand am 19.11.2026 – Reviewkorrektur PR #46
 
 - Josephs Review mit main `19660ff` abgeglichen und main integriert. Konflikt in ARCHITECTURE unter Erhalt der Main-/Import-/ADR-004-Ergänzungen gelöst. CRC-Karten um Batchabbruch und Ergebniszuordnung ergänzt, Klassendiagramm um Importbericht, Dateiergebnis und Kopierplan erweitert. Main verdrahtet Album- und Importdienst mit derselben Koordinatorinstanz und getrennten Lese-/Import-Workern. [KI-Nachweis](docs/ai-usage/block-3-crc-karten.md). Erneutes Review durch Joseph steht aus.

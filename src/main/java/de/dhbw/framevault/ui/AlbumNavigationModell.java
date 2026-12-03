@@ -33,6 +33,7 @@ final class AlbumNavigationModell {
     private long fotoAnfrage;
     private boolean geschlossen;
     private boolean galerieVeraltet;
+    private boolean nichtZugeordnetAktiv;
 
     AlbumNavigationModell(AlbumService service, Executor hintergrund, Executor oberflaeche,
                           Consumer<Zustand> beiAenderung) {
@@ -57,6 +58,21 @@ final class AlbumNavigationModell {
         return zustand;
     }
 
+    boolean nichtZugeordnetAktiv() {
+        return nichtZugeordnetAktiv;
+    }
+
+    void nichtZugeordneteOeffnen() {
+        if (geschlossen || bildService.isEmpty()) {
+            return;
+        }
+        nichtZugeordnetAktiv = true;
+        ladezustand(null);
+        lade(() -> bildService.orElseThrow().nichtZugeordneteBilder(), bilder -> anzeigen(
+                new Zustand(zustand.alben(), zustand.auswahl(), null,
+                        bilder.stream().map(BildAnzeige::foto).toList(), bilder, null, false, "")));
+    }
+
     void auswaehlen(AlbumId id) {
         if (geschlossen || zustand.laedt() || !zustand.fehler().isEmpty()) {
             return;
@@ -70,6 +86,7 @@ final class AlbumNavigationModell {
         if (geschlossen) {
             return;
         }
+        nichtZugeordnetAktiv = false;
         ladezustand(null);
         lade(service::alle, alben -> {
             AlbumId auswahl = alben.stream().anyMatch(album -> album.id().equals(zustand.auswahl()))
@@ -108,6 +125,8 @@ final class AlbumNavigationModell {
         }
         if (zustand.foto() != null) {
             fotoOeffnen(zustand.foto().foto().id());
+        } else if (nichtZugeordnetAktiv) {
+            nichtZugeordneteOeffnen();
         } else if (zustand.album() == null) {
             uebersichtLaden();
         } else {
@@ -148,9 +167,11 @@ final class AlbumNavigationModell {
         }
     }
 
-    /** Aktualisiert die gespeicherten Texte in Einzelansicht und Galerie bei unveränderter Bildkopie. */
+    /** Aktualisiert die gespeicherten Metadaten in Einzelansicht und Galerie. */
     void fotoAktualisieren(Photo foto) {
-        if (geschlossen || zustand.album() == null || !foto.albumIds().contains(zustand.album().id())
+        boolean inAktuellerGalerie = nichtZugeordnetAktiv ? foto.albumIds().isEmpty()
+                : zustand.album() != null && foto.albumIds().contains(zustand.album().id());
+        if (geschlossen || !inAktuellerGalerie
                 || zustand.fotos().stream().noneMatch(alt -> alt.id().equals(foto.id()))) {
             return;
         }
@@ -177,6 +198,27 @@ final class AlbumNavigationModell {
             fotosLaden(zustand.album());
             return;
         }
+        ausGalerieEntfernen(foto);
+    }
+
+    void nichtZugeordneteNachladen() {
+        if (nichtZugeordnetAktiv) {
+            nichtZugeordneteOeffnen();
+        }
+    }
+
+    void nichtZugeordnetesFotoEntfernt(PhotoId foto) {
+        if (geschlossen || !nichtZugeordnetAktiv) {
+            return;
+        }
+        if (zustand.laedt()) {
+            nichtZugeordneteOeffnen();
+        } else {
+            ausGalerieEntfernen(foto);
+        }
+    }
+
+    private void ausGalerieEntfernen(PhotoId foto) {
         var fotos = zustand.fotos().stream().filter(eintrag -> !eintrag.id().equals(foto)).toList();
         var bilder = zustand.bilder().stream().filter(eintrag -> !eintrag.foto().id().equals(foto)).toList();
         FotoZustand detail = zustand.foto();
@@ -201,6 +243,7 @@ final class AlbumNavigationModell {
     }
 
     private void fotosLaden(Album album) {
+        nichtZugeordnetAktiv = false;
         ladezustand(album);
         if (bildService.isPresent()) {
             lade(() -> bildService.orElseThrow().bilderVon(album.id()), bilder -> anzeigen(
@@ -257,7 +300,7 @@ final class AlbumNavigationModell {
 
     private void ladefehler(long nummer, RuntimeException fehler) {
         if (aktuell(nummer)) {
-            String vorgang = zustand.album() == null ? "Die Alben" : "Die Fotoeinträge";
+            String vorgang = zustand.album() == null && !nichtZugeordnetAktiv ? "Die Alben" : "Die Fotoeinträge";
             anzeigen(new Zustand(zustand.alben(), zustand.auswahl(), zustand.album(),
                     List.of(), List.of(), null, false,
                     vorgang + " konnten nicht geladen werden. " + grund(fehler)));
