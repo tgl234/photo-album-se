@@ -594,7 +594,8 @@ class GalerieJavaFxTest {
             fx(() -> {
                 warnung.applyCss();
                 warnung.layout();
-                String folgen = "Die FrameVault-Kopie und die Fotometadaten werden endgültig gelöscht.";
+                String folgen = "Das Foto wird nur aus diesem Album entfernt. Liegt es in keinem anderen Album, "
+                        + "findest du es danach unter „Nicht zugeordnete Fotos“.";
                 String original = "Deine Originaldatei bleibt erhalten.";
                 Bounds dialogbereich = warnung.localToScene(warnung.getLayoutBounds());
                 Bounds inhalt = warnung.getContent().localToScene(warnung.getContent().getLayoutBounds());
@@ -632,12 +633,14 @@ class GalerieJavaFxTest {
             oeffneFoto(fenster);
             DialogPane warnung = formularOeffnen(fenster, "Aus Album entfernen …", "Foto aus Album entfernen");
             fx(() -> {
-                assertTrue(warnung.getContentText().contains("FrameVault-Kopie"));
-                assertTrue(warnung.getContentText().contains("Fotometadaten"));
+                // Ab v1.1 (GR-16): nur die Zuordnung wird entfernt, keine Kopie gelöscht.
+                assertTrue(warnung.getContentText().contains("nur aus diesem Album"));
+                assertTrue(warnung.getContentText().contains("Nicht zugeordnete Fotos"));
+                assertFalse(warnung.getContentText().contains("Kopie"));
                 assertTrue(warnung.getContentText().contains("Originaldatei bleibt erhalten"));
                 warnung.applyCss();
                 warnung.layout();
-                Button entfernen = button(warnung, "Entfernen und Kopie löschen");
+                Button entfernen = button(warnung, "Aus Album entfernen");
                 assertEquals(Color.web("#f5a6a1"), entfernen.getBackground().getFills().getFirst().getFill());
                 assertTrue(entfernen.getWidth() >= entfernen.prefWidth(-1) - 1,
                         "Der vollständige Löschhinweis muss auf die Schaltfläche passen");
@@ -656,7 +659,8 @@ class GalerieJavaFxTest {
                     && fenster.fotos().size() == 3));
             assertEquals(fenster.jpeg.id(), fenster.entferntAufruf);
             Bestand neu = fenster.json.laden();
-            assertTrue(neu.foto(fenster.jpeg.id()).isEmpty());
+            assertTrue(neu.foto(fenster.jpeg.id()).orElseThrow().albumIds().isEmpty(), "nur Zuordnung entfernt");
+            assertEquals(List.of(fenster.jpeg.mitAlbumIds(List.of())), neu.nichtZugeordnet());
             assertEquals(fenster.png, neu.foto(fenster.png.id()).orElseThrow());
         }
     }
@@ -692,7 +696,7 @@ class GalerieJavaFxTest {
 
     private static void bestaetigeEntfernung(DialogPane warnung) {
         fx(() -> {
-            button(warnung, "Entfernen und Kopie löschen").fire();
+            button(warnung, "Aus Album entfernen").fire();
             return null;
         });
     }
@@ -815,11 +819,9 @@ class GalerieJavaFxTest {
                             assertFalse(Platform.isFxApplicationThread());
                             assertEquals(album.id(), albumId);
                             entferntAufruf = fotoId;
-                            // Simuliert nur die Bestandsantwort des noch ausstehenden Dienstes.
+                            // Simuliert die Bestandsantwort des Dienstes; ab v1.1 nur die Zuordnung (GR-16).
                             return fototextKoordinator.ausfuehren(alt -> Plan.nurBestand(
-                                    new Bestand(alt.alben(),
-                                            alt.fotos().stream().filter(foto -> !foto.id().equals(fotoId)).toList(),
-                                            alt.naechsteImportPosition()), fotoId));
+                                    alt.ohneZuordnung(fotoId, albumId), fotoId));
                         });
                     }
                     return new FrameVaultApp(alben, bilder, importe, hintergrund);

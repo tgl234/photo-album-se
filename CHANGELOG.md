@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **CR-1.1 Mehrfachzuordnung (UC-13):** `ImportService.zuAlbumHinzufuegen` ordnet ein verwaltetes Foto ohne Datei und ohne neue Kopie einem weiteren Album zu; Ablehnung bei vollem Zielalbum oder gleichem Inhalt dort (AK-CR-1.5/1.6).
+- **Import bereits verwalteter Inhalte:** legt nur eine weitere Zuordnung an statt einer zweiten Kopie (AK-CR-1.1). Bei mehreren v1.0-Einträgen gleichen Inhalts wird der mit der kleinsten Importposition gewählt (#68); `ImportErgebnis.Erfolg.neueKopie()` zeigt den Unterschied. Vorher wird die vorhandene Kopie geprüft (vorhanden, lesbar, gleicher SHA-256). Ist sie unbrauchbar, wird der Import mit `VERWALTETE_KOPIE_UNBRAUCHBAR` abgelehnt und das Zielalbum bleibt unverändert (Review #72).
+- **CR-1.2 Endgültig löschen (UC-12):** `ImportService.loescheEndgueltig` löscht ein nicht zugeordnetes Foto samt Kopie über den Koordinator; zugeordnete Fotos werden mit `FOTO_NOCH_ZUGEORDNET` abgelehnt.
+- `AlbumService.nichtZugeordnete()` und `Bestand.nichtZugeordnet()` für die Ansicht „Nicht zugeordnete Fotos“ (Oberfläche folgt, PL-05).
+
+### Geändert
+
+- **GR-16 statt GR-15:** „Aus Album entfernen“ und „Album löschen“ entfernen nur Zuordnungen; keine Bildkopie wird mehr gelöscht. Warn- und Erfolgstexte in der Oberfläche entsprechend angepasst.
+- Der Übergangsaccessor `Photo.albumId()` aus #71 ist entfernt; alle Aufrufer verwenden `albumIds()`.
+- Koordinator: Test-Hook `vorCommit()` direkt vor dem Commitpunkt, damit auch reine Zuordnungsvorgänge im Wiederanlauf-Test unterbrochen werden können. Die 23 Recovery-Fälle aus #59 sind den neuen Abläufen zugeordnet (jetzt 27).
+
 ## [1.0.0] – 2026-12-02
 
 Pflichtfunktionalität vollständig: Alben anlegen, anzeigen, umbenennen und löschen, Fotos importieren, anzeigen, betiteln, beschreiben und aus dem Album entfernen. Alle Änderungen laufen über einen Änderungskoordinator mit Journal und Wiederherstellung (D6). Abgenommen auf macOS (#63) und Windows (#64), NFA-05 auf beiden Plattformen erfüllt.

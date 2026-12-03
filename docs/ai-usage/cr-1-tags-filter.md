@@ -25,3 +25,11 @@
 ## Eigene Prüfung
 
 Siehe TESTING, Abschnitt „02.12.2026 – CR-1.3/1.4: Tag-Regeln und Tagfilter (Domäne)“.
+
+## Nachtrag 03.12.2026 – Anbindung an Format 2 und Dienste
+
+- **Auftrag:** Chat 03.12. (Tom: #70 auf neues main bringen; Niklas: Dienste für die Oberfläche).
+- **Ergebnis:** main `1745858` (#71, #72) integriert, Konflikte in TESTING und KI-Übersicht additiv gelöst. `Photo` prüft Tags im Konstruktor mit `FotoTags`, wie in Robins Übergabe im Datenvertrag vorgesehen. Neue Dienstmethoden `tagHinzufuegen`/`tagEntfernen` (über den Koordinator, wie Titel und Beschreibung) sowie `fotosVon(AlbumId, TagFilter)` und `tagsIn`. 24 weitere Tests (`ImportServiceTest$Tags` 12, `AlbumServiceTagFilterTest` 7, `TagIntegrationTest` 5 mit echter JSON-Datei).
+- **Bewertung:** Die Prüfung im Konstruktor statt nur im Dienst wurde gewählt, weil so auch das Laden ungültige Tags als beschädigt meldet und es nur eine Stelle für GR-14 gibt. Risiko war, dass bestehende Tests von Robin und Tom ungültige Tags verwenden; geprüft: alle CR-1-Tests laufen unverändert.
+- **Verworfen:** Einen eigenen „TagService“ anzulegen. Tagänderungen brauchen dieselbe Koordinatorlogik wie Titel und Beschreibung im `ImportService`; ein zweiter Dienst hätte sie dupliziert.
+- **Prüfung:** TESTING, Abschnitt vom 03.12.2026; `clean verify` 610 Tests, 0 Fehler, 35 übersprungen.

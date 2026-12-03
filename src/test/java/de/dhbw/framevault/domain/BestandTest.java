@@ -104,7 +104,7 @@ class BestandTest {
         Photo y = foto(a.id(), 2, hash(2));
         Bestand vorher = Bestand.leer().mitAlbum(a).mitFoto(x).mitFoto(y);
 
-        Bestand nachher = vorher.ohneFoto(x.id());
+        Bestand nachher = vorher.ohneZuordnung(x.id(), a.id()).ohneFoto(x.id());
 
         assertEquals(List.of(y), nachher.fotosVon(a.id()));
         assertEquals(List.of(a), nachher.alben());
@@ -117,7 +117,7 @@ class BestandTest {
         Album a = album("Urlaub");
         Photo x = foto(a.id(), 1, hash(1));
 
-        Bestand leer = Bestand.leer().mitAlbum(a).mitFoto(x).ohneFoto(x.id());
+        Bestand leer = Bestand.leer().mitAlbum(a).mitFoto(x).ohneZuordnung(x.id(), a.id()).ohneFoto(x.id());
 
         assertEquals(0, leer.anzahlFotos(a.id()));
         assertTrue(leer.pruefeHinzufuegen(a.id(), hash(1)).isEmpty());

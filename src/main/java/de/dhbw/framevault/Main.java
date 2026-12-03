@@ -45,10 +45,12 @@ public final class Main {
             alben = new AlbumService(speicher, koordinator);
             // Offenes Journal vor jeder Änderung auswerten (Rollback/Bereinigung/Sperre).
             alben.beimStartPruefen();
-            bilder = new BildAnzeigeService(speicher, new DateiBildAblage(datenordner));
+            DateiBildAblage ablage = new DateiBildAblage(datenordner);
+            bilder = new BildAnzeigeService(speicher, ablage);
             // Dieselbe Koordinatorinstanz wie beim AlbumService, damit die prozessinterne Sperre
             // für Import und Albumänderungen gemeinsam greift (Tom/Lennart, 17.11.).
-            importe = new ImportService(speicher, koordinator, new DateiBildAnalyse());
+            // Vor dem Wiederverwenden verwalteter Inhalte die vorhandene Kopie prüfen (AK-CR-1.1, #72).
+            importe = new ImportService(speicher, koordinator, new DateiBildAnalyse(), ablage::inhaltIntakt);
             hintergrund = new HintergrundAufgaben();
         }
 

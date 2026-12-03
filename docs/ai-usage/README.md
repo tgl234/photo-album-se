@@ -19,6 +19,7 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 
 | Thema / Zuordnung | Datei | Übernommener Umfang |
 | --- | --- | --- |
+| CR-1 – Persistenz v1.1 (Robin) | [cr-1-persistenz.md](cr-1-persistenz.md) | Format 2, v1-Kompatibilität, Tags als Stringliste, D6 und dokumentierte Integrationsgrenzen, 02.12.2026 |
 | Block 2 – UI-Prototyp (Niklas) | [block-2-ui-prototyp.md](block-2-ui-prototyp.md) | Echte UC-01-/UC-05-Fensteraufnahmen, dargestellter App-Commit aus #38, Grenzen und Dokumentprüfung vom 18.11.2026 |
 | PL-01 – JaCoCo-Schichtenanalyse | [pl-01-jacoco-schichtenanalyse.md](pl-01-jacoco-schichtenanalyse.md) | Getrennte Standard-/JavaFX-Coverage, Bewertung je Schicht und priorisierte Folgeprüfungen vom 18.11.2026 |
 | Block 2 – User-Story-Backlog (Lennart) | [block-2-user-stories.md](block-2-user-stories.md) | Nachträgliche Ableitung der neun v1.0-Stories aus Requirements v2.3, UC-/FA-/AK-Zuordnung und Versionsabgrenzung vom 18.11.2026 |
@@ -40,11 +41,14 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | Block 3 – CRC-Karten und Klassendiagramm | [block-3-crc-karten.md](block-3-crc-karten.md) | Entwurf und Quellcodeabgleich vom 18.11.2026 |
 | Block 5 – Blackbox-Ableitung und Security-Tests Import (Joseph) | [block-5-blackbox-sicherheit.md](block-5-blackbox-sicherheit.md) | Tabellen, Traceability und Tests vom 25.11.2026 |
 | CR-1.3/1.4 – Tags und Tagfilter (Joseph) | [cr-1-tags-filter.md](cr-1-tags-filter.md) | Domänenregeln und Tests vom 02.12.2026 |
+| Block 5 – KI-Eval-Set | [block-5-ki-eval-set.md](block-5-ki-eval-set.md) | Entwurf, synthetische Bilddateien und Dokumentprüfung vom 02.12.2026 |
 | Architektur und Projektdokumentation | [architektur-dokumentation.md](architektur-dokumentation.md) | Toms Kurzangaben vom 09.11.; Niklas' Kurzangaben und Konfliktlösungsnachweis vom 10.11.2026 |
 | PL-01 – CI-Actions | [pl-01-ci.md](pl-01-ci.md) | Kurzangaben und Einzelnachweis vom 10.11.2026 |
 | D6 – Koordinatorvertrag und Fake | [d6-koordinator-vertrag.md](d6-koordinator-vertrag.md) | Kurzangaben vom 10.11.2026 |
 | Block 3 – Review des Klassendiagramms, ADR-004 | [architektur-klassendiagramm-review.md](architektur-klassendiagramm-review.md) | Toms Nachweis vom 18.11.2026 mit übernommenen, verworfenen und zurückgestellten Vorschlägen |
 | PL-05 – Fehlerdialog-Umbruch (Tom, #65) | [pl-05-fehlerdialog-umbruch.md](pl-05-fehlerdialog-umbruch.md) | Ursache und Fix für abgeschnittene Dialogtexte bei 200 % Skalierung |
+| CR-1 – Zuordnungen, Löschregeln, Importsuche (Tom) | [cr-1-zuordnung-loeschregeln.md](cr-1-zuordnung-loeschregeln.md) | Schritt 2/3 der Impact Analysis |
+| CR-1 – Impact Analysis (Tom, Robin) | [cr-1-impact-analysis.md](cr-1-impact-analysis.md) | Auswirkungen, Tests, Risiken, Aufwand und Reihenfolge für v1.1.0 |
 | Release v1.0.0 – Release Notes und Risikoanalyse (Tom) | [release-v1.0.0.md](release-v1.0.0.md) | Entwurf CHANGELOG 1.0.0 und RISK_ANALYSIS.md |
 | NFA-05 – Windows-Messung (Tom) | [pl-02-nfa05-windows-messung.md](pl-02-nfa05-windows-messung.md) | Toms Nachweis vom 22.11.2026 zu Messbefehlen, Kalibrierfehlern und Auswertung |
 

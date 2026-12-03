@@ -150,7 +150,7 @@ final class AlbumNavigationModell {
 
     /** Aktualisiert die gespeicherten Texte in Einzelansicht und Galerie bei unveränderter Bildkopie. */
     void fotoAktualisieren(Photo foto) {
-        if (geschlossen || zustand.album() == null || !zustand.album().id().equals(foto.albumId())
+        if (geschlossen || zustand.album() == null || !foto.albumIds().contains(zustand.album().id())
                 || zustand.fotos().stream().noneMatch(alt -> alt.id().equals(foto.id()))) {
             return;
         }

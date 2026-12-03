@@ -129,4 +129,21 @@ class DateiBildAblageTest {
         assertFalse(fehlerhafteAblage.existiert(pfad));
     }
 
+
+    // Review #72: Prüfung einer verwalteten Kopie vor der Wiederverwendung beim Import
+    @Test
+    void inhaltIntaktNurBeiVorhandenerLesbarerUndInhaltsgleicherKopie() throws IOException {
+        Sha256 hash = Hashing.sha256(original);
+        PhotoId id = PhotoId.neu();
+        BildPfad pfad = ablage.uebernehmen(original, id, Bildformat.JPEG, hash);
+
+        assertTrue(ablage.inhaltIntakt(pfad, hash));
+        assertFalse(ablage.inhaltIntakt(pfad, Hashing.sha256(new byte[] {9})), "anderer erwarteter Inhalt");
+
+        Files.write(ablage.aufloesen(pfad), new byte[] {(byte) 0xFF, (byte) 0xD8, 7, 7});
+        assertFalse(ablage.inhaltIntakt(pfad, hash), "Kopie ersetzt");
+
+        Files.delete(ablage.aufloesen(pfad));
+        assertFalse(ablage.inhaltIntakt(pfad, hash), "Kopie fehlt");
+    }
 }

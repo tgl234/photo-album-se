@@ -81,7 +81,26 @@ flowchart TB
 
 Das [Klassendiagramm unter `docs/design/`](docs/design/klassendiagramm.md) zeigt Domäne, Anwendungsdienste, Ports und Dateiadapter. Die [CRC-Karten](docs/design/crc-karten.md) beschreiben die Verantwortlichkeiten der fünf Kernrollen.
 
-In v1.0 gehört jedes Foto zu genau einem Album (`Photo.albumId`). Mehrfachzuordnung kommt mit CR-1 in v1.1.
+In v1.0 gehört jedes Foto zu genau einem Album. Der CR-1-Persistenzanteil führt
+`Photo.albumIds(): List<AlbumId>` und `Photo.tags(): List<String>` ein: beide
+Listen sind unveränderlich, Zuordnungen eindeutig und auch leer erlaubt. Globale
+Texte und Bilddaten bleiben am Foto. `Bestand` prüft Referenzen, Duplikate und
+Kapazität je zugeordnetem Album; die Albumabfragen zählen über Mitgliedschaft.
+Die fachlichen Zuordnungs-/Löschdienste sind weiterhin Toms Folgearbeit. Der
+veraltete Einzelalbum-Accessor ist nur für bestehende v1.0-Aufrufer verfügbar und
+lehnt Fotos ohne oder mit mehreren Zuordnungen ab. Das ist kein v1.1-Release.
+
+`JsonBestandSpeicher` liest Format 1 und 2 und schreibt nur Format 2. Alte Bestände
+werden beim Lesen nicht verändert. Erst eine Änderung unter D6 aktiviert v2 über
+die bestehende geprüfte Tempdatei, bytegenaue Sicherung und atomare Ersetzung.
+Das Journalformat und der Commitpunkt ändern sich nicht; v1-/v2-Snapshots werden
+mit denselben Integritätsregeln gelesen. Bildkopien und Originale sind von der
+Formatübernahme unberührt. Verfahren, Übergabeschnittstellen und Grenzen stehen
+in [ADR-005](docs/adr/ADR-005-datenformat-v2.md) und im
+[Datenvertrag §9](docs/DATENVERTRAG.md#9-persistenzschnittstelle-v11--cr-1-02122026).
+Die folgenden Löschsequenzen beschreiben weiterhin v1.0 und sind mit CR-1.2 durch
+Tom anzupassen. Joseph integriert die Tag-Fachvalidierung aus #70; der Adapter
+prüft bisher die Stringlistenstruktur.
 
 Kapazität (GR-03) und Duplikate (GR-04) prüft `Bestand.pruefeHinzufuegen` – an genau einer Stelle. `Bestand` ist das Aggregat aus Alben und Fotos, weil beide gemeinsam atomar gespeichert werden (ADR-002/003) und Fotos mit CR-1 mehreren Alben zugeordnet werden. Deshalb hält `Album` keine eigene Fotoliste (abweichend vom Folienbeispiel, begründet in [KI-Review des Klassendiagramms](docs/ai-usage/architektur-klassendiagramm-review.md)). **Block 3 (#42):** CRC-Karten und Klassendiagramm liegen unter `docs/design/`. Die [Sequenz „Foto hinzufügen“](docs/design/sequenz-foto-hinzufuegen.md) mit Duplikat-Fehlerpfad liegt ebenfalls dort.
 
@@ -124,7 +143,9 @@ sequenceDiagram
 
 Kann schon der aktuelle Bestand nicht geladen werden, wirft der Koordinator `SpeicherFehler`, bevor geplant wird (nichts verändert). Ein unklarer Commit ergibt `WiederherstellungErforderlich`; der Dienst sperrt dann weitere Änderungen.
 
-## 4 Sequenz: Album löschen mit Commitpunkt (UC-04, D6)
+## 4 Sequenz: Löschen mit Commitpunkt (D6)
+
+> **Ab v1.1 (CR-1, #68):** „Album löschen“ (UC-04) und „Aus Album entfernen“ (UC-07) entfernen nur Zuordnungen und laufen als reiner Bestandsvorgang (`Plan.nurBestand`) ohne Bildoperation über den Koordinator; Fotos ohne weitere Zuordnung bleiben unter „Nicht zugeordnete Fotos“ (GR-16, AK-07.4). Die folgende Sequenz mit Recovery-Verschiebung gilt seitdem für **„Foto endgültig löschen“** (UC-12, `ImportService.loescheEndgueltig`, nur ohne Zuordnung, AK-CR-1.2a–d). Bis v1.0.0 beschrieb sie das Löschen eines Albums mit allen Kopien.
 
 Festgelegt im Datenvertrag (D6, §5) und in REQUIREMENTS v2.3. Umgesetzt: Koordinator `DateiAenderungskoordinator` (PL-03, #34), `AlbumService.loeschen` mit Bestätigung in der Übersicht (PL-02). Alle Schreibvorgänge des `AlbumService` (Erstellen, Umbenennen, Löschen) laufen über den Koordinator; `Main.Start.init()` ruft beim Start **einmal** `AlbumService.beimStartPruefen()` auf, bevor die Oberfläche Änderungen anbietet; danach merkt sich der Dienst den Zustand aus jedem Ergebnis (`bearbeitungsZustand()`). Meldet der Koordinator „Bereinigung ausstehend“ oder „Wiederherstellung erforderlich“, sperrt die Übersicht „Neues Album“, „Umbenennen“ und „Löschen“ und zeigt einen Hinweis.
 
@@ -136,9 +157,9 @@ sequenceDiagram
     participant B as Bildkopien
     participant P as JSON-Datei
     S->>K: ausfuehren(planer) nach Bestätigung
-    K->>S: planer.planen(aktuell) → Plan.mitEntfernen(ohneAlbum, Kopien, Album)
+    K->>S: planer.planen(aktuell) → Plan.mitEntfernen(ohneFoto, Kopie, Foto) (v1.0: ohneAlbum, Kopien, Album)
     K->>J: alten und neuen Bestand sichern
-    K->>B: Kopien des Albums reversibel in Recovery-Ordner verschieben
+    K->>B: zu löschende Kopie(n) reversibel in Recovery-Ordner verschieben
     alt Fehler vor dem Commit
         K->>B: zurückverschieben
         K-->>S: nicht übernommen (alter Zustand nachweislich erhalten)

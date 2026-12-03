@@ -1,0 +1,42 @@
+{
+  "formatVersion" : 1,
+  "nextImportPosition" : 17,
+  "albums" : [ {
+    "id" : "00000000-0000-0000-0000-000000000001",
+    "name" : "Urlaub",
+    "createdAt" : "2026-11-05T09:15:00Z"
+  }, {
+    "id" : "00000000-0000-0000-0000-000000000002",
+    "name" : "Familie",
+    "createdAt" : "2026-11-05T09:15:00Z"
+  }, {
+    "id" : "00000000-0000-0000-0000-000000000003",
+    "name" : "Leer",
+    "createdAt" : "2026-11-05T09:15:00Z"
+  } ],
+  "photos" : [ {
+    "id" : "10000000-0000-0000-0000-000000000001",
+    "albumId" : "00000000-0000-0000-0000-000000000001",
+    "imageFile" : "images/10000000-0000-0000-0000-000000000001.jpg",
+    "format" : "JPEG",
+    "sha256" : "0000000000000000000000000000000000000000000000000000000000000000",
+    "sizeBytes" : 1024,
+    "originalFileName" : "Original 1.jpg",
+    "title" : "Strand",
+    "description" : "Erinnerung \uD83C\uDF0A",
+    "importPosition" : 3,
+    "importedAt" : "2026-11-05T09:15:01Z"
+  }, {
+    "id" : "10000000-0000-0000-0000-000000000002",
+    "albumId" : "00000000-0000-0000-0000-000000000002",
+    "imageFile" : "images/10000000-0000-0000-0000-000000000002.jpg",
+    "format" : "JPEG",
+    "sha256" : "0000000000000000000000000000000000000000000000000000000000000000",
+    "sizeBytes" : 1024,
+    "originalFileName" : "Original 2.jpg",
+    "title" : "Anderer Titel",
+    "description" : null,
+    "importPosition" : 6,
+    "importedAt" : "2026-11-05T09:15:02Z"
+  } ]
+}

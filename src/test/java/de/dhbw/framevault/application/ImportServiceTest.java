@@ -18,6 +18,8 @@ import de.dhbw.framevault.domain.Bildformat;
 import de.dhbw.framevault.domain.Bildgrenzen;
 import de.dhbw.framevault.domain.FotoBeschreibung;
 import de.dhbw.framevault.domain.FotoTitel;
+import de.dhbw.framevault.domain.HinzufuegenAbgelehnt;
+import de.dhbw.framevault.domain.HinzufuegenFehler;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.PhotoId;
 import de.dhbw.framevault.domain.RegelVerletzung;
@@ -82,7 +84,7 @@ class ImportServiceTest {
 
             ImportErgebnis.Erfolg erfolg = erfolg(ergebnisse.get(0));
             Photo foto = speicher.laden().foto(erfolg.fotoId()).orElseThrow();
-            assertEquals(album.id(), foto.albumId());
+            assertEquals(List.of(album.id()), foto.albumIds());
             assertEquals(Bildformat.PNG, foto.format());
             assertEquals(hash(7), foto.sha256());
             assertEquals(2048, foto.groesseBytes());
@@ -688,6 +690,130 @@ class ImportServiceTest {
         }
     }
 
+    /** UC-10, CR-1.3, GR-14: Tags zuweisen und entfernen (AK-CR-1.3a–d). */
+    @Nested
+    class Tags {
+
+        private Album zweites;
+        private Photo foto;
+
+        @BeforeEach
+        void geteiltesFotoMitVierTags() {
+            zweites = TestDaten.album("Familie");
+            foto = foto(album.id(), 1, hash(1)).mitAlbumIds(List.of(album.id(), zweites.id()))
+                    .mitTitel(FotoTitel.aus("Strand"))
+                    .mitTags(List.of("Paris", "Urlaub", "Familie", "Sommer"));
+            starteMit(Bestand.leer().mitAlbum(album).mitAlbum(zweites).mitFoto(foto));
+        }
+
+        // AK-CR-1.3a: fünfter Tag, in A und B derselbe Bestand
+        @Test
+        void akCr1_3a_fuenfterTagGiltInBeidenAlben() {
+            Photo ergebnis = abgeschlossen(service.tagHinzufuegen(foto.id(), "Strand"));
+
+            List<String> erwartet = List.of("Paris", "Urlaub", "Familie", "Sommer", "Strand");
+            assertEquals(erwartet, ergebnis.tags());
+            assertEquals(erwartet, speicher.laden().fotosVon(album.id()).get(0).tags());
+            assertEquals(erwartet, speicher.laden().fotosVon(zweites.id()).get(0).tags());
+            assertEquals(foto.albumIds(), gespeichert().albumIds(), "Zuordnungen unverändert");
+            assertEquals(foto.titel(), gespeichert().titel());
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertTrue(plan.neueKopien().isEmpty() && plan.zuEntfernen().isEmpty(), "Bild unverändert");
+        }
+
+        // AK-CR-1.3a: Tag entfernen
+        @Test
+        void akCr1_3a_tagEntfernenLaesstDreiTags() {
+            abgeschlossen(service.tagEntfernen(foto.id(), "urlaub"));
+
+            assertEquals(List.of("Paris", "Familie", "Sommer"), gespeichert().tags());
+            assertEquals(foto.albumIds(), gespeichert().albumIds());
+        }
+
+        // AK-CR-1.3b: sechster Tag
+        @Test
+        void akCr1_3b_sechsterTagWirdAbgelehnt() {
+            abgeschlossen(service.tagHinzufuegen(foto.id(), "Strand"));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.ZU_VIELE_TAGS, () -> service.tagHinzufuegen(foto.id(), "Meer"));
+        }
+
+        // AK-CR-1.3b: „PARIS“ neben „Paris“
+        @Test
+        void akCr1_3b_parisInGrossbuchstabenWirdAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_VERGEBEN, () -> service.tagHinzufuegen(foto.id(), "PARIS"));
+        }
+
+        // AK-CR-1.3b/c: 0 und 21 Zeichen
+        @Test
+        void akCr1_3b_leererUndZuLangerTagWerdenAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_LEER, () -> service.tagHinzufuegen(foto.id(), ""));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_ZU_LANG,
+                    () -> service.tagHinzufuegen(foto.id(), "a".repeat(10) + " " + "b".repeat(10)));
+        }
+
+        // AK-CR-1.3c: 20 Zeichen mit innerem Leerzeichen
+        @Test
+        void akCr1_3c_zwanzigZeichenMitLeerzeichenWerdenGespeichert() {
+            String tag = "a".repeat(10) + " " + "b".repeat(9);
+            assertEquals(tag, abgeschlossen(service.tagHinzufuegen(foto.id(), tag)).tags().get(4));
+        }
+
+        // AK-CR-1.3d: Rand-Leerraum entfernt, reiner Leerraum abgelehnt
+        @Test
+        void akCr1_3d_newYorkBereinigtUndLeerraumAbgelehnt() {
+            assertEquals("New York", abgeschlossen(service.tagHinzufuegen(foto.id(), "  New York  ")).tags().get(4));
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_LEER, () -> service.tagEntfernen(foto.id(), "   "));
+        }
+
+        @Test
+        void nichtVorhandenenTagEntfernenWirdAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.TAG_NICHT_GEFUNDEN, () -> service.tagEntfernen(foto.id(), "Berlin"));
+        }
+
+        @Test
+        void unbekanntesFotoWirdAbgelehnt() {
+            assertAbgelehntOhneSpeichern(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, () -> service.tagHinzufuegen(PhotoId.neu(), "Meer"));
+        }
+
+        @Test
+        void speicherfehlerBehaeltAlteTags() {
+            koordinator.simuliere(Ausgang.SPEICHERN_FEHLGESCHLAGEN);
+
+            assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.SPEICHERN_FEHLGESCHLAGEN),
+                    service.tagHinzufuegen(foto.id(), "Strand"));
+            assertEquals(foto, gespeichert());
+        }
+
+        // D6: auch Tagänderungen umgehen die Sperre nicht
+        @ParameterizedTest
+        @EnumSource(value = Ausgang.class, names = {"BEREINIGUNG_AUSSTEHEND", "WIEDERHERSTELLUNG_ERFORDERLICH"})
+        void gesperrterKoordinatorMeldetTagaenderungAlsGesperrt(Ausgang sperrzustand) {
+            koordinator.simuliere(sperrzustand);
+            service.importiere(album.id(), List.of(analyse.gueltig("sperre.jpg", Bildformat.JPEG, 50)));
+            Bestand vorher = speicher.laden();
+            AenderungsErgebnis<Photo> gesperrt =
+                    new AenderungsErgebnis.NichtUebernommen<>(AenderungsErgebnis.Grund.GESPERRT);
+
+            assertEquals(gesperrt, service.tagHinzufuegen(foto.id(), "Strand"));
+            assertEquals(gesperrt, service.tagEntfernen(foto.id(), "Paris"));
+            assertEquals(vorher, speicher.laden());
+        }
+
+        private void assertAbgelehntOhneSpeichern(RegelVerletzung.Art art, org.junit.jupiter.api.function.Executable aufruf) {
+            Bestand vorher = speicher.laden();
+            int speicherungen = speicher.anzahlSpeicherungen();
+
+            assertEquals(art, assertThrows(RegelVerletzung.class, aufruf).art());
+
+            assertSame(vorher, speicher.laden());
+            assertEquals(speicherungen, speicher.anzahlSpeicherungen());
+        }
+
+        private Photo gespeichert() {
+            return speicher.laden().foto(foto.id()).orElseThrow();
+        }
+    }
+
     @Nested
     class Entfernen {
 
@@ -706,17 +832,29 @@ class ImportServiceTest {
         }
 
         @Test
-        void ak08_3_entferntZuordnungUndMetadatenUndPlantNurDieseKopie() {
+        void gr16_entferntNurDieZuordnungUndPlantKeineDateioperation() {
             Photo entfernt = abgeschlossen(service.entferne(album.id(), x.id()));
 
-            assertEquals(x, entfernt);
+            assertEquals(x.mitAlbumIds(List.of()), entfernt);
             Bestand danach = speicher.laden();
-            assertTrue(danach.foto(x.id()).isEmpty(), "Eintrag samt Titel entfernt");
+            assertEquals(List.of(entfernt), danach.nichtZugeordnet(), "Eintrag samt Titel bleibt, nicht zugeordnet");
             assertEquals(List.of(y), danach.fotosVon(album.id()));
             assertEquals(List.of(z), danach.fotosVon(anderes.id()), "anderes Album unverändert");
             Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
-            assertEquals(List.of(x.bildDatei()), plan.zuEntfernen());
+            assertTrue(plan.zuEntfernen().isEmpty(), "keine Kopie wird gelöscht");
             assertTrue(plan.neueKopien().isEmpty());
+        }
+
+        @Test
+        void ak08_1_entfernenAusEinemVonZweiAlbenLaesstDasAndereUnveraendert() {
+            abgeschlossen(service.zuAlbumHinzufuegen(x.id(), anderes.id()));
+
+            Photo entfernt = abgeschlossen(service.entferne(album.id(), x.id()));
+
+            assertEquals(List.of(anderes.id()), entfernt.albumIds());
+            assertEquals(List.of(y), speicher.laden().fotosVon(album.id()));
+            assertEquals(List.of(entfernt, z), speicher.laden().fotosVon(anderes.id()));
+            assertTrue(speicher.laden().nichtZugeordnet().isEmpty());
         }
 
         @Test
@@ -731,10 +869,15 @@ class ImportServiceTest {
         }
 
         @Test
-        void entferntesFotoKannErneutImportiertWerden() {
+        void entferntesFotoWirdBeimErneutenImportWiederZugeordnetOhneNeueKopie() {
             service.entferne(album.id(), x.id());
 
-            erfolg(importiere(album.id(), List.of(analyse.gueltig("wieder.jpg", Bildformat.JPEG, 1))).get(0));
+            ImportErgebnis.Erfolg wieder = erfolg(importiere(album.id(),
+                    List.of(analyse.gueltig("wieder.jpg", Bildformat.JPEG, 1))).get(0));
+
+            assertEquals(x.id(), wieder.fotoId(), "dasselbe verwaltete Foto, Titel bleibt");
+            assertFalse(wieder.neueKopie());
+            assertEquals(x, speicher.laden().foto(x.id()).orElseThrow());
         }
 
         @Test
@@ -774,7 +917,7 @@ class ImportServiceTest {
 
         @ParameterizedTest
         @EnumSource(value = Ausgang.class, names = {"KOPIE_FEHLGESCHLAGEN", "SPEICHERN_FEHLGESCHLAGEN"})
-        void ak08_5_fehlerVorDemCommitLaesstFotoUndZuordnungStehen(Ausgang fehler) {
+        void fehlerVorDemCommitLaesstFotoUndZuordnungStehen(Ausgang fehler) {
             koordinator.simuliere(fehler);
             Bestand vorher = speicher.laden();
 
@@ -788,15 +931,15 @@ class ImportServiceTest {
         }
 
         @Test
-        void ak08_6_bereinigungAusstehendGiltAlsEntferntUndSperrtWeitereAenderungen() {
+        void bereinigungAusstehendGiltAlsEntferntUndSperrtWeitereAenderungen() {
             koordinator.simuliere(Ausgang.BEREINIGUNG_AUSSTEHEND);
 
             AenderungsErgebnis<Photo> ergebnis = service.entferne(album.id(), x.id());
 
-            assertEquals(new AenderungsErgebnis.BereinigungAusstehend<>(x), ergebnis);
+            assertEquals(new AenderungsErgebnis.BereinigungAusstehend<>(x.mitAlbumIds(List.of())), ergebnis);
             assertTrue(ergebnis.uebernommen());
             assertTrue(ergebnis.sperrtWeitereAenderungen());
-            assertTrue(speicher.laden().foto(x.id()).isEmpty());
+            assertEquals(List.of(x.mitAlbumIds(List.of())), speicher.laden().nichtZugeordnet());
             assertEquals(new AenderungsErgebnis.NichtUebernommen<Photo>(AenderungsErgebnis.Grund.GESPERRT),
                     service.entferne(album.id(), y.id()));
             assertTrue(speicher.laden().foto(y.id()).isPresent());
@@ -818,6 +961,158 @@ class ImportServiceTest {
 
             assertThrows(SpeicherFehler.class, () -> service.entferne(album.id(), x.id()));
 
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+    }
+
+    /** UC-13 (CR-1.1, GR-17), endgültiges Löschen (UC-12, CR-1.2) und Import bereits verwalteter Inhalte (AK-CR-1.1). */
+    @Nested
+    class Zuordnungen {
+
+        private Album zweites;
+        private Album drittes;
+        private Photo x;
+        private Photo y;
+
+        @BeforeEach
+        void zweiFotosInA() {
+            zweites = TestDaten.album("Familie");
+            drittes = TestDaten.album("Archiv");
+            x = foto(album.id(), 1, hash(1)).mitTitel(FotoTitel.aus("Strand"));
+            y = foto(album.id(), 2, hash(2));
+            starteMit(Bestand.leer().mitAlbum(album).mitAlbum(zweites).mitAlbum(drittes).mitFoto(x).mitFoto(y));
+        }
+
+        @Test
+        void akCr1_5_zuAlbumHinzufuegenOhneDateiUndOhneKopie() {
+            Photo geteilt = abgeschlossen(service.zuAlbumHinzufuegen(x.id(), zweites.id()));
+
+            assertEquals(List.of(album.id(), zweites.id()), geteilt.albumIds());
+            assertEquals(x.titel(), geteilt.titel(), "Texte gelten in beiden Alben");
+            assertEquals(List.of(geteilt), speicher.laden().fotosVon(zweites.id()));
+            assertEquals(2, speicher.laden().fotos().size());
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertTrue(plan.neueKopien().isEmpty());
+            assertTrue(plan.zuEntfernen().isEmpty());
+            assertTrue(analyse.analysiert.isEmpty(), "keine Datei gelesen");
+        }
+
+        @Test
+        void akCr1_6_zuAlbumHinzufuegenInAlbumMitGleichemInhaltAendertNichts() {
+            abgeschlossen(service.zuAlbumHinzufuegen(x.id(), zweites.id()));
+            Bestand vorher = speicher.laden();
+            int speicherungen = speicher.anzahlSpeicherungen();
+
+            HinzufuegenAbgelehnt fehler = assertThrows(HinzufuegenAbgelehnt.class,
+                    () -> service.zuAlbumHinzufuegen(x.id(), zweites.id()));
+
+            assertEquals(Set.of(HinzufuegenFehler.DUPLIKAT_IM_ALBUM), fehler.gruende());
+            assertSame(vorher, speicher.laden());
+            assertEquals(speicherungen, speicher.anzahlSpeicherungen());
+        }
+
+        @Test
+        void akCr1_1_importBereitsVerwaltetenInhaltsLegtNurEineZuordnungAn() {
+            ImportErgebnis.Erfolg ergebnis = erfolg(importiere(zweites.id(),
+                    List.of(analyse.gueltig("strand-kopie.jpg", Bildformat.JPEG, 1))).get(0));
+
+            assertEquals(x.id(), ergebnis.fotoId());
+            assertFalse(ergebnis.neueKopie());
+            Bestand danach = speicher.laden();
+            assertEquals(2, danach.fotos().size(), "keine zweite Kopie, kein zweiter Eintrag");
+            assertEquals(List.of(album.id(), zweites.id()), danach.foto(x.id()).orElseThrow().albumIds());
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(0);
+            assertTrue(plan.neueKopien().isEmpty());
+        }
+
+        @Test
+        void unbrauchbareVerwalteteKopieFuehrtZurAblehnungUndLaesstZielalbumUnveraendert() {
+            // Review #72: Kopie fehlt oder enthält ein anderes Bild → keine stille Zuordnung.
+            List<de.dhbw.framevault.domain.BildPfad> geprueft = new java.util.ArrayList<>();
+            service = new ImportService(speicher, koordinator, analyse, (pfad, erwartet) -> {
+                geprueft.add(pfad);
+                return false;
+            });
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(zweites.id(),
+                    List.of(analyse.gueltig("strand-kopie.jpg", Bildformat.JPEG, 1))).get(0));
+
+            assertEquals(Set.of(ImportGrund.VERWALTETE_KOPIE_UNBRAUCHBAR), ergebnis.gruende());
+            assertEquals(List.of(x.bildDatei()), geprueft, "geprüft wird die Kopie des gewählten Eintrags");
+            assertSame(vorher, speicher.laden());
+            assertEquals(0, speicher.anzahlSpeicherungen());
+        }
+
+        @Test
+        void kopienpruefungGreiftNurBeiWiederverwendung() {
+            service = new ImportService(speicher, koordinator, analyse, (pfad, erwartet) -> {
+                throw new AssertionError("neuer Inhalt braucht keine Prüfung einer vorhandenen Kopie");
+            });
+
+            assertTrue(erfolg(importiere(zweites.id(),
+                    List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 5))).get(0)).neueKopie());
+        }
+
+        @Test
+        void neuerInhaltErzeugtWeiterhinEineKopie() {
+            ImportErgebnis.Erfolg ergebnis = erfolg(importiere(zweites.id(),
+                    List.of(analyse.gueltig("neu.jpg", Bildformat.JPEG, 5))).get(0));
+
+            assertTrue(ergebnis.neueKopie());
+            assertEquals(1, koordinator.ausgefuehrtePlaene().get(0).neueKopien().size());
+        }
+
+        @Test
+        void akCr1_6_importInAlbumDasDenInhaltSchonHatWirdAlsDuplikatAbgelehnt() {
+            Bestand vorher = speicher.laden();
+
+            ImportErgebnis.Abgelehnt ergebnis = abgelehnt(importiere(album.id(),
+                    List.of(analyse.gueltig("strand-kopie.jpg", Bildformat.JPEG, 1))).get(0));
+
+            assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM), ergebnis.gruende());
+            assertEquals(vorher, speicher.laden());
+        }
+
+        @Test
+        void importMitMehrerenAlteintraegenWaehltDenFruehestenUndLehntBelegteAlbenAb() {
+            // v1.0-Bestand (UD-18): derselbe Inhalt als zwei Einträge in A und B, verschiedene Texte
+            Photo spaeter = foto(album.id(), 7, hash(9)).mitTitel(FotoTitel.aus("später"));
+            Photo frueher = foto(zweites.id(), 3, hash(9)).mitTitel(FotoTitel.aus("früher"));
+            starteMit(new Bestand(List.of(album, zweites, drittes), List.of(spaeter, frueher), 8));
+
+            ImportErgebnis.Erfolg nachC = erfolg(importiere(drittes.id(),
+                    List.of(analyse.gueltig("gleich.jpg", Bildformat.JPEG, 9))).get(0));
+            ImportErgebnis.Abgelehnt nachA = abgelehnt(importiere(album.id(),
+                    List.of(analyse.gueltig("gleich.jpg", Bildformat.JPEG, 9))).get(0));
+
+            assertEquals(frueher.id(), nachC.fotoId(), "kleinste Importposition (#68)");
+            Bestand danach = speicher.laden();
+            assertEquals(List.of(zweites.id(), drittes.id()), danach.foto(frueher.id()).orElseThrow().albumIds());
+            assertEquals(spaeter, danach.foto(spaeter.id()).orElseThrow(), "anderer Alteintrag unverändert");
+            assertEquals(Set.of(ImportGrund.DUPLIKAT_IM_ALBUM), nachA.gruende(), "A enthält den späteren Eintrag");
+        }
+
+        @Test
+        void akCr1_2a_endgueltigesLoeschenPlantGenauDieseKopie() {
+            abgeschlossen(service.entferne(album.id(), x.id()));
+
+            Photo geloescht = abgeschlossen(service.loescheEndgueltig(x.id()));
+
+            assertEquals(x.mitAlbumIds(List.of()), geloescht);
+            assertTrue(speicher.laden().foto(x.id()).isEmpty());
+            Plan<?> plan = koordinator.ausgefuehrtePlaene().get(1);
+            assertEquals(List.of(x.bildDatei()), plan.zuEntfernen());
+        }
+
+        @Test
+        void akCr1_2d_endgueltigesLoeschenEinesZugeordnetenFotosAendertNichts() {
+            Bestand vorher = speicher.laden();
+
+            RegelVerletzung fehler = assertThrows(RegelVerletzung.class, () -> service.loescheEndgueltig(x.id()));
+
+            assertEquals(RegelVerletzung.Art.FOTO_NOCH_ZUGEORDNET, fehler.art());
+            assertSame(vorher, speicher.laden());
             assertEquals(0, speicher.anzahlSpeicherungen());
         }
     }

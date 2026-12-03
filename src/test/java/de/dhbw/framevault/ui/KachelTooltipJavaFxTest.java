@@ -317,7 +317,7 @@ class KachelTooltipJavaFxTest {
             Album album = TestDaten.album("Tooltiptest");
             fotos = IntStream.rangeClosed(1, 1000).mapToObj(i -> {
                 Photo f = TestDaten.foto(album.id(), i, TestDaten.hash(i));
-                return new Photo(f.id(), f.albumId(), f.bildDatei(), f.format(), f.sha256(), f.groesseBytes(),
+                return new Photo(f.id(), f.albumIds().getFirst(), f.bildDatei(), f.format(), f.sha256(), f.groesseBytes(),
                         "Original-" + i + ".png", Optional.of(new FotoTitel("Titel " + i)),
                         Optional.of(new FotoBeschreibung("Beschreibung " + i + " " + "x".repeat(220))),
                         f.importPosition(), f.importiertAm());

@@ -7,8 +7,13 @@ import de.dhbw.framevault.domain.Bestand;
 import de.dhbw.framevault.domain.BildPfad;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.RegelVerletzung;
+import de.dhbw.framevault.domain.Tag;
+import de.dhbw.framevault.domain.TagFilter;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -75,6 +80,38 @@ public class AlbumService {
         return bestand.fotosVon(albumId);
     }
 
+    /**
+     * Fotos eines Albums nach Tag gefiltert (UC-11, CR-1.4), in Importreihenfolge. Die
+     * Trefferzahl ist die Größe der Liste; {@link TagFilter#keiner()} liefert alle Fotos.
+     * Nur lesend: Filtern und Aufheben ändern nichts (A-10).
+     */
+    public List<Photo> fotosVon(AlbumId albumId, TagFilter filter) {
+        Objects.requireNonNull(filter, "Der Filter darf nicht fehlen.");
+        return filter.anwenden(fotosVon(albumId), Photo::fotoTags);
+    }
+
+    /**
+     * Alle Tags der Fotos eines Albums, etwa zur Auswahl des Filters: je Bedeutung einmal
+     * (ohne Groß-/Kleinschreibung) in der Schreibweise des ersten Vorkommens, alphabetisch.
+     */
+    public List<Tag> tagsIn(AlbumId albumId) {
+        List<Tag> gefunden = new ArrayList<>();
+        for (Photo foto : fotosVon(albumId)) {
+            for (Tag tag : foto.fotoTags().alle()) {
+                if (gefunden.stream().noneMatch(tag::gleichBedeutend)) {
+                    gefunden.add(tag);
+                }
+            }
+        }
+        gefunden.sort(Comparator.comparing(tag -> tag.wert().toLowerCase(Locale.ROOT)));
+        return List.copyOf(gefunden);
+    }
+
+    /** Fotos ohne Albumzuordnung nach Importreihenfolge (GR-13/GR-16 ab v1.1). */
+    public List<Photo> nichtZugeordnete() {
+        return speicher.laden().nichtZugeordnet();
+    }
+
     /** Für die Bestätigungsabfrage vor dem Löschen. */
     public LoeschInfo loeschInfo(AlbumId id) {
         Bestand bestand = sperrtBeiUnklaremZustand(speicher::laden);
@@ -118,8 +155,10 @@ public class AlbumService {
     }
 
     /**
-     * Löscht ein Album mit allen Fotos und deren Anwendungskopien (UC-04, v1.0-Regel).
-     * Die Bestätigung holt die Oberfläche vorher ein (GR-08). Originaldateien bleiben unberührt.
+     * Löscht ein Album (UC-04, ab v1.1: GR-16, AK-07.4). Entfernt nur das Album und die
+     * Zuordnungen seiner Fotos; es wird keine Bildkopie gelöscht. Fotos ohne weitere Zuordnung
+     * bleiben unter „Nicht zugeordnete Fotos“. Die Bestätigung holt die Oberfläche vorher ein
+     * (GR-08). Reiner Bestandsvorgang ohne Dateioperation.
      *
      * @return eines der vier Ergebnisse; der Wert ist das gelöschte Album
      * @throws RegelVerletzung {@code ALBUM_NICHT_GEFUNDEN}, wenn das Album nicht (mehr) existiert
@@ -128,8 +167,7 @@ public class AlbumService {
         Objects.requireNonNull(id);
         return ausfuehren(aktuell -> {
             Album album = aktuell.album(id).orElseThrow(AlbumService::albumNichtGefunden);
-            List<BildPfad> kopien = aktuell.fotosVon(id).stream().map(Photo::bildDatei).toList();
-            return Plan.mitEntfernen(aktuell.ohneAlbum(id), kopien, album);
+            return Plan.nurBestand(aktuell.ohneAlbum(id), album);
         });
     }
 

@@ -28,5 +28,11 @@ public enum ImportGrund {
     ALBUM_VOLL,
 
     /** Kopie oder Metadaten konnten nicht gespeichert werden (NFA-02). */
-    SPEICHERFEHLER
+    SPEICHERFEHLER,
+
+    /**
+     * Der Inhalt ist bereits verwaltet, aber dessen FrameVault-Kopie fehlt, ist nicht lesbar oder
+     * enthält ein anderes Bild. Es wird keine Zuordnung angelegt (AK-CR-1.1, Review #72).
+     */
+    VERWALTETE_KOPIE_UNBRAUCHBAR
 }
