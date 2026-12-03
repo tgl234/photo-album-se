@@ -64,7 +64,7 @@ class MainJavaFxTest {
     }
 
     @Test
-    void mainEntferntFotoErstNachBestaetigungUndBehaeltOriginal() throws Exception {
+    void mainEntferntZuordnungErstNachBestaetigungUndBehaeltKopieUndOriginal() throws Exception {
         mainPruefen(Pruefung.ENTFERNUNG);
     }
 
@@ -160,8 +160,10 @@ class MainJavaFxTest {
         if (pruefung == Pruefung.ENTFERNUNG) {
             Bestand nachher = new JsonBestandSpeicher(daten).laden();
             assertEquals(List.of(album), nachher.alben());
-            assertTrue(nachher.foto(id).isEmpty());
-            assertFalse(Files.exists(ablage.aufloesen(pfad)));
+            // Ab v1.1 (GR-16): nur die Zuordnung ist entfernt; Foto bleibt nicht zugeordnet, Kopie erhalten.
+            assertTrue(nachher.fotosVon(album.id()).isEmpty());
+            assertEquals(List.of(id), nachher.nichtZugeordnet().stream().map(Photo::id).toList());
+            assertArrayEquals(originalVorher, Files.readAllBytes(ablage.aufloesen(pfad)));
         } else {
             String bestandsdatei = pruefung == Pruefung.ANZEIGE ? "framevault-data.json" : "framevault-data.json.bak";
             assertArrayEquals(jsonVorher, Files.readAllBytes(daten.resolve(bestandsdatei)));
