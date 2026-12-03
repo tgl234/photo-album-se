@@ -39,6 +39,8 @@ final class ImportMeldungen {
             case DUPLIKAT_IM_ALBUM -> "Dieser Bildinhalt ist bereits im Zielalbum vorhanden.";
             case ALBUM_VOLL -> "Das Zielalbum enthält bereits 1.000 Fotos.";
             case SPEICHERFEHLER -> "Die Kopie oder die Fotodaten konnten nicht gespeichert werden; nichts übernommen.";
+            case VERWALTETE_KOPIE_UNBRAUCHBAR -> "Dieses Bild ist schon in FrameVault, aber die gespeicherte Kopie fehlt "
+                    + "oder ist beschädigt. Es wurde nichts übernommen.";
         };
     }
 

@@ -20,12 +20,22 @@ public sealed interface ImportErgebnis
     /** Nur der Dateiname des Originals, nie ein Pfad. */
     String dateiname();
 
-    /** Die Datei wurde als neues Foto übernommen. */
-    record Erfolg(String dateiname, PhotoId fotoId) implements ImportErgebnis {
+    /**
+     * Die Datei wurde übernommen: als neues Foto mit eigener Kopie, oder ab v1.1 als weitere
+     * Zuordnung eines bereits verwalteten Fotos mit gleichem Inhalt (AK-CR-1.1).
+     *
+     * @param neueKopie {@code false}, wenn nur eine Zuordnung angelegt und keine Kopie erstellt wurde
+     */
+    record Erfolg(String dateiname, PhotoId fotoId, boolean neueKopie) implements ImportErgebnis {
 
         public Erfolg {
             Objects.requireNonNull(dateiname, "Der Dateiname darf nicht fehlen.");
             Objects.requireNonNull(fotoId, "Die Foto-ID darf nicht fehlen.");
+        }
+
+        /** Übernahme als neues Foto mit eigener Kopie. */
+        public Erfolg(String dateiname, PhotoId fotoId) {
+            this(dateiname, fotoId, true);
         }
     }
 

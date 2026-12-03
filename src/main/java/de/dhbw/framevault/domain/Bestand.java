@@ -56,6 +56,26 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
                 .toList();
     }
 
+    /** Fotos ohne Albumzuordnung nach Importposition (GR-13/GR-16 ab v1.1, „Nicht zugeordnete Fotos“). */
+    public List<Photo> nichtZugeordnet() {
+        return fotos.stream()
+                .filter(f -> !f.istZugeordnet())
+                .sorted(Comparator.comparingLong(Photo::importPosition))
+                .toList();
+    }
+
+    /**
+     * Das bereits verwaltete Foto mit diesem Inhalt, das ein Import einem weiteren Album zuordnet
+     * (AK-CR-1.1). v1.0-Bestände können denselben Inhalt mehrfach enthalten; dann gilt die
+     * deterministische Regel aus #68 (wie UD-21): kleinste Importposition, bei Gleichstand
+     * kleinste Foto-ID. Die übrigen Einträge bleiben unverändert.
+     */
+    public Optional<Photo> fotoMitInhalt(Sha256 inhalt) {
+        return fotos.stream()
+                .filter(f -> f.sha256().equals(inhalt))
+                .min(Comparator.comparingLong(Photo::importPosition).thenComparing(f -> f.id().toString()));
+    }
+
     public int anzahlFotos(AlbumId albumId) {
         return (int) fotos.stream().filter(f -> f.albumIds().contains(albumId)).count();
     }
@@ -75,7 +95,9 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     /**
      * Liefert alle Gründe, aus denen ein Bild mit diesem Inhalt dem Album nicht hinzugefügt
      * werden darf; leer, wenn es erlaubt ist. Nennt bei vollem Album und Duplikat beide
-     * Gründe (AK-02.4).
+     * Gründe (AK-02.4). Duplikat heißt: <em>irgendein</em> Eintrag mit diesem Inhalt ist dem Album
+     * schon zugeordnet, auch ein anderer v1.0-Alteintrag (AK-CR-1.6). Gilt für neue Kopien und
+     * für weitere Zuordnungen gleichermaßen.
      */
     public Set<HinzufuegenFehler> pruefeHinzufuegen(AlbumId albumId, Sha256 inhalt) {
         verlangeAlbum(albumId);
@@ -112,41 +134,84 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     }
 
     /**
-     * Entfernt ein Album mit allen seinen Fotos (UC-04, v1.0: jedes Foto gehört genau einem Album).
-     * Die Bildkopien entfernt der Änderungskoordinator; der Bestand kennt nur die Einträge.
+     * Entfernt ein Album und nur die Zuordnungen seiner Fotos (UC-04 ab v1.1, GR-16, AK-07.4).
+     * Fotos ohne weitere Zuordnung bleiben als „nicht zugeordnet“ erhalten; Bildkopien werden
+     * dabei nie gelöscht.
      */
     public Bestand ohneAlbum(AlbumId id) {
         verlangeAlbum(id);
         List<Album> neueAlben = alben.stream().filter(a -> !a.id().equals(id)).toList();
-        List<Photo> neueFotos = fotos.stream().filter(f -> !f.albumId().equals(id)).toList();
+        List<Photo> neueFotos = fotos.stream().map(f -> ohneAlbumId(f, id)).toList();
         return new Bestand(neueAlben, neueFotos, naechsteImportPosition);
     }
 
     /**
-     * Entfernt ein Foto aus seinem Album (UC-07, v1.0: GR-15, jedes Foto gehört genau einem Album).
-     * Die Bildkopie entfernt der Änderungskoordinator; die Importposition wird nicht wiederverwendet.
+     * Ordnet ein bereits verwaltetes Foto einem weiteren Album zu (CR-1.1, GR-17, UC-13). Es
+     * entsteht keine neue Kopie. Prüft zuerst das Zielalbum mit {@link #pruefeHinzufuegen}.
      *
-     * @throws RegelVerletzung mit {@code FOTO_NICHT_GEFUNDEN}, wenn das Foto nicht existiert
+     * @throws RegelVerletzung      {@code ALBUM_NICHT_GEFUNDEN} oder {@code FOTO_NICHT_GEFUNDEN}
+     * @throws HinzufuegenAbgelehnt Zielalbum voll oder Inhalt dort schon vorhanden (AK-CR-1.6)
+     */
+    public Bestand mitZuordnung(PhotoId fotoId, AlbumId albumId) {
+        Photo foto = verlangeFoto(fotoId);
+        Set<HinzufuegenFehler> fehler = pruefeHinzufuegen(albumId, foto.sha256());
+        if (!fehler.isEmpty()) {
+            throw new HinzufuegenAbgelehnt(fehler);
+        }
+        List<AlbumId> neu = new ArrayList<>(foto.albumIds());
+        neu.add(albumId);
+        return mitErsetztemFoto(foto.mitAlbumIds(neu));
+    }
+
+    /**
+     * Entfernt nur die Zuordnung zu einem Album (UC-07 ab v1.1, GR-16, AK-08.1). Bild, Texte, Tags
+     * und übrige Zuordnungen bleiben; ohne weitere Zuordnung ist das Foto „nicht zugeordnet“.
+     *
+     * @throws RegelVerletzung {@code ALBUM_NICHT_GEFUNDEN}, oder {@code FOTO_NICHT_GEFUNDEN}, wenn das
+     *                         Foto fehlt oder diesem Album nicht zugeordnet ist
+     */
+    public Bestand ohneZuordnung(PhotoId fotoId, AlbumId albumId) {
+        verlangeAlbum(albumId);
+        Photo foto = verlangeFoto(fotoId);
+        if (!foto.albumIds().contains(albumId)) {
+            throw new RegelVerletzung(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, "Das Foto wurde nicht gefunden.");
+        }
+        return mitErsetztemFoto(ohneAlbumId(foto, albumId));
+    }
+
+    /**
+     * Entfernt ein Foto endgültig aus dem Bestand (UC-12, CR-1.2). Nur erlaubt, wenn es keinem
+     * Album mehr zugeordnet ist; die Bildkopie entfernt der Änderungskoordinator. Die
+     * Importposition wird nicht wiederverwendet.
+     *
+     * @throws RegelVerletzung {@code FOTO_NICHT_GEFUNDEN}, oder {@code FOTO_NOCH_ZUGEORDNET} (AK-CR-1.2d)
      */
     public Bestand ohneFoto(PhotoId id) {
-        if (foto(id).isEmpty()) {
-            throw new RegelVerletzung(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN, "Das Foto wurde nicht gefunden.");
+        Photo foto = verlangeFoto(id);
+        if (foto.istZugeordnet()) {
+            throw new RegelVerletzung(RegelVerletzung.Art.FOTO_NOCH_ZUGEORDNET,
+                    "Das Foto ist noch einem Album zugeordnet. Entferne es zuerst aus allen Alben.");
         }
         List<Photo> neueFotos = fotos.stream().filter(f -> !f.id().equals(id)).toList();
         return new Bestand(alben, neueFotos, naechsteImportPosition);
     }
 
     /**
-     * Fügt ein Foto hinzu. Prüft Kapazität und Duplikat mit derselben Regel wie
+     * Fügt ein neues Foto (neue Kopie) hinzu. Prüft für jede Zuordnung Kapazität und Duplikat mit derselben Regel wie
      * {@link #pruefeHinzufuegen(AlbumId, Sha256)}. Die Importposition muss mindestens
      * {@link #naechsteImportPosition()} sein; danach wird sie fortgeschrieben.
      *
      * @throws HinzufuegenAbgelehnt mit allen Gründen, wenn das Hinzufügen verboten ist
      */
     public Bestand mitFoto(Photo foto) {
-        Set<HinzufuegenFehler> fehler = pruefeHinzufuegen(foto.albumId(), foto.sha256());
-        if (!fehler.isEmpty()) {
-            throw new HinzufuegenAbgelehnt(fehler);
+        if (!foto.istZugeordnet()) {
+            throw new IllegalArgumentException("Ein neues Foto braucht eine Albumzuordnung.");
+        }
+        for (AlbumId albumId : foto.albumIds()) {
+            Set<HinzufuegenFehler> fehler = pruefeHinzufuegen(albumId, foto.sha256());
+            if (!fehler.isEmpty()) {
+                throw new HinzufuegenAbgelehnt(fehler);
+            }
         }
         if (foto(foto.id()).isPresent()) {
             throw new IllegalArgumentException("Foto existiert bereits: " + foto.id());
@@ -172,6 +237,23 @@ public record Bestand(List<Album> alben, List<Photo> fotos, long naechsteImportP
     }
 
     // ---------------------------------------------------------------- intern
+
+    private Photo verlangeFoto(PhotoId id) {
+        return foto(id).orElseThrow(() -> new RegelVerletzung(RegelVerletzung.Art.FOTO_NICHT_GEFUNDEN,
+                "Das Foto wurde nicht gefunden."));
+    }
+
+    private Bestand mitErsetztemFoto(Photo neu) {
+        List<Photo> neueFotos = fotos.stream().map(f -> f.id().equals(neu.id()) ? neu : f).toList();
+        return new Bestand(alben, neueFotos, naechsteImportPosition);
+    }
+
+    private static Photo ohneAlbumId(Photo foto, AlbumId albumId) {
+        if (!foto.albumIds().contains(albumId)) {
+            return foto;
+        }
+        return foto.mitAlbumIds(foto.albumIds().stream().filter(a -> !a.equals(albumId)).toList());
+    }
 
     private Album verlangeAlbum(AlbumId id) {
         return album(id).orElseThrow(() -> new RegelVerletzung(RegelVerletzung.Art.ALBUM_NICHT_GEFUNDEN,

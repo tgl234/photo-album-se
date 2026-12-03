@@ -75,6 +75,11 @@ public class AlbumService {
         return bestand.fotosVon(albumId);
     }
 
+    /** Fotos ohne Albumzuordnung nach Importreihenfolge (GR-13/GR-16 ab v1.1). */
+    public List<Photo> nichtZugeordnete() {
+        return speicher.laden().nichtZugeordnet();
+    }
+
     /** Für die Bestätigungsabfrage vor dem Löschen. */
     public LoeschInfo loeschInfo(AlbumId id) {
         Bestand bestand = sperrtBeiUnklaremZustand(speicher::laden);
@@ -118,8 +123,10 @@ public class AlbumService {
     }
 
     /**
-     * Löscht ein Album mit allen Fotos und deren Anwendungskopien (UC-04, v1.0-Regel).
-     * Die Bestätigung holt die Oberfläche vorher ein (GR-08). Originaldateien bleiben unberührt.
+     * Löscht ein Album (UC-04, ab v1.1: GR-16, AK-07.4). Entfernt nur das Album und die
+     * Zuordnungen seiner Fotos; es wird keine Bildkopie gelöscht. Fotos ohne weitere Zuordnung
+     * bleiben unter „Nicht zugeordnete Fotos“. Die Bestätigung holt die Oberfläche vorher ein
+     * (GR-08). Reiner Bestandsvorgang ohne Dateioperation.
      *
      * @return eines der vier Ergebnisse; der Wert ist das gelöschte Album
      * @throws RegelVerletzung {@code ALBUM_NICHT_GEFUNDEN}, wenn das Album nicht (mehr) existiert
@@ -128,8 +135,7 @@ public class AlbumService {
         Objects.requireNonNull(id);
         return ausfuehren(aktuell -> {
             Album album = aktuell.album(id).orElseThrow(AlbumService::albumNichtGefunden);
-            List<BildPfad> kopien = aktuell.fotosVon(id).stream().map(Photo::bildDatei).toList();
-            return Plan.mitEntfernen(aktuell.ohneAlbum(id), kopien, album);
+            return Plan.nurBestand(aktuell.ohneAlbum(id), album);
         });
     }
 

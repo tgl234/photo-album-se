@@ -17,6 +17,8 @@ public class RegelVerletzung extends IllegalArgumentException {
         NAME_VERGEBEN,
         ALBUM_NICHT_GEFUNDEN,
         FOTO_NICHT_GEFUNDEN,
+        /** Endgültiges Löschen ist nur ohne Albumzuordnung erlaubt (CR-1.2, AK-CR-1.2d). */
+        FOTO_NOCH_ZUGEORDNET,
         TITEL_ZU_LANG,
         BESCHREIBUNG_ZU_LANG,
         HINZUFUEGEN_ABGELEHNT,

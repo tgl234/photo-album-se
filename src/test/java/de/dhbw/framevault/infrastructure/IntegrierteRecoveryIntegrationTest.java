@@ -38,10 +38,23 @@ class IntegrierteRecoveryIntegrationTest {
     private Album album;
     private Album kontrolle;
     private Photo foto;
+    /** Ab v1.1: ein keinem Album zugeordnetes Foto, Ausgangspunkt für endgültiges Löschen (UC-12). */
+    private Photo lose;
     private Bestand vorher;
     private Map<String, byte[]> originalBytes;
 
-    enum Vorgang { IMPORT, ALBUM_LOESCHEN, FOTO_ENTFERNEN }
+    /**
+     * Ab v1.1 (#68): Album löschen und Foto entfernen sind reine Zuordnungsvorgänge ohne
+     * Bildoperation; nur Import und endgültiges Löschen verändern Bilddateien. Die früheren
+     * Fälle mit physischer Entfernung gelten jetzt für ENDGUELTIG_LOESCHEN.
+     */
+    enum Vorgang {
+        IMPORT(true), ALBUM_LOESCHEN(false), FOTO_ENTFERNEN(false), ENDGUELTIG_LOESCHEN(true);
+
+        final boolean bildoperation;
+
+        Vorgang(boolean bildoperation) { this.bildoperation = bildoperation; }
+    }
 
     @BeforeEach
     void echterImportAlsAusgangspunkt() throws IOException {
@@ -57,8 +70,13 @@ class IntegrierteRecoveryIntegrationTest {
                 bild("zwei.png", 0xff445566))).ergebnisse().stream().allMatch(ImportErgebnis.Erfolg.class::isInstance));
         assertInstanceOf(ImportErgebnis.Erfolg.class,
                 fotos.importiere(kontrolle.id(), List.of(bild("kontrolle.png", 0xff778899))).ergebnisse().getFirst());
+        var loseImport = fotos.importiere(kontrolle.id(), List.of(bild("lose.png", 0xff010203)));
+        PhotoId loseId = assertInstanceOf(ImportErgebnis.Erfolg.class, loseImport.ergebnisse().getFirst()).fotoId();
+        assertInstanceOf(AenderungsErgebnis.Abgeschlossen.class, fotos.entferne(kontrolle.id(), loseId));
         neueQuelle = bild("neu.png", 0xffaabbcc);
         vorher = speicher().laden();
+        lose = vorher.foto(loseId).orElseThrow();
+        assertEquals(List.of(lose), vorher.nichtZugeordnet());
         foto = vorher.fotosVon(album.id()).getFirst();
         originalBytes = dateien(originale);
     }
@@ -82,6 +100,16 @@ class IntegrierteRecoveryIntegrationTest {
             case IMPORT -> fotos(k).importiere(album.id(), List.of(neueQuelle));
             case ALBUM_LOESCHEN -> alben(k).loeschen(album.id());
             case FOTO_ENTFERNEN -> fotos(k).entferne(album.id(), foto.id());
+            case ENDGUELTIG_LOESCHEN -> fotos(k).loescheEndgueltig(lose.id());
+        };
+    }
+
+    private Bestand nachVorgang(Vorgang vorgang) {
+        return switch (vorgang) {
+            case IMPORT -> throw new IllegalArgumentException("Import erzeugt eine neue Foto-ID");
+            case ALBUM_LOESCHEN -> vorher.ohneAlbum(album.id());
+            case FOTO_ENTFERNEN -> vorher.ohneZuordnung(foto.id(), album.id());
+            case ENDGUELTIG_LOESCHEN -> vorher.ohneFoto(lose.id());
         };
     }
 
@@ -90,17 +118,20 @@ class IntegrierteRecoveryIntegrationTest {
                 .map(rest -> Arguments.of(v, rest)));
     }
 
-    @ParameterizedTest(name = "{0}: JSON{1} blockiert nach Bildoperation")
+    @ParameterizedTest(name = "{0}: JSON{1} blockiert vor dem Commit")
     @MethodSource("schreibfehler")
     void jsonSchreibfehlerRolltAlleBildoperationenZurueck(Vorgang vorgang, String rest) throws IOException {
         byte[] jsonVorher = Files.readAllBytes(daten.resolve(JSON));
+        // Mit Bildoperation: Blockade erst danach, damit deren Rücknahme geprüft wird.
+        // Reine Zuordnungsvorgänge: Blockade direkt vor dem Commitpunkt.
         var k = new DateiAenderungskoordinator(daten) {
             @Override void nachBildoperation() throws IOException {
-                Path blockiert = daten.resolve(JSON + rest);
-                // Eine nichtleere Struktur verhindert auch das versehentliche Löschen des Hindernisses.
-                if (Files.isRegularFile(blockiert)) { Files.delete(blockiert); }
-                Files.createDirectories(blockiert);
-                Files.writeString(blockiert.resolve("kontrolle.txt"), "nicht entfernen");
+                if (vorgang.bildoperation) { blockieren(rest); }
+            }
+            @Override void vorCommit() {
+                if (!vorgang.bildoperation) {
+                    try { blockieren(rest); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+                }
             }
         };
         Object ergebnis = ausfuehren(vorgang, k);
@@ -122,9 +153,17 @@ class IntegrierteRecoveryIntegrationTest {
         assertEquals(vorher, speicher().laden());
     }
 
+    private void blockieren(String rest) throws IOException {
+        Path blockiert = daten.resolve(JSON + rest);
+        // Eine nichtleere Struktur verhindert auch das versehentliche Löschen des Hindernisses.
+        if (Files.isRegularFile(blockiert)) { Files.delete(blockiert); }
+        Files.createDirectories(blockiert);
+        Files.writeString(blockiert.resolve("kontrolle.txt"), "nicht entfernen");
+    }
+
     @Test
     void fehlgeschlagenerRollbackErhaeltRecoveryUndSperrtAlleSchreibwege() throws IOException {
-        Path bild = daten.resolve(foto.bildDatei().wert());
+        Path bild = daten.resolve(lose.bildDatei().wert());
         var k = new DateiAenderungskoordinator(daten) {
             @Override void nachBildoperation() throws IOException {
                 Files.writeString(bild, "fremder Inhalt am Rueckverschiebeziel");
@@ -132,7 +171,7 @@ class IntegrierteRecoveryIntegrationTest {
             }
         };
         assertInstanceOf(AenderungsErgebnis.WiederherstellungErforderlich.class,
-                fotos(k).entferne(album.id(), foto.id()));
+                fotos(k).loescheEndgueltig(lose.id()));
         assertEquals(vorher, speicher().laden());
         Map<String, byte[]> erhalten = dateien(daten);
         for (int start = 0; start < 2; start++) {
@@ -154,8 +193,8 @@ class IntegrierteRecoveryIntegrationTest {
     void bereinigungScheitertBeiZweiNeustartsOhneCommitZurueckzunehmen() throws IOException {
         var k = ohneBereinigung();
         assertInstanceOf(AenderungsErgebnis.BereinigungAusstehend.class,
-                fotos(k).entferne(album.id(), foto.id()));
-        Bestand uebernommen = vorher.ohneFoto(foto.id());
+                fotos(k).loescheEndgueltig(lose.id()));
+        Bestand uebernommen = vorher.ohneFoto(lose.id());
         Map<String, byte[]> erhalten = dateien(daten);
         for (int start = 0; start < 2; start++) {
             var neustart = ohneBereinigung();
@@ -298,11 +337,10 @@ class IntegrierteRecoveryIntegrationTest {
                 assertEquals(vorher.fotos().size() + 1, uebernommen.fotos().size());
                 assertTrue(uebernommen.fotos().containsAll(vorher.fotos()));
                 Photo neu = uebernommen.fotos().stream().filter(p -> !vorher.fotos().contains(p)).findFirst().orElseThrow();
-                assertEquals(album.id(), neu.albumId());
+                assertEquals(List.of(album.id()), neu.albumIds());
                 assertEquals(Hashing.sha256(neueQuelle), neu.sha256());
             }
-            case ALBUM_LOESCHEN -> assertEquals(vorher.ohneAlbum(album.id()), uebernommen);
-            case FOTO_ENTFERNEN -> assertEquals(vorher.ohneFoto(foto.id()), uebernommen);
+            default -> assertEquals(nachVorgang(vorgang), uebernommen);
         }
         assertTrue(Files.exists(daten.resolve(JOURNAL)));
         wiederanlauf(uebernommen);
@@ -311,7 +349,8 @@ class IntegrierteRecoveryIntegrationTest {
     private void kindAbbrechen(Vorgang vorgang, boolean nachCommit) throws Exception {
         Path log = temp.resolve("kindprozess.log");
         Process kind = javaProzess(AbbruchProzess.class, daten.toString(), neueQuelle.toString(),
-                album.id().toString(), foto.id().toString(), vorgang.name(), Boolean.toString(nachCommit))
+                album.id().toString(), (vorgang == Vorgang.ENDGUELTIG_LOESCHEN ? lose : foto).id().toString(),
+                vorgang.name(), Boolean.toString(nachCommit))
                 .redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
             assertTrue(kind.waitFor(20, TimeUnit.SECONDS), "Kindprozess muss begrenzt enden");
@@ -341,7 +380,8 @@ class IntegrierteRecoveryIntegrationTest {
             Path daten = Path.of(args[0]);
             boolean nachCommit = Boolean.parseBoolean(args[5]);
             var k = new DateiAenderungskoordinator(daten) {
-                @Override void nachBildoperation() { if (!nachCommit) { Runtime.getRuntime().halt(73); } }
+                // Vor dem Commit: nach allen Bildoperationen, auch bei reinen Zuordnungsvorgängen.
+                @Override void vorCommit() { if (!nachCommit) { Runtime.getRuntime().halt(73); } }
                 @Override void vorBereinigung() { if (nachCommit) { Runtime.getRuntime().halt(74); } }
             };
             var speicher = new JsonBestandSpeicher(daten);
@@ -351,6 +391,7 @@ class IntegrierteRecoveryIntegrationTest {
                 case IMPORT -> fotos.importiere(album, List.of(Path.of(args[1])));
                 case ALBUM_LOESCHEN -> new AlbumService(speicher, k).loeschen(album);
                 case FOTO_ENTFERNEN -> fotos.entferne(album, PhotoId.aus(args[3]));
+                case ENDGUELTIG_LOESCHEN -> fotos.loescheEndgueltig(PhotoId.aus(args[3]));
             }
             throw new AssertionError("Abbruchpunkt wurde nicht erreicht");
         }
@@ -378,6 +419,8 @@ class IntegrierteRecoveryIntegrationTest {
         gesperrt(fotos.aendereTitel(kontrollfoto.id(), "verboten"));
         gesperrt(fotos.aendereBeschreibung(kontrollfoto.id(), "verboten"));
         gesperrt(fotos.entferne(kontrolle.id(), kontrollfoto.id()));
+        gesperrt(fotos.zuAlbumHinzufuegen(kontrollfoto.id(), album.id()));
+        gesperrt(fotos.loescheEndgueltig(lose.id()));
         ImportBericht bericht = fotos.importiere(kontrolle.id(), List.of(neueQuelle));
         assertEquals(ImportBericht.Abbruch.GESPERRT, bericht.abbruch().orElseThrow());
         assertInstanceOf(ImportErgebnis.NichtBearbeitet.class, bericht.ergebnisse().getFirst());

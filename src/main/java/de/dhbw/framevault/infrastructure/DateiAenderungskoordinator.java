@@ -116,6 +116,7 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
                 return nichtUebernommen(AenderungsErgebnis.Grund.KOPIE_FEHLGESCHLAGEN);
             }
 
+            vorCommit();
             try {
                 speicher.speichern(plan.neu());
             } catch (RuntimeException fehler) {
@@ -232,6 +233,15 @@ public class DateiAenderungskoordinator implements Aenderungskoordinator {
     /** Test-Hook vor einer Bildkopie, auch um einen Absturz während des Kopierens zu prüfen. */
     void vorBilduebernahme(NeueKopie kopie) throws IOException {
         // Im Normalbetrieb keine Aktion.
+    }
+
+    /**
+     * Test-Hook direkt vor dem Commitpunkt (Speichern der Bestandsdatei), nach allen
+     * Bildoperationen. Auch reine Bestandsvorgänge ohne Bildoperation (ab v1.1: Zuordnen,
+     * Entfernen, Album löschen) lassen sich damit vor dem Commit unterbrechen (#68).
+     */
+    void vorCommit() {
+        // Im Produktivpfad keine Aktion.
     }
 
     /** Test-Hook: ermoeglicht einen reproduzierbaren Fehler nach einer Dateioperation. */
