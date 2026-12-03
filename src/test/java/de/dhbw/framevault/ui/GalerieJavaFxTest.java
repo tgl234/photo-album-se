@@ -819,11 +819,9 @@ class GalerieJavaFxTest {
                             assertFalse(Platform.isFxApplicationThread());
                             assertEquals(album.id(), albumId);
                             entferntAufruf = fotoId;
-                            // Simuliert nur die Bestandsantwort des noch ausstehenden Dienstes.
+                            // Simuliert die Bestandsantwort des Dienstes; ab v1.1 nur die Zuordnung (GR-16).
                             return fototextKoordinator.ausfuehren(alt -> Plan.nurBestand(
-                                    new Bestand(alt.alben(),
-                                            alt.fotos().stream().filter(foto -> !foto.id().equals(fotoId)).toList(),
-                                            alt.naechsteImportPosition()), fotoId));
+                                    alt.ohneZuordnung(fotoId, albumId), fotoId));
                         });
                     }
                     return new FrameVaultApp(alben, bilder, importe, hintergrund);
