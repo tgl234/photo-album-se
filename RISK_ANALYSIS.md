@@ -1,6 +1,7 @@
-# FrameVault – Risikoanalyse und Release-Entscheidung v1.0.0
+# FrameVault – Risikoanalyse und Release-Entscheidungen
 
-Stand: 02.12.2026 · Grundlage: `main` nach #66 (`e4e8d95`) · Entwurf von Tom, vom Team am 02.12.2026 freigegeben (§6).
+Abschnitte 1–6: Release v1.0.0, Stand 02.12.2026, Grundlage `main` nach #66 (`e4e8d95`), vom Team am 02.12.2026 freigegeben (§6). Historisch, unverändert.
+Abschnitt 7: **Aktualisierung für v1.1.0 (CR-1)**, Entwurf von Tom am 04.12.2026, Grundlage `main` nach #70 (`94a5422`); Werte aus der v1.1-Abnahme werden nach #74 eingetragen.
 
 Bewertungsskala: Wahrscheinlichkeit (W) und Auswirkung (A) jeweils **niedrig / mittel / hoch**. Die Einstufung beruht auf den verlinkten Nachweisen, nicht auf Messungen über die Abnahmen hinaus.
 
@@ -65,3 +66,59 @@ Nicht Teil der Bedingungen, aber vor `final` offen: CR-1 mit Impact Analysis (v1
 | --- | --- | --- |
 | Entwurf | Tom | – |
 | Freigabe | Lennart, Niklas, Robin, Joseph, Tom (Teamabstimmung in der Projektgruppe, 02.12.2026) | ja, unter Bedingungen |
+
+## 7. Aktualisierung für v1.1.0 (CR-1)
+
+Stand: 04.12.2026, Entwurf. Gemergt: Format v2 (#71), Zuordnungen und Löschregeln (#72), Tags und Filter (#70), Impact Analysis (#68), KI-Eval-Set (#69). Offen: Oberfläche #74 (Review-Befund: veraltete Detailansicht nach Import), Windows- und macOS-Abnahme auf dem Merge-Commit von #74.
+
+### 7.1 Neubewertung der bisherigen Risiken
+
+| ID | v1.0 | v1.1 | Begründung |
+| --- | --- | --- | --- |
+| R-01 Datenverlust | niedrig / hoch | niedrig / hoch | Koordinator und Journal unverändert. Neue Pläne: Zuordnen, Entfernen und Album löschen ohne Bildoperation; endgültiges Löschen mit Recovery. Recovery-Fälle aus #59 auf die neuen Abläufe übertragen (23 → 27), keiner gestrichen. |
+| R-02 NFA-05 Windows | mittel / mittel | **offen** | Galerie und Filter (#70, #74) berühren den Ladepfad. Neue Windows-Serie auf dem Abnahme-Commit; Ergebnis wird hier eingetragen. Unter 9/10 → bekannte Einschränkung, keine stille Abschwächung. |
+| R-03 Skalierung | niedrig / niedrig | niedrig / niedrig | Neue Dialoge aus #74 laufen über `FrameVaultStil.dialog` (Fix #66). Niklas meldet 43 Fenstertests bei 200 % grün; Gegenprobe in der Windows-Abnahme. |
+| R-04 Manipulierte Dateien | niedrig / mittel | niedrig / mittel | Importprüfung unverändert. Neu: Eine fehlende oder ersetzte verwaltete Kopie wird beim Import nicht stillschweigend wiederverwendet (#72, Review Lennart). |
+| R-05 Termin | hoch / hoch | **mittel / hoch** | CR-1-Pflichtteile sind bis auf #74 gemergt. Offen: #74, Abnahmen, Usability-Protokoll, Tags `block-4` bis `block-6`, CR-Rückblick. |
+| R-06 v1.0-Daten in v1.1 | mittel / hoch | **niedrig / hoch** | Format v2 liest v1 ohne Umschreiben (#71); Einlesetest mit Lennarts gesichertem v1.0-Bestand und dem NFA-05-Archiv bestanden, inklusive Schreibfehler, v2-Commit und Neustart. Gegenprobe mit dem Windows-Abnahmebestand vom 01.12. folgt. |
+| R-07 Plattformen | mittel / mittel | mittel / mittel | Weiterhin je ein Windows- und ein macOS-Gerät von Hand, Linux nur CI. |
+
+### 7.2 Neue Risiken durch CR-1
+
+| ID | Art | Risiko | W | A | Begründung und Maßnahme | Verantwortlich |
+| --- | --- | --- | --- | --- | --- | --- |
+| R-08 | Produkt | **Kein Rückweg nach dem Update:** v1.1 schreibt beim ersten Speichern Formatversion 2; v1.0 lehnt Version 2 ab | mittel | hoch | Gewollt: Ablehnen statt Überschreiben schützt die Daten. Maßnahme: Release Notes fordern die Sicherung des Datenordners **vor** dem ersten Start von v1.1; Rollback nur mit dieser Sicherung (siehe 7.4). | Tom |
+| R-09 | Produkt | **Falsche Zuordnung oder verlorene Kopie** bei geteilten Fotos (eine Kopie für mehrere Alben) | niedrig | hoch | Kopie wird nur beim endgültigen Löschen eines nicht zugeordneten Fotos entfernt (GR-16, AK-CR-1.2d). Import prüft vor der Wiederverwendung die vorhandene Kopie (#72). Integrationstests mit echtem Dateisystem. | Tom |
+| R-10 | Produkt | **Veraltete Anzeige** nach Hintergrundänderungen (z. B. Import ordnet ein gerade angezeigtes nicht zugeordnetes Foto zu, Ansicht bietet weiter „Endgültig löschen“ an) | mittel | mittel | Im Review #74 auf macOS reproduziert. Der Dienst lehnt das Löschen eines zugeordneten Fotos ab (`FOTO_NOCH_ZUGEORDNET`), es entsteht also kein Datenverlust, aber eine irreführende Anzeige. Fix und JavaFX-Regressionstest in #74. | Niklas |
+| R-11 | Produkt | **Tag-Vergleich mit Sonderzeichen** (z. B. „Straße“/„STRASSE“/„STRAẞE“) umgeht die Duplikatprüfung | niedrig | niedrig | Im Review #70 gefunden und behoben; sechs Regressionstests auf allen Wegen (Vergleich, Foto, JSON, Filter, Entfernen, `tagsIn`). | Joseph |
+| R-12 | Projekt | **Pflichtnachweise unvollständig** (Usability-Protokoll, Tags `block-4` bis `block-6`, CR-Rückblick mit Ist-Aufwand) | mittel | hoch | Im Team-Chat am 04.12. benannt; Zuständigkeiten: Usability Niklas, Tags und Rückblick Tom (mit den Ist-Stunden aller). | Niklas, Tom |
+
+### 7.3 Quality Gates für v1.1.0
+
+| Gate | Kriterium | Nachweis | Status |
+| --- | --- | --- | --- |
+| QG-1 | CI grün auf Windows, macOS und Linux am Release-Commit | GitHub Checks | offen |
+| QG-2 | `verify` lokal auf Windows und macOS ohne Fehler, JavaFX-Opt-in eingeschlossen | Windows-Abnahme (Tom), macOS-Abnahme (Lennart) | offen |
+| QG-3 | NFA-05 mindestens 9/10 auf beiden Plattformen, sonst als Einschränkung dokumentiert | neue Serien auf dem Abnahme-Commit | offen |
+| QG-4 | AK von CR-1 abgenommen: AK-CR-1.1 bis 1.6, AK-02.3, AK-07.4, AK-08.1, AK-11.1, Tags und Filter; v1.0-Bestand vollständig gelesen | Abnahmeprotokolle, getrennt nach manuell und automatisiert | offen |
+| QG-5 | Keine offenen Befunde zu Datenintegrität; Bedienbefunde entschieden | #74 (R-10) behoben; #65 Enter-Taste weiter bekannte Einschränkung, sofern nicht behoben | offen |
+| QG-6 | Regression: alle v1.0-Tests grün oder begründet auf v1.1-Verhalten umgestellt | TESTING.md (#71, #72, #70), Rückverfolgung in der Impact Analysis | ✅ für #70–#72 |
+
+### 7.4 Rollout, Migration und Rollback für v1.1.0
+
+- **Rollout:** Tag `v1.1.0` auf dem Merge-Commit des Release-PRs, GitHub-Release mit Release Notes; Start weiter über `mvnw javafx:run` mit JDK 21.
+- **Migration:** automatisch beim ersten Speichern. Lesen allein ändert die v1.0-Datei nicht; der erste Commit schreibt Version 2 mit `albumIds` und `tags`. Mehrfach vorhandene Alteinträge gleichen Inhalts werden nicht zusammengeführt (Teamentscheidung, Could entfällt).
+- **Rollback:** v1.1 schließen, die **vor dem ersten Start gesicherte** v1.0-Datenkopie zurückkopieren, `v1.0.0` auschecken. Ein von v1.1 geschriebener Bestand ist mit v1.0 nicht lesbar (R-08). Originaldateien bleiben in jedem Fall unverändert.
+
+### 7.5 KI-Governance
+
+Unverändert zu §5. Neu: Das KI-Eval-Set für ADR-004 liegt unter [eval/describe-photo/](eval/describe-photo/cases.md) (#69); es ist dokumentiert, aber nicht ausgeführt, weil die KI-Funktion nicht eingebaut ist.
+
+### 7.6 Entscheidung v1.1.0
+
+**Offen.** Vorschlag nach der Abnahme: ja, wenn QG-1 bis QG-5 erfüllt sind; bei NFA-05 unter 9/10 auf Windows „ja, unter Bedingungen“ mit dokumentierter Einschränkung. Die Freigabe trifft das Team.
+
+| Rolle | Name | Entscheidung |
+| --- | --- | --- |
+| Entwurf | Tom | – |
+| Freigabe | Team | offen |
