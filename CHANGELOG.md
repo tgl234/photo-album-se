@@ -4,18 +4,42 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
+## [1.1.0] – 2026-12-0X
+
+Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album löschen lassen Fotos als „nicht zugeordnet“ bestehen, nicht zugeordnete Fotos lassen sich endgültig löschen, Fotos bekommen Tags und Alben lassen sich nach Tag filtern. Bestehende v1.0-Daten werden ohne Umwandlung gelesen und beim ersten Speichern in Formatversion 2 geschrieben.
+
+### Vor dem Update – bitte lesen
+
+- **Datenordner sichern, bevor v1.1.0 zum ersten Mal startet:** FrameVault schließen und den Datenordner kopieren – Windows `%LOCALAPPDATA%\FrameVault`, macOS `~/Library/Application Support/FrameVault`, Linux `~/.local/share/FrameVault`.
+- v1.1.0 liest v1.0-Daten (Formatversion 1) unverändert ein. **Beim ersten Speichern wird Formatversion 2 geschrieben; v1.0.0 kann diese Daten danach nicht mehr öffnen.** Zurück zu v1.0.0 geht nur mit der Sicherung (siehe [Risikoanalyse §7.4](RISK_ANALYSIS.md)).
+- Mehrfach vorhandene Alteinträge mit gleichem Bildinhalt werden nicht automatisch zusammengeführt.
+
 ### Hinzugefügt
 
+- **Speicherformat 2** mit `albumIds` und `tags` je Foto; liest Formatversion 1 ohne Umschreiben, schreibt erst beim ersten Commit Version 2, Journal und Recovery decken den Übergang ab (Robin, #71, ADR-005).
 - **CR-1.1 Mehrfachzuordnung (UC-13):** `ImportService.zuAlbumHinzufuegen` ordnet ein verwaltetes Foto ohne Datei und ohne neue Kopie einem weiteren Album zu; Ablehnung bei vollem Zielalbum oder gleichem Inhalt dort (AK-CR-1.5/1.6).
 - **Import bereits verwalteter Inhalte:** legt nur eine weitere Zuordnung an statt einer zweiten Kopie (AK-CR-1.1). Bei mehreren v1.0-Einträgen gleichen Inhalts wird der mit der kleinsten Importposition gewählt (#68); `ImportErgebnis.Erfolg.neueKopie()` zeigt den Unterschied. Vorher wird die vorhandene Kopie geprüft (vorhanden, lesbar, gleicher SHA-256). Ist sie unbrauchbar, wird der Import mit `VERWALTETE_KOPIE_UNBRAUCHBAR` abgelehnt und das Zielalbum bleibt unverändert (Review #72).
 - **CR-1.2 Endgültig löschen (UC-12):** `ImportService.loescheEndgueltig` löscht ein nicht zugeordnetes Foto samt Kopie über den Koordinator; zugeordnete Fotos werden mit `FOTO_NOCH_ZUGEORDNET` abgelehnt.
 - `AlbumService.nichtZugeordnete()` und `Bestand.nichtZugeordnet()` für die Ansicht „Nicht zugeordnete Fotos“ (Oberfläche folgt, PL-05).
+- **CR-1.3/1.4 Tags und Filter:** bis zu 5 Tags je Foto mit 1–20 Zeichen, Vergleich ohne Groß-/Kleinschreibung (auch ß/SS/ẞ); `ImportService.tagHinzufuegen/tagEntfernen`, `AlbumService.fotosVon(album, TagFilter)` und `tagsIn(album)` (Joseph, #70).
+- **Oberfläche (Niklas, #74):** „Zu anderem Album hinzufügen …“, Ansicht „Nicht zugeordnete Fotos“ mit „Endgültig löschen …“, Tag-Bearbeitung, Tagfilter mit Trefferzahl und Zurücksetzen.
 
 ### Geändert
 
 - **GR-16 statt GR-15:** „Aus Album entfernen“ und „Album löschen“ entfernen nur Zuordnungen; keine Bildkopie wird mehr gelöscht. Warn- und Erfolgstexte in der Oberfläche entsprechend angepasst.
 - Der Übergangsaccessor `Photo.albumId()` aus #71 ist entfernt; alle Aufrufer verwenden `albumIds()`.
 - Koordinator: Test-Hook `vorCommit()` direkt vor dem Commitpunkt, damit auch reine Zuordnungsvorgänge im Wiederanlauf-Test unterbrochen werden können. Die 23 Recovery-Fälle aus #59 sind den neuen Abläufen zugeordnet (jetzt 27).
+
+### Tests und Nachweise
+
+- Impact Analysis vor der Umsetzung mit Rückblick ([CHANGE_REQUEST](CHANGE_REQUEST.md), #68); KI-Eval-Set für ADR-004 ([eval/describe-photo](eval/describe-photo/cases.md), #69).
+- TODO nach Abnahme: Testzahlen, Windows-/macOS-Abnahme, NFA-05.
+
+### Bekannte Einschränkungen
+
+- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht (#65).
+- TODO nach Abnahme: NFA-05 Windows.
+- Keine KI-Funktion in der App (UD-08, ADR-004); Start über `mvnw javafx:run`, kein Installer; Linux nur über CI geprüft.
 
 ## [1.0.0] – 2026-12-02
 
