@@ -45,6 +45,11 @@ public final class BildAnzeigeService {
         return bestand.fotosVon(album).stream().map(this::anzeige).toList();
     }
 
+    /** Zeigt Fotos ohne Albumzuordnung aus einem einzigen Bestandsstand (GR-13). */
+    public List<BildAnzeige> nichtZugeordneteBilder() {
+        return speicher.laden().nichtZugeordnet().stream().map(this::anzeige).toList();
+    }
+
     private BildAnzeige anzeige(Photo foto) {
         BildStatus status = ablage.pruefen(foto.bildDatei());
         Optional<Path> datei = status == BildStatus.VORHANDEN

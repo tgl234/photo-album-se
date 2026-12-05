@@ -41,6 +41,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -692,6 +693,185 @@ class GalerieJavaFxTest {
             }
             assertNull(fx(() -> dialog("Foto entfernt")));
         }
+    }
+
+    @Test
+    void fotoOhneOriginalEinemWeiterenAlbumZuordnen() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            Album ziel = album("Zweites Album");
+            fenster.uebersichtBereit(1);
+            fenster.json.speichern(new Bestand(List.of(fenster.album, ziel),
+                    List.of(fenster.jpeg, fenster.png, fenster.fehlend, fenster.defekt), 5));
+            fx(() -> {
+                button(fenster.wurzel(), "Aktualisieren").fire();
+                return null;
+            });
+            fenster.oeffneAlbum(2);
+            oeffneFoto(fenster);
+
+            assertNull(fx(() -> fenster.wurzel().lookup("#foto-endgueltig-loeschen")));
+            DialogPane auswahl = formularOeffnen(fenster, "Zu anderem Album hinzufügen …", "Zu Album hinzufügen");
+            fx(() -> {
+                assertEquals(List.of(ziel.name().wert()),
+                        ((ComboBox<?>) auswahl.lookup(".combo-box")).getItems());
+                ((Button) auswahl.lookupButton(ButtonType.OK)).fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Foto hinzugefügt") != null));
+            Bestand gespeichert = fenster.json.laden();
+            assertEquals(List.of(fenster.album.id(), ziel.id()),
+                    gespeichert.foto(fenster.jpeg.id()).orElseThrow().albumIds());
+            assertEquals(List.of(fenster.jpeg.id()),
+                    gespeichert.fotosVon(ziel.id()).stream().map(Photo::id).toList());
+            assertArrayEquals(fenster.bildVorher, Files.readAllBytes(ordner.resolve(fenster.jpeg.bildDatei().wert())));
+        }
+    }
+
+    @Test
+    void nichtZugeordnetesFotoOeffnenLoeschvorgangAbbrechenUndDanachBestaetigen() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            fenster.uebersichtBereit(1);
+            fenster.json.speichern(fenster.json.laden().ohneZuordnung(fenster.jpeg.id(), fenster.album.id()));
+            byte[] vorher = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            fx(() -> {
+                ((Button) fenster.wurzel().lookup("#nicht-zugeordnete-fotos")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> fenster.fotos() != null
+                    && fenster.fotos().equals(List.of(fenster.jpeg.mitAlbumIds(List.of())))));
+            assertNull(fx(() -> fenster.wurzel().lookup("#fotos-importieren")));
+            oeffneFoto(fenster);
+            assertNull(fx(() -> fenster.wurzel().lookup("#foto-aus-album-entfernen")));
+
+            DialogPane frage = formularOeffnen(fenster, "Endgültig löschen …", "Foto endgültig löschen");
+            fx(() -> {
+                assertTrue(frage.getContentText().contains("Originaldatei bleibt erhalten"));
+                Button abbrechen = (Button) frage.lookupButton(ButtonType.CANCEL);
+                assertTrue(abbrechen.isDefaultButton());
+                abbrechen.fire();
+                return null;
+            });
+            assertArrayEquals(vorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertTrue(fenster.fototextKoordinator.ausgefuehrtePlaene().isEmpty());
+
+            DialogPane loeschDialog = formularOeffnen(fenster, "Endgültig löschen …", "Foto endgültig löschen");
+            fx(() -> {
+                button(loeschDialog, "Endgültig löschen").fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Foto gelöscht") != null
+                    && fenster.fotos() != null && fenster.fotos().isEmpty()));
+            assertTrue(fenster.json.laden().foto(fenster.jpeg.id()).isEmpty());
+            assertEquals(3, fenster.json.laden().fotosVon(fenster.album.id()).size());
+            assertEquals(1, fenster.fototextKoordinator.ausgefuehrtePlaene().size());
+        }
+    }
+
+    @Test
+    void tagsPerOberflaecheSpeichernDoppelteAblehnenUndEntfernen() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            Album ziel = album("Zweites Album");
+            fenster.uebersichtBereit(1);
+            Photo geteilt = fenster.jpeg.mitAlbumIds(List.of(fenster.album.id(), ziel.id()));
+            fenster.json.speichern(new Bestand(List.of(fenster.album, ziel),
+                    List.of(geteilt, fenster.png, fenster.fehlend, fenster.defekt), 5));
+            fx(() -> {
+                button(fenster.wurzel(), "Aktualisieren").fire();
+                return null;
+            });
+            fenster.oeffneAlbum(2);
+            oeffneFoto(fenster);
+
+            tagHinzufuegen(fenster, "  New York  ");
+            warte(() -> fx(() -> fenster.wurzel().lookupAll(".button").stream().anyMatch(node ->
+                    node instanceof Button chip && "New York ×".equals(chip.getText()))));
+            assertEquals(List.of("New York"), fenster.json.laden().fotosVon(ziel.id()).getFirst().tags());
+
+            tagHinzufuegen(fenster, "NEW YORK");
+            warte(() -> fx(() -> dialog("Tag hinzufügen") != null));
+            fx(() -> {
+                DialogPane meldung = dialog("Tag hinzufügen");
+                assertTrue(meldung.getContentText().contains("bereits"));
+                ((Button) meldung.lookupButton(ButtonType.OK)).fire();
+                return null;
+            });
+            assertEquals(List.of("New York"), fenster.json.laden().foto(geteilt.id()).orElseThrow().tags());
+
+            fx(() -> {
+                button(fenster.wurzel(), "New York ×").fire();
+                return null;
+            });
+            warte(() -> fx(() -> fenster.wurzel().lookupAll(".button").stream().noneMatch(node ->
+                    node instanceof Button chip && "New York ×".equals(chip.getText()))));
+            assertTrue(fenster.json.laden().fotosVon(ziel.id()).getFirst().tags().isEmpty());
+        }
+    }
+
+    @Test
+    void tagFilterZeigtTrefferUndNulltrefferUndHebtNurDieAnzeigeAuf() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true, true)) {
+            fenster.uebersichtBereit(1);
+            Photo paris = fenster.jpeg.mitTags(List.of("Paris", "Straße"));
+            Photo auchParis = fenster.fehlend.mitTags(List.of("PARIS", "STRASSE"));
+            List<Photo> fotos = List.of(paris, fenster.png, auchParis, fenster.defekt);
+            fenster.json.speichern(new Bestand(List.of(fenster.album), fotos, 5));
+            byte[] vorher = Files.readAllBytes(ordner.resolve("framevault-data.json"));
+            fenster.oeffneAlbum();
+
+            nachTagFiltern(fenster, "paris");
+            warte(() -> fx(() -> fenster.fotos().equals(List.of(paris, auchParis))
+                    && hatText(fenster.wurzel(), "2 Treffer")));
+            oeffneFoto(fenster);
+            fx(() -> {
+                ((Button) fenster.wurzel().lookup("#foto-weiter")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> {
+                Parent wurzel = fenster.wurzel();
+                if (!(wurzel.lookup("#foto-titel") instanceof Label titel)
+                        || !"Fehlende Kopie".equals(titel.getText())
+                        || !(wurzel.lookup("#foto-weiter") instanceof Button weiter)
+                        || !(wurzel.lookup("#galerie-zurueck") instanceof Button zurueck)) {
+                    return false;
+                }
+                assertTrue(weiter.isDisabled());
+                zurueck.fire();
+                return true;
+            }));
+            warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().size() == 2));
+
+            nachTagFiltern(fenster, "STRAẞE");
+            warte(() -> fx(() -> fenster.fotos().equals(List.of(paris, auchParis))
+                    && hatText(fenster.wurzel(), "2 Treffer")));
+
+            nachTagFiltern(fenster, "Berlin");
+            warte(() -> fx(() -> fenster.fotos().isEmpty() && hatText(fenster.wurzel(), "0 Treffer")));
+            fx(() -> {
+                Button aufheben = (Button) fenster.wurzel().lookup("#tag-filter-aufheben");
+                assertEquals("×", aufheben.getText());
+                aufheben.fire();
+                return null;
+            });
+            warte(() -> fx(() -> fenster.fotos().equals(fotos) && hatText(fenster.wurzel(), "4 Fotos")));
+            assertArrayEquals(vorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
+            assertEquals(0, fenster.speicheraufrufe);
+        }
+    }
+
+    private static void tagHinzufuegen(Fenster fenster, String wert) {
+        fx(() -> {
+            ((TextField) fenster.wurzel().lookup("#foto-tag-eingabe")).setText(wert);
+            ((Button) fenster.wurzel().lookup("#foto-tag-hinzufuegen")).fire();
+            return null;
+        });
+    }
+
+    private static void nachTagFiltern(Fenster fenster, String wert) {
+        fx(() -> {
+            ((TextField) fenster.wurzel().lookup("#tag-filter-eingabe")).setText(wert);
+            ((Button) fenster.wurzel().lookup("#tag-filter-anwenden")).fire();
+            return null;
+        });
     }
 
     private static void bestaetigeEntfernung(DialogPane warnung) {
