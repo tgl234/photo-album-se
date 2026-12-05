@@ -12,6 +12,7 @@ import de.dhbw.framevault.domain.RegelVerletzung;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -198,7 +199,7 @@ final class AlbumNavigationModell {
             fotosLaden(zustand.album());
             return;
         }
-        ausGalerieEntfernen(foto);
+        ausGalerieEntfernen(Set.of(foto));
     }
 
     void nichtZugeordneteNachladen() {
@@ -208,21 +209,30 @@ final class AlbumNavigationModell {
     }
 
     void nichtZugeordnetesFotoEntfernt(PhotoId foto) {
-        if (geschlossen || !nichtZugeordnetAktiv) {
+        nichtZugeordneteFotosEntfernt(Set.of(foto));
+    }
+
+    /** Entfernt übernommene Zuordnungen oder Löschungen aus der offenen Ansicht. */
+    void nichtZugeordneteFotosEntfernt(Set<PhotoId> fotos) {
+        if (geschlossen || !nichtZugeordnetAktiv || fotos.isEmpty()) {
             return;
         }
         if (zustand.laedt()) {
+            // Der ausstehende Bestandsabruf könnte noch von vor der Änderung stammen.
             nichtZugeordneteOeffnen();
         } else {
-            ausGalerieEntfernen(foto);
+            ausGalerieEntfernen(fotos);
         }
     }
 
-    private void ausGalerieEntfernen(PhotoId foto) {
-        var fotos = zustand.fotos().stream().filter(eintrag -> !eintrag.id().equals(foto)).toList();
-        var bilder = zustand.bilder().stream().filter(eintrag -> !eintrag.foto().id().equals(foto)).toList();
+    private void ausGalerieEntfernen(Set<PhotoId> entfernt) {
+        var fotos = zustand.fotos().stream().filter(eintrag -> !entfernt.contains(eintrag.id())).toList();
+        if (fotos.size() == zustand.fotos().size()) {
+            return;
+        }
+        var bilder = zustand.bilder().stream().filter(eintrag -> !entfernt.contains(eintrag.foto().id())).toList();
         FotoZustand detail = zustand.foto();
-        if (detail != null && detail.foto().id().equals(foto)) {
+        if (detail != null && entfernt.contains(detail.foto().id())) {
             fotoAnfrage++;
             detail = null;
         }

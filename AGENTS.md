@@ -8,6 +8,15 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 05.12.2026 – Nachreview der CR-1-Oberfläche (#74)
+
+- Ein erfolgreicher Import ohne neue Kopie gleicht die offene Ansicht
+  „Nicht zugeordnete Fotos“ anhand der bestätigten Foto-IDs ab. Die
+  Einzelansicht eines wieder zugeordneten Fotos schließt mitsamt der
+  Löschaktion. Andere nicht zugeordnete Fotos bleiben sichtbar.
+- Wird die Ansicht noch geladen, entwertet ein neuer Leseauftrag die
+  möglicherweise ältere Antwort. Regression und Prüfstand in [TESTING.md](TESTING.md).
+
 ## Aktueller Arbeitsstand am 03.12.2026 – CR-1-Oberfläche gegen #70 und #72
 
 - Zuordnen, nicht zugeordnete Fotos, endgültig löschen und Importbericht

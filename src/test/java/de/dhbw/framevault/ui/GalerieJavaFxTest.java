@@ -826,12 +826,18 @@ class GalerieJavaFxTest {
                 ((Button) fenster.wurzel().lookup("#foto-weiter")).fire();
                 return null;
             });
-            warte(() -> fx(() -> hatText(fenster.wurzel(), "Fehlende Kopie")));
-            fx(() -> {
-                assertTrue(fenster.wurzel().lookup("#foto-weiter").isDisabled());
-                ((Button) fenster.wurzel().lookup("#galerie-zurueck")).fire();
-                return null;
-            });
+            warte(() -> fx(() -> {
+                Parent wurzel = fenster.wurzel();
+                if (!(wurzel.lookup("#foto-titel") instanceof Label titel)
+                        || !"Fehlende Kopie".equals(titel.getText())
+                        || !(wurzel.lookup("#foto-weiter") instanceof Button weiter)
+                        || !(wurzel.lookup("#galerie-zurueck") instanceof Button zurueck)) {
+                    return false;
+                }
+                assertTrue(weiter.isDisabled());
+                zurueck.fire();
+                return true;
+            }));
             warte(() -> fx(() -> fenster.fotos() != null && fenster.fotos().size() == 2));
 
             nachTagFiltern(fenster, "STRAẞE");

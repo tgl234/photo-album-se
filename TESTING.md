@@ -1,5 +1,27 @@
 # FrameVault – Testprotokoll
 
+## 05.12.2026 – Reviewkorrektur zur Import-Zuordnung (#74)
+
+- [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/74#discussion_r4790816806)
+  gegen den ursprünglichen Stand da9f0fd unter Windows gegengeprüft.
+  Nach der Zuordnung per Import blieb der Eintrag in der bereits
+  geöffneten Galerie stehen. Der Fix entfernt bestätigte
+  Wiederverwendungen aus der aktiven Ansicht (GR-13/16, AK-CR-1.2d).
+- `ImportJavaFxTest` prüft den Wechsel während des Imports in die
+  Galerie und ins Detail des betroffenen Fotos. Beide Fälle nutzen
+  den Dateiänderungskoordinator, JSON und echte PNG-Dateien. Nach
+  dem Import verschwindet das zugeordnete Foto samt Löschaktion, ein
+  zweites nicht zugeordnetes Foto bleibt sichtbar.
+- Der erste Fensterlauf nach dem Fix fand einen Timingfehler im
+  bestehenden Filtertest. Der Test wartet jetzt auf Titel und
+  Navigationsknöpfe der gerenderten Detailansicht im selben FX-Schritt.
+- Windows 11 / JDK 21.0.12.1. `mvnw.cmd -o -B clean verify` mit
+  **580 bestandenen und 41 übersprungenen Tests**, keine Fehler.
+  Separat **45 JavaFX-Fenstertests bei 200 % bestanden** in
+  `MainJavaFxTest`, `FehlerDialogJavaFxTest`, `GalerieJavaFxTest` und
+  `ImportJavaFxTest`, keine Fehler oder Skips. Die formale NFA-05-Serie
+  und die Mac-Gegenprobe erfolgen auf dem gemeinsamen Stand.
+
 ## 03.12.2026 – CR-1-Oberfläche auf main mit #70 und #72
 
 - Basis `main` `94a5422`. `GalerieJavaFxTest` prüft Zuordnen ohne

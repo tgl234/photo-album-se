@@ -26,6 +26,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -954,9 +955,17 @@ final class AlbumNavigation extends BorderPane {
 
     private void importAbgeschlossen(AlbumId ziel) {
         var ausgabe = importAblauf.ausgabe(ziel);
-        if (ausgabe.bericht() != null && ausgabe.bericht().ergebnisse().stream()
-                .anyMatch(ImportErgebnis.Erfolg.class::isInstance)) {
-            modell.nachImportLaden(ziel);
+        if (ausgabe.bericht() != null) {
+            var erfolge = ausgabe.bericht().ergebnisse().stream()
+                    .filter(ImportErgebnis.Erfolg.class::isInstance)
+                    .map(ImportErgebnis.Erfolg.class::cast)
+                    .toList();
+            if (!erfolge.isEmpty()) {
+                modell.nachImportLaden(ziel);
+                var zugeordnet = erfolge.stream().filter(erfolg -> !erfolg.neueKopie())
+                        .map(ImportErgebnis.Erfolg::fotoId).collect(Collectors.toSet());
+                modell.nichtZugeordneteFotosEntfernt(zugeordnet);
+            }
         }
         Album album = modell.zustand().album();
         if (album != null && album.id().equals(ziel)) {

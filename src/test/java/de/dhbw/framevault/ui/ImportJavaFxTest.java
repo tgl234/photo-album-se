@@ -7,10 +7,14 @@ import de.dhbw.framevault.HintergrundAufgaben;
 import de.dhbw.framevault.application.*;
 import de.dhbw.framevault.domain.*;
 import de.dhbw.framevault.infrastructure.*;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
+import javax.imageio.ImageIO;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -194,6 +198,100 @@ class ImportJavaFxTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void importZuordnungEntferntFotoAusOffenerAnsichtNichtZugeordneterFotos(boolean detailOffen) throws Exception {
+        Path daten = Files.createDirectory(ordner.resolve("daten"));
+        Path original = schreibePng(ordner.resolve("wiederverwenden.png"), 0x346789);
+        Path weiteresOriginal = schreibePng(ordner.resolve("anderes.png"), 0x893467);
+        var speicher = new JsonBestandSpeicher(daten);
+        var koordinator = new DateiAenderungskoordinator(daten);
+        var alben = new AlbumService(speicher, koordinator);
+        alben.beimStartPruefen();
+        Album album = TestDaten.wert(alben.erstellen("Urlaub")).album();
+        var ablage = new DateiBildAblage(daten);
+        var dienst = new ImportService(speicher, koordinator, new DateiBildAnalyse(), ablage::inhaltIntakt);
+        var vorbereitungsImporte = dienst.importiere(album.id(), List.of(original, weiteresOriginal)).ergebnisse();
+        PhotoId foto = assertInstanceOf(ImportErgebnis.Erfolg.class, vorbereitungsImporte.get(0)).fotoId();
+        PhotoId anderesFoto = assertInstanceOf(ImportErgebnis.Erfolg.class, vorbereitungsImporte.get(1)).fotoId();
+        assertTrue(dienst.entferne(album.id(), foto).uebernommen());
+        assertTrue(dienst.entferne(album.id(), anderesFoto).uebernommen());
+
+        var importImFenster = new VerzoegerterImport(speicher, koordinator, new DateiBildAnalyse(), ablage::inhaltIntakt);
+        try (var worker = new HintergrundAufgaben()) {
+            Stage fenster = fx(() -> {
+                var nav = new AlbumNavigation(alben, new BildAnzeigeService(speicher, ablage),
+                        importImFenster, worker.lesen(), worker.importe(), (owner, ziel) -> List.of(original));
+                FrameVaultStil.anwenden(nav);
+                Stage neu = new Stage();
+                neu.setScene(new Scene(nav, 1280, 800));
+                neu.show();
+                return neu;
+            });
+            AlbumNavigation nav = fx(() -> (AlbumNavigation) fenster.getScene().getRoot());
+            try {
+                warte(() -> fx(() -> {
+                    var liste = (ListView<?>) nav.lookup("#alben");
+                    return !liste.isDisabled() && liste.getItems().size() == 1;
+                }));
+                fx(() -> {
+                    ((ListView<?>) nav.lookup("#alben")).getSelectionModel().selectFirst();
+                    ((Button) nav.lookup("#album-oeffnen")).fire();
+                    return null;
+                });
+                warte(() -> fx(() -> nav.lookup("#galerie") != null));
+                fx(() -> {
+                    ((Button) nav.lookup("#fotos-importieren")).fire();
+                    nav.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
+                            .filter(button -> "Zurück zur Übersicht".equals(button.getText()))
+                            .findFirst().orElseThrow().fire();
+                    return null;
+                });
+                assertTrue(importImFenster.begonnen.await(10, TimeUnit.SECONDS));
+                warte(() -> fx(() -> nav.lookup("#nicht-zugeordnete-fotos") instanceof Button knopf
+                        && !knopf.isDisabled()));
+                fx(() -> {
+                    ((Button) nav.lookup("#nicht-zugeordnete-fotos")).fire();
+                    return null;
+                });
+                warte(() -> fx(() -> nav.lookup("#galerie") instanceof KachelGalerie galerie
+                        && galerie.fotos().size() == 2));
+                if (detailOffen) {
+                    fx(() -> {
+                        ((KachelGalerie) nav.lookup("#galerie")).auswaehlen(foto);
+                        ((Button) nav.lookup("#foto-oeffnen")).fire();
+                        return null;
+                    });
+                    warte(() -> fx(() -> nav.lookup("#foto-endgueltig-loeschen") instanceof Button knopf
+                            && knopf.isDisabled()));
+                }
+
+                importImFenster.freigabe.countDown();
+                warte(() -> alben.fotosVon(album.id()).stream().anyMatch(eintrag -> eintrag.id().equals(foto)));
+                warte(() -> fx(() -> nav.lookup("#galerie") instanceof KachelGalerie galerie
+                        && galerie.fotos().stream().map(Photo::id).toList().equals(List.of(anderesFoto))));
+                fx(() -> {
+                    assertNull(nav.lookup("#foto-endgueltig-loeschen"));
+                    assertNull(nav.lookup("#einzelbild"));
+                    return null;
+                });
+            } finally {
+                importImFenster.freigabe.countDown();
+                fx(() -> { nav.schliessen(); fenster.close(); return null; });
+            }
+        }
+        assertEquals(List.of(foto), alben.fotosVon(album.id()).stream().map(Photo::id).toList());
+        assertEquals(List.of(anderesFoto), alben.nichtZugeordnete().stream().map(Photo::id).toList());
+        assertTrue(Files.isRegularFile(original));
+    }
+
+    private static Path schreibePng(Path datei, int pixel) throws IOException {
+        var bild = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB);
+        bild.setRGB(1, 1, pixel);
+        assertTrue(ImageIO.write(bild, "png", datei.toFile()));
+        return datei;
+    }
+
     @Test void getrennteWorkerSindVerdrahtbarUndLeereAuswahlStartetNichts() {
         try (Fenster f = new Fenster()) {
             fx(() -> {
@@ -366,10 +464,15 @@ class ImportJavaFxTest {
         volatile boolean voruebergehendGesperrt;
         volatile RuntimeException fehler;
         VerzoegerterImport(BestandSpeicher speicher, Aenderungskoordinator koordinator, KopienPruefung kopien) {
-            super(speicher, koordinator, pfad -> pfad.toString().endsWith(".txt")
+            this(speicher, koordinator, pfad -> pfad.toString().endsWith(".txt")
                     ? new BildAnalyse.Abgelehnt(pfad.getFileName().toString(), ImportGrund.KEIN_BILD)
                     : new BildAnalyse.Geprueft(pfad.getFileName().toString(), 10, Bildformat.PNG,
                             TestDaten.hash(Integer.toUnsignedLong(pfad.toString().hashCode()))), kopien);
+        }
+
+        VerzoegerterImport(BestandSpeicher speicher, Aenderungskoordinator koordinator,
+                            BildAnalyse analyse, KopienPruefung kopien) {
+            super(speicher, koordinator, analyse, kopien);
         }
         @Override public ImportBericht importiere(AlbumId album, List<Path> dateien) {
             ziel = album; auswahl = List.copyOf(dateien); fxThread = Platform.isFxApplicationThread(); aufrufe++;

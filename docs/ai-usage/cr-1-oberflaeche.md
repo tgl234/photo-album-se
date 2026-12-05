@@ -59,3 +59,18 @@
   vollständig erhalten.
 - Standard-Verify und JavaFX bei 200 % auf der neuen Basis wiederholt.
   Ergebnisse und Abnahmegrenzen stehen in [TESTING.md](../../TESTING.md).
+
+## Rückmeldung zum Ansichtswechsel beim Import, 05.12.2026
+
+- Lennarts Review #74 reproduzierte eine offene Detailansicht mit
+  veralteter Aktion zum endgültigen Löschen. Die Windows-Gegenprobe
+  bestätigt auch die veraltete Galerie.
+- Der Abgleich übernimmt die Foto-IDs aus bestätigten
+  Import-Zuordnungen. Er lädt nur dann erneut, wenn die Ansicht noch
+  auf ihre Bestandsantwort wartet. Ein generelles Neuladen nach jedem
+  Import wurde verworfen, weil andere offene Ansichten erhalten
+  bleiben sollen.
+- Die JavaFX-Regression verzögert den Import vor der Dienstmethode
+  und verwendet danach echte PNG-Dateien, JSON und den
+  Dateiänderungskoordinator. Die beiden Fälle wechseln während des
+  Imports in die Galerie oder zusätzlich ins betroffene Fotodetail.
