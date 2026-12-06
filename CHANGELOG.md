@@ -20,9 +20,9 @@ Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album
 - **CR-1.1 Mehrfachzuordnung (UC-13):** `ImportService.zuAlbumHinzufuegen` ordnet ein verwaltetes Foto ohne Datei und ohne neue Kopie einem weiteren Album zu; Ablehnung bei vollem Zielalbum oder gleichem Inhalt dort (AK-CR-1.5/1.6).
 - **Import bereits verwalteter Inhalte:** legt nur eine weitere Zuordnung an statt einer zweiten Kopie (AK-CR-1.1). Bei mehreren v1.0-Einträgen gleichen Inhalts wird der mit der kleinsten Importposition gewählt (#68); `ImportErgebnis.Erfolg.neueKopie()` zeigt den Unterschied. Vorher wird die vorhandene Kopie geprüft (vorhanden, lesbar, gleicher SHA-256). Ist sie unbrauchbar, wird der Import mit `VERWALTETE_KOPIE_UNBRAUCHBAR` abgelehnt und das Zielalbum bleibt unverändert (Review #72).
 - **CR-1.2 Endgültig löschen (UC-12):** `ImportService.loescheEndgueltig` löscht ein nicht zugeordnetes Foto samt Kopie über den Koordinator; zugeordnete Fotos werden mit `FOTO_NOCH_ZUGEORDNET` abgelehnt.
-- `AlbumService.nichtZugeordnete()` und `Bestand.nichtZugeordnet()` für die Ansicht „Nicht zugeordnete Fotos“ (Oberfläche folgt, PL-05).
+- `AlbumService.nichtZugeordnete()` und `Bestand.nichtZugeordnet()` für die Ansicht „Nicht zugeordnete Fotos“.
 - **CR-1.3/1.4 Tags und Filter:** bis zu 5 Tags je Foto mit 1–20 Zeichen, Vergleich ohne Groß-/Kleinschreibung (auch ß/SS/ẞ); `ImportService.tagHinzufuegen/tagEntfernen`, `AlbumService.fotosVon(album, TagFilter)` und `tagsIn(album)` (Joseph, #70).
-- **Oberfläche (Niklas, #74):** „Zu anderem Album hinzufügen …“, Ansicht „Nicht zugeordnete Fotos“ mit „Endgültig löschen …“, Tag-Bearbeitung, Tagfilter mit Trefferzahl und Zurücksetzen.
+- **Oberfläche (Niklas, #74):** „Zu anderem Album hinzufügen …“, Ansicht „Nicht zugeordnete Fotos“ mit „Endgültig löschen …“, Tag-Bearbeitung, Tagfilter mit Trefferzahl und Zurücksetzen. Ein per Import wieder zugeordnetes Foto verschwindet sofort aus der offenen Ansicht „Nicht zugeordnete Fotos“ samt Löschaktion (Review #74).
 
 ### Geändert
 
@@ -33,12 +33,15 @@ Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album
 ### Tests und Nachweise
 
 - Impact Analysis vor der Umsetzung mit Rückblick ([CHANGE_REQUEST](CHANGE_REQUEST.md), #68); KI-Eval-Set für ADR-004 ([eval/describe-photo](eval/describe-photo/cases.md), #69).
-- TODO nach Abnahme: Testzahlen, Windows-/macOS-Abnahme, NFA-05.
+- **Windows-Abnahme** am 06.12.2026 auf `0841121` ([Protokoll](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md)): v1.0-Daten gelesen (Lesen allein bytegleich, erste Änderung schreibt Format 2), Zuordnen, Entfernen, endgültiges Löschen, Album löschen, Tags und Filter von Hand bestanden; D6-Speicherfehler bei laufender App ohne Änderung der Daten; Originale unverändert.
+- `mvnw -B verify` auf Windows: **621 Tests, 0 Fehler, 41 begründet übersprungen**. JavaFX-Fenstertests (Opt-in) bei 200 %: **56 Tests, 0 Fehler, 2 übersprungen**.
+- NFA-05 Windows: **8/10** (Median 1,80 s), siehe Bekannte Einschränkungen.
+- macOS-Gegenprobe: ausstehend.
 
 ### Bekannte Einschränkungen
 
-- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht (#65).
-- TODO nach Abnahme: NFA-05 Windows.
+- **NFA-05 auf Windows nicht erfüllt:** Auf dem Windows-Referenzgerät waren in der gültigen Serie 8 von 10 Läufen unter 2 s (verlangt: 9 von 10), Median 1,80 s, langsamster Lauf 2,30 s. In v1.0.0 waren es 9 von 10. Die Ursache ist nicht untersucht ([Risikoanalyse R-02](RISK_ANALYSIS.md)).
+- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht. Wird danach über „Speichern“ gespeichert, bleibt der Titel mehrzeilig (#65).
 - Keine KI-Funktion in der App (UD-08, ADR-004); Start über `mvnw javafx:run`, kein Installer; Linux nur über CI geprüft.
 
 ## [1.0.0] – 2026-12-02

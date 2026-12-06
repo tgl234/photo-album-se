@@ -1,0 +1,14 @@
+# KI-Nachweis: Release v1.1.0 und Windows-Abnahme (Tom)
+
+- **Aufgabe:** Die Windows-Abnahme von v1.1 Schritt für Schritt anleiten, die Ergebnisse auswerten, das Abnahmeprotokoll schreiben und den CHANGELOG-Abschnitt 1.1.0 vervollständigen.
+- **Werkzeug:** Claude (Anthropic), Opus 5.5, über Claude Code.
+- **Ergebnis:** Checkliste und Hilfsskripte für die Abnahme (unter `docs/pruefprotokolle/skripte/abnahme-*-v11.ps1`), die Korrektur von `nfa05-messen.ps1`, das [Abnahmeprotokoll](../pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md) mit Evidenz-JSON und Sichtnachweis, der TESTING-Eintrag und die Release Notes 1.1.0.
+- **Bewertung:** Durchgeführt und beobachtet hat die Abnahme Tom. Die KI hat seine Terminalausgaben und Screenshots ausgewertet und jeden Prüfpunkt gegen die AK in `REQUIREMENTS.md` gelegt. Was nur automatisiert geprüft ist, steht getrennt im Protokoll. Drei Unklarheiten im Ablauf wurden mit Daten geklärt, statt sie zu vermuten:
+  - Ein scheinbar falscher Filtertreffer kam von einem versehentlich vergebenen Tag. Geprüft per Auszug aus `framevault-data.json`.
+  - „StraÃŸe“ in der Konsole ist nur ein Anzeigefehler von PowerShell 5.1. Mit `-Encoding UTF8` korrekt gelesen.
+  - Die falsche Commit-Angabe in der ersten NFA-05-Serie stammt aus dem Messskript. Gefunden über `Nfa05WerkzeugTest`, bestätigt durch `Select-String` im Skript.
+- **Verworfen:**
+  - NFA-05 so lange zu wiederholen, bis eine Serie 9/10 ergibt.
+  - Die zweite Serie trotz Akku unter 40 % zu werten.
+  - Die Mehrfachauswahl im Tagfilter als Befund aufzunehmen. CR-1.4 verlangt den Filter nach einem Tag.
+- **Eigene Prüfung:** Tom hat alle Prüfschritte selbst ausgeführt. Das Review des Protokolls und der Release Notes erfolgt im PR.
