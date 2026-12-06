@@ -14,3 +14,12 @@
 - **Bewertung:** Alle Zahlen stammen aus Toms Terminalausgaben und den `serie.json` der Messungen. Die Einzelwerte stehen im [Abnahmeprotokoll](../pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md). Die ungültige zweite NFA-05-Serie wird nicht als Ergebnis gewertet, aber genannt.
 - **Verworfen:** NFA-05 so lange neu zu messen, bis eine Serie 9/10 ergibt. Das hätte das Ergebnis geschönt. Die Messung wurde nach der ersten gültigen Serie beendet.
 - **Offen:** Die Freigabe durch das Team und die macOS-Gegenprobe.
+
+## Nachtrag 06.12.2026 – Review Lennart und macOS-Abnahme
+
+- **Aufgabe:** Lennarts zwei Reviewpunkte zu #75 umsetzen und die macOS-Ergebnisse aus #77 übernehmen.
+- **Ergebnis:**
+  - Der Rollback tauscht jetzt den ganzen Datenordner aus, statt über ihn zu kopieren.
+  - QG-2 bis QG-5 enthalten die macOS-Werte.
+  - §7.6 nennt die Abweichungen bei QG-2 (macOS, nativer Tooltip-Test) und QG-3 (Windows, NFA-05) als Ausnahme, die das Team ausdrücklich beschließen muss.
+- **Bewertung:** Die macOS-Zahlen stammen aus Lennarts Protokoll in #77 und wurden nur übernommen, nicht neu gemessen. Dass der Tooltip-Fehlschlag den Ereignisweg betrifft und schon bei v1.0 offen war, steht so in seinem Protokoll.
