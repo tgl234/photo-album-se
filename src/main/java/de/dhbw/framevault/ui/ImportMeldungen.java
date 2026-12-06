@@ -22,7 +22,8 @@ final class ImportMeldungen {
 
     static String hinweis(ImportErgebnis ergebnis) {
         return switch (ergebnis) {
-            case ImportErgebnis.Erfolg e -> "Als Foto übernommen.";
+            case ImportErgebnis.Erfolg e -> e.neueKopie() ? "Als Foto übernommen."
+                    : "Vorhandenes Foto diesem Album zugeordnet. Keine weitere Kopie erstellt.";
             case ImportErgebnis.Abgelehnt a -> a.gruende().stream().map(ImportMeldungen::grund)
                     .collect(Collectors.joining(" "));
             case ImportErgebnis.NichtBearbeitet n -> "Wegen des Batchabbruchs nicht geprüft oder verändert.";
@@ -39,8 +40,8 @@ final class ImportMeldungen {
             case DUPLIKAT_IM_ALBUM -> "Dieser Bildinhalt ist bereits im Zielalbum vorhanden.";
             case ALBUM_VOLL -> "Das Zielalbum enthält bereits 1.000 Fotos.";
             case SPEICHERFEHLER -> "Die Kopie oder die Fotodaten konnten nicht gespeichert werden; nichts übernommen.";
-            case VERWALTETE_KOPIE_UNBRAUCHBAR -> "Dieses Bild ist schon in FrameVault, aber die gespeicherte Kopie fehlt "
-                    + "oder ist beschädigt. Es wurde nichts übernommen.";
+            case VERWALTETE_KOPIE_UNBRAUCHBAR -> "Die gespeicherte FrameVault-Kopie fehlt, ist nicht lesbar "
+                    + "oder hat einen anderen Bildinhalt. Das Foto wurde diesem Album nicht hinzugefügt.";
         };
     }
 

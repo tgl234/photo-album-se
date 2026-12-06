@@ -1,5 +1,52 @@
 # FrameVault – Testprotokoll
 
+## 05.12.2026 – Reviewkorrektur zur Import-Zuordnung (#74)
+
+- [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/74#discussion_r4790816806)
+  gegen den ursprünglichen Stand da9f0fd unter Windows gegengeprüft.
+  Nach der Zuordnung per Import blieb der Eintrag in der bereits
+  geöffneten Galerie stehen. Der Fix entfernt bestätigte
+  Wiederverwendungen aus der aktiven Ansicht (GR-13/16, AK-CR-1.2d).
+- `ImportJavaFxTest` prüft den Wechsel während des Imports in die
+  Galerie und ins Detail des betroffenen Fotos. Beide Fälle nutzen
+  den Dateiänderungskoordinator, JSON und echte PNG-Dateien. Nach
+  dem Import verschwindet das zugeordnete Foto samt Löschaktion, ein
+  zweites nicht zugeordnetes Foto bleibt sichtbar.
+- Der erste Fensterlauf nach dem Fix fand einen Timingfehler im
+  bestehenden Filtertest. Der Test wartet jetzt auf Titel und
+  Navigationsknöpfe der gerenderten Detailansicht im selben FX-Schritt.
+- Windows 11 / JDK 21.0.12.1. `mvnw.cmd -o -B clean verify` mit
+  **580 bestandenen und 41 übersprungenen Tests**, keine Fehler.
+  Separat **45 JavaFX-Fenstertests bei 200 % bestanden** in
+  `MainJavaFxTest`, `FehlerDialogJavaFxTest`, `GalerieJavaFxTest` und
+  `ImportJavaFxTest`, keine Fehler oder Skips. Die formale NFA-05-Serie
+  und die Mac-Gegenprobe erfolgen auf dem gemeinsamen Stand.
+
+## 03.12.2026 – CR-1-Oberfläche auf main mit #70 und #72
+
+- Basis `main` `94a5422`. `GalerieJavaFxTest` prüft Zuordnen ohne
+  Originaldatei (AK-CR-1.5), Sichtbarkeit nicht zugeordneter Fotos,
+  Abbruch und Bestätigung beim endgültigen Löschen (AK-CR-1.2a/b/d).
+  In den Dialogtests simuliert der Koordinator den Commit. Das physische
+  Löschen prüfen die bestehenden Integrationstests mit echten Dateien.
+- Die Tag-Fenstertests prüfen Anlegen und Entfernen am geteilten Foto,
+  Duplikatablehnung, Filterreihenfolge, Treffer und Nulltreffer, den
+  Vergleich von `Straße`, `STRASSE` und `STRAẞE` sowie das Rücksetzen
+  bei bytegleichem Bestand (AK-CR-1.3a/b/d und AK-CR-1.4/b).
+- `ImportJavaFxTest` prüft die Hinweise bei reiner Zuordnung und
+  bei unbrauchbarer vorhandener Kopie. `Cr1ZuordnungIntegrationTest`
+  prüft eine fehlende und eine ersetzte Kopie mit echtem Dateisystem.
+- Windows 11 / JDK 21.0.12.1, Standard-`clean verify`: **580
+  bestanden, 40 übersprungen**, keine Fehler. Getrennter Fensterlauf
+  bei erzwungenen 200 % in frischen JVMs: **43 bestanden**, keine Fehler
+  oder Skips. Enthalten sind `MainJavaFxTest`, `FehlerDialogJavaFxTest`,
+  `GalerieJavaFxTest` und `ImportJavaFxTest`, einschließlich der
+  Prüfung von 30 sichtbaren Vorschauen im Referenzfenster.
+- Die Fenstervorprüfungen auf `6f27f70`, `1745858` und `16b82cf`
+  ergaben nach der Korrektur der Tab-Reihenfolge 39, 41 und 43
+  bestandene Tests. Formale NFA-05-Zehnerserie und macOS-Gegenprobe
+  folgen auf dem gemeinsamen Stand.
+
 ## 03.12.2026 – CR-1.3/1.4: Tags und Filter an Format 2 und Dienste angebunden (#70)
 
 Basis main `1745858` (#71 Format 2, #72 Zuordnungen). `Photo` prüft seine Tags mit `FotoTags` (GR-14) und speichert die bereinigte Schreibweise; neue Dienstmethoden `ImportService.tagHinzufuegen`/`tagEntfernen` und `AlbumService.fotosVon(AlbumId, TagFilter)`/`tagsIn` (Übersicht im Datenvertrag, Format 2). Damit sind die im Abschnitt vom 02.12. offenen Teile von AK-CR-1.3a abgedeckt.
