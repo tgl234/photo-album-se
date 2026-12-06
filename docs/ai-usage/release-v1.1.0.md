@@ -12,3 +12,13 @@
   - Die zweite Serie trotz Akku unter 40 % zu werten.
   - Die Mehrfachauswahl im Tagfilter als Befund aufzunehmen. CR-1.4 verlangt den Filter nach einem Tag.
 - **Eigene Prüfung:** Tom hat alle Prüfschritte selbst ausgeführt. Das Review des Protokolls und der Release Notes erfolgt im PR.
+
+## Nachtrag 06.12.2026 – Review Lennart
+
+- **Aufgabe:** Lennarts zwei Reviewpunkte zu #76 umsetzen.
+- **Ergebnis:**
+  - Terminalbeleg für die Zuordnung von Serie 1 zu `0841121`: aus Toms kopierten Terminalausgaben zusammengesetzt, der Benutzername durch `%USERPROFILE%` ersetzt.
+  - Die Grenze dieses Belegs steht im Protokoll.
+  - Das Prüfskript für die Originale bricht jetzt bei fehlender oder unvollständiger Hashliste mit Exitcode 1 ab. Tom hat es mit Liste und mit umbenannter Liste ausgeführt.
+  - macOS-Ergebnisse aus #77 und die Rollback-Anleitung sind in die Release Notes übernommen.
+- **Bewertung:** Den Beleg haben wir nur gekürzt und anonymisiert, nicht umformuliert. Die Rohdaten der Serie bleiben unverändert.

@@ -11,7 +11,7 @@ Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album
 ### Vor dem Update – bitte lesen
 
 - **Datenordner sichern, bevor v1.1.0 zum ersten Mal startet:** FrameVault schließen und den Datenordner kopieren – Windows `%LOCALAPPDATA%\FrameVault`, macOS `~/Library/Application Support/FrameVault`, Linux `~/.local/share/FrameVault`.
-- v1.1.0 liest v1.0-Daten (Formatversion 1) unverändert ein. **Beim ersten Speichern wird Formatversion 2 geschrieben; v1.0.0 kann diese Daten danach nicht mehr öffnen.** Zurück zu v1.0.0 geht nur mit der Sicherung (siehe [Risikoanalyse §7.4](RISK_ANALYSIS.md)).
+- v1.1.0 liest v1.0-Daten (Formatversion 1) unverändert ein. **Beim ersten Speichern wird Formatversion 2 geschrieben; v1.0.0 kann diese Daten danach nicht mehr öffnen.** Zurück zu v1.0.0 geht nur mit der Sicherung: den aktiven Datenordner umbenennen, die vollständige Sicherung an seine Stelle kopieren, dann v1.0.0 starten. Die Sicherung nicht über den aktiven Ordner kopieren (siehe [Risikoanalyse §7.4](RISK_ANALYSIS.md)).
 - Mehrfach vorhandene Alteinträge mit gleichem Bildinhalt werden nicht automatisch zusammengeführt.
 
 ### Hinzugefügt
@@ -36,12 +36,13 @@ Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album
 - **Windows-Abnahme** am 06.12.2026 auf `0841121` ([Protokoll](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md)): v1.0-Daten gelesen (Lesen allein bytegleich, erste Änderung schreibt Format 2), Zuordnen, Entfernen, endgültiges Löschen, Album löschen, Tags und Filter von Hand bestanden; D6-Speicherfehler bei laufender App ohne Änderung der Daten; Originale unverändert.
 - `mvnw -B verify` auf Windows: **621 Tests, 0 Fehler, 41 begründet übersprungen**. JavaFX-Fenstertests (Opt-in) bei 200 %: **56 Tests, 0 Fehler, 2 übersprungen**.
 - NFA-05 Windows: **8/10** (Median 1,80 s), siehe Bekannte Einschränkungen.
-- macOS-Gegenprobe: ausstehend.
+- **macOS-Abnahme** am 06.12.2026 auf demselben Commit ([Protokoll](docs/pruefprotokolle/V1.1_macOS_Abnahme_2026-12-06.md), #77): CR-1, v1.0-Datenübernahme und D6-Wiederanlauf bestanden; `verify` 582 bestanden, 39 übersprungen, 0 Fehler; NFA-05 **10/10** (Median 448 ms). Im JavaFX-Opt-in scheitert der native Tooltip-Test (635 bestanden, 1 Fehlschlag), siehe Bekannte Einschränkungen.
 
 ### Bekannte Einschränkungen
 
 - **NFA-05 auf Windows nicht erfüllt:** Auf dem Windows-Referenzgerät waren in der gültigen Serie 8 von 10 Läufen unter 2 s (verlangt: 9 von 10), Median 1,80 s, langsamster Lauf 2,30 s. In v1.0.0 waren es 9 von 10. Die Ursache ist nicht untersucht ([Risikoanalyse R-02](RISK_ANALYSIS.md)).
 - Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht. Wird danach über „Speichern“ gespeichert, bleibt der Titel mehrzeilig (#65).
+- Auf macOS scheitert im JavaFX-Opt-in der native Tooltip-Test beim Austritt zum Scrollbalken. Derselbe Ereignisweg war schon bei v1.0.0 offen; die CR-1-Abläufe sind davon nicht betroffen ([Risikoanalyse QG-2](RISK_ANALYSIS.md)).
 - Keine KI-Funktion in der App (UD-08, ADR-004); Start über `mvnw javafx:run`, kein Installer; Linux nur über CI geprüft.
 
 ## [1.0.0] – 2026-12-02
