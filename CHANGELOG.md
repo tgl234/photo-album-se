@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
+### Behoben nach v1.1.0
+
+- **Fototitel (#65):** Einzeiliges Titelfeld mit Speichern per Enter. Die Beschreibung bleibt mehrzeilig. Beim Abbrechen bleibt ein vorhandener mehrzeiliger Titel gespeichert.
+
 ### Hinzugefügt
 
 - **CR-1.1 Mehrfachzuordnung (UC-13):** `ImportService.zuAlbumHinzufuegen` ordnet ein verwaltetes Foto ohne Datei und ohne neue Kopie einem weiteren Album zu; Ablehnung bei vollem Zielalbum oder gleichem Inhalt dort (AK-CR-1.5/1.6).

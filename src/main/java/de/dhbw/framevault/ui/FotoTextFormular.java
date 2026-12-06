@@ -2,6 +2,8 @@ package de.dhbw.framevault.ui;
 
 import de.dhbw.framevault.application.AenderungsErgebnis;
 import de.dhbw.framevault.application.SpeicherFehler;
+import de.dhbw.framevault.domain.FotoBeschreibung;
+import de.dhbw.framevault.domain.FotoTitel;
 import de.dhbw.framevault.domain.Photo;
 import de.dhbw.framevault.domain.RegelVerletzung;
 import java.util.Optional;
@@ -16,33 +18,47 @@ import javafx.concurrent.Task;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /** Bearbeitet genau ein Fotofeld. Die Regeln und den Schreibzugriff übernimmt der Dienst. */
 final class FotoTextFormular {
+    enum Feld {
+        TITEL("Titel", FotoTitel.MAX_LAENGE),
+        BESCHREIBUNG("Beschreibung", FotoBeschreibung.MAX_LAENGE);
+
+        private final String name;
+        private final int grenze;
+
+        Feld(String name, int grenze) {
+            this.name = name;
+            this.grenze = grenze;
+        }
+    }
+
     private FotoTextFormular() { }
 
-    static Optional<AenderungsErgebnis<Photo>> zeigen(Window besitzer, String feld, int grenze,
-            int zeilen, String startwert, Executor worker, Function<String, AenderungsErgebnis<Photo>> speichern,
+    static Optional<AenderungsErgebnis<Photo>> zeigen(Window besitzer, Feld feld,
+            String startwert, Executor worker, Function<String, AenderungsErgebnis<Photo>> speichern,
             ReadOnlyBooleanProperty schreibsperre, Runnable wiederherstellungSperren) {
         Dialog<AenderungsErgebnis<Photo>> dialog = new Dialog<>();
-        dialog.setTitle(feld + " bearbeiten");
+        dialog.setTitle(feld.name + " bearbeiten");
         FrameVaultStil.dialog(dialog, besitzer);
-        TextArea eingabe = new TextArea(startwert);
+        TextInputControl eingabe = eingabefeld(feld, startwert);
         eingabe.setId("foto-text-eingabe");
-        eingabe.setAccessibleText(feld);
-        eingabe.setPrefColumnCount(32);
-        eingabe.setPrefRowCount(zeilen);
-        eingabe.setWrapText(true);
-        Label beschriftung = new Label(feld);
+        eingabe.setAccessibleText(feld.name);
+        Label beschriftung = new Label(feld.name);
         beschriftung.setLabelFor(eingabe);
 
-        Label laenge = new Label("Maximal " + grenze + " Zeichen");
+        Label laenge = new Label("Maximal " + feld.grenze + " Zeichen");
         laenge.getStyleClass().add("leiser-text");
 
         Label hinweis = new Label();
@@ -50,12 +66,15 @@ final class FotoTextFormular {
         hinweis.setId("foto-text-hinweis");
         hinweis.setWrapText(true);
         hinweis.setMaxWidth(400);
+        if (feld == Feld.TITEL && !startwert.equals(eingabe.getText())) {
+            hinweis.setText("Der bisherige Titel enthält Zeilenumbrüche. Beim Speichern wird er einzeilig übernommen.");
+        }
         hinweis.visibleProperty().bind(hinweis.textProperty().isNotEmpty());
         hinweis.managedProperty().bind(hinweis.visibleProperty());
         dialog.getDialogPane().setContent(new VBox(8, beschriftung, eingabe, laenge, hinweis));
         ButtonType speichernTyp = new ButtonType("Speichern", ButtonType.OK.getButtonData());
         dialog.getDialogPane().getButtonTypes().setAll(speichernTyp, ButtonType.CANCEL);
-        Node speichernKnopf = dialog.getDialogPane().lookupButton(speichernTyp);
+        Button speichernKnopf = (Button) dialog.getDialogPane().lookupButton(speichernTyp);
         speichernKnopf.setId("foto-text-speichern");
         speichernKnopf.getStyleClass().add("aktion-primaer");
         Node abbrechen = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
@@ -80,8 +99,40 @@ final class FotoTextFormular {
             String text = eingabe.getText();
             speichere(dialog, speichert, hinweis, worker, () -> speichern.apply(text), wiederherstellungSperren);
         });
+        if (eingabe instanceof TextField titel) {
+            titel.setOnAction(ereignis -> {
+                ereignis.consume();
+                speichernKnopf.fire();
+            });
+        }
         dialog.setOnShown(ereignis -> Platform.runLater(eingabe::requestFocus));
         return dialog.showAndWait();
+    }
+
+    private static TextInputControl eingabefeld(Feld feld, String startwert) {
+        if (feld == Feld.TITEL) {
+            TextField titel = new TextField(einzeilig(startwert));
+            titel.setPrefColumnCount(32);
+            titel.setTextFormatter(new TextFormatter<>(aenderung -> {
+                String text = einzeilig(aenderung.getText());
+                if (!text.equals(aenderung.getText())) {
+                    aenderung.setText(text);
+                    int position = aenderung.getRangeStart() + text.length();
+                    aenderung.selectRange(position, position);
+                }
+                return aenderung;
+            }));
+            return titel;
+        }
+        TextArea beschreibung = new TextArea(startwert);
+        beschreibung.setPrefColumnCount(32);
+        beschreibung.setPrefRowCount(5);
+        beschreibung.setWrapText(true);
+        return beschreibung;
+    }
+
+    private static String einzeilig(String titel) {
+        return titel.replaceAll("\\R", " ");
     }
 
     private static void speichere(Dialog<AenderungsErgebnis<Photo>> dialog, BooleanProperty speichert,

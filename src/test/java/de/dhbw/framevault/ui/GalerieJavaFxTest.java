@@ -47,6 +47,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -506,7 +507,7 @@ class GalerieJavaFxTest {
             fotoTextAbsenden(titel, zuLang);
             warte(() -> fx(() -> hatText(titel, "Der Fototitel darf höchstens 50 Zeichen haben.")));
             assertArrayEquals(fenster.jsonVorher, Files.readAllBytes(ordner.resolve("framevault-data.json")));
-            assertEquals(zuLang, fx(() -> ((TextArea) titel.lookup("#foto-text-eingabe")).getText()));
+            assertEquals(zuLang, fx(() -> ((TextField) titel.lookup("#foto-text-eingabe")).getText()));
 
             String grenze = "📷".repeat(50);
             fotoTextAbsenden(titel, " " + grenze + " ");
@@ -524,7 +525,7 @@ class GalerieJavaFxTest {
                     && text.getText().isEmpty()));
             DialogPane abbrechen = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
             fx(() -> {
-                ((TextArea) abbrechen.lookup("#foto-text-eingabe")).setText("Verwerfen");
+                ((TextField) abbrechen.lookup("#foto-text-eingabe")).setText("Verwerfen");
                 ((Button) abbrechen.lookup("#foto-text-abbrechen")).fire();
                 return null;
             });
@@ -893,9 +894,89 @@ class GalerieJavaFxTest {
         }));
     }
 
+    @Test
+    void titelEnterSpeichertEinzeiligUndFuehrtDenSchreibauftragNurEinmalAus() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane formular = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            TextField titel = fx(() -> assertInstanceOf(TextField.class, formular.lookup("#foto-text-eingabe")));
+            warte(() -> fx(() -> formular.getScene().getFocusOwner() == titel));
+            fx(() -> {
+                titel.selectAll();
+                titel.replaceSelection("Strand\r\nNord\u2028Sommer");
+                assertEquals("Strand Nord Sommer", titel.getText());
+                titel.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                        false, false, false, false));
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null));
+            Photo gespeichert = new JsonBestandSpeicher(ordner).laden().foto(fenster.jpeg.id()).orElseThrow();
+            assertEquals(Optional.of(new FotoTitel("Strand Nord Sommer")), gespeichert.titel());
+            assertEquals(1, fenster.speicheraufrufe);
+        }
+    }
+
+    @Test
+    void enterInBeschreibungErzeugtZeilenumbruchBisZumSpeichern() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane formular = formularOeffnen(fenster, "Beschreibung bearbeiten …", "Beschreibung bearbeiten");
+            TextArea beschreibung = fx(() -> assertInstanceOf(TextArea.class, formular.lookup("#foto-text-eingabe")));
+            warte(() -> fx(() -> formular.getScene().getFocusOwner() == beschreibung));
+            fx(() -> {
+                beschreibung.setText("Erste Zeile");
+                beschreibung.end();
+                beschreibung.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                        false, false, false, false));
+                beschreibung.appendText("Zweite Zeile");
+                assertEquals("Erste Zeile\nZweite Zeile", beschreibung.getText());
+                assertNotNull(dialog("Beschreibung bearbeiten"));
+                return null;
+            });
+            assertEquals(0, fenster.speicheraufrufe);
+            fx(() -> {
+                ((Button) formular.lookup("#foto-text-speichern")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Beschreibung bearbeiten") == null));
+            Photo gespeichert = new JsonBestandSpeicher(ordner).laden().foto(fenster.jpeg.id()).orElseThrow();
+            assertEquals(Optional.of(new FotoBeschreibung("Erste Zeile\nZweite Zeile")), gespeichert.beschreibung());
+        }
+    }
+
+    @Test
+    void abbrechenErhaeltDenGespeichertenMehrzeiligenTitelBytegleich() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.uebersichtBereit(1);
+            FotoTitel alt = new FotoTitel("Strandtag\nAm Meer");
+            fenster.json.speichern(fenster.json.laden().mitGeaendertemFoto(fenster.jpeg.mitTitel(Optional.of(alt))));
+            Path metadata = ordner.resolve("framevault-data.json");
+            byte[] vorher = Files.readAllBytes(metadata);
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane formular = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fx(() -> {
+                TextField titel = assertInstanceOf(TextField.class, formular.lookup("#foto-text-eingabe"));
+                assertEquals("Strandtag Am Meer", titel.getText());
+                assertTrue(hatText(formular,
+                        "Der bisherige Titel enthält Zeilenumbrüche. Beim Speichern wird er einzeilig übernommen."));
+                titel.setText("Verwerfen");
+                ((Button) formular.lookup("#foto-text-abbrechen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null));
+            assertEquals(0, fenster.speicheraufrufe);
+            assertArrayEquals(vorher, Files.readAllBytes(metadata));
+            assertEquals(Optional.of(alt), new JsonBestandSpeicher(ordner).laden().foto(fenster.jpeg.id())
+                    .orElseThrow().titel());
+        }
+    }
+
     private static void fotoTextAbsenden(DialogPane formular, String text) {
         fx(() -> {
-            ((TextArea) formular.lookup("#foto-text-eingabe")).setText(text);
+            ((TextInputControl) formular.lookup("#foto-text-eingabe")).setText(text);
             ((Button) formular.lookup("#foto-text-speichern")).fire();
             return null;
         });
