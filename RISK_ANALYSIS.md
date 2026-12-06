@@ -69,18 +69,18 @@ Nicht Teil der Bedingungen, aber vor `final` offen: CR-1 mit Impact Analysis (v1
 
 ## 7. Aktualisierung für v1.1.0 (CR-1)
 
-Stand: 04.12.2026, Entwurf. Gemergt: Format v2 (#71), Zuordnungen und Löschregeln (#72), Tags und Filter (#70), Impact Analysis (#68), KI-Eval-Set (#69). Offen: Oberfläche #74 (Review-Befund: veraltete Detailansicht nach Import), Windows- und macOS-Abnahme auf dem Merge-Commit von #74.
+Stand: 06.12.2026. Gemergt sind alle CR-1-Teile: Format v2 (#71), Zuordnungen und Löschregeln (#72), Tags und Filter (#70), Oberfläche (#74), Impact Analysis (#68), KI-Eval-Set (#69). Die Windows-Abnahme auf dem Merge-Commit von #74 (`0841121`) ist durchgeführt: [Protokoll](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md). Die macOS-Gegenprobe steht noch aus.
 
 ### 7.1 Neubewertung der bisherigen Risiken
 
 | ID | v1.0 | v1.1 | Begründung |
 | --- | --- | --- | --- |
 | R-01 Datenverlust | niedrig / hoch | niedrig / hoch | Koordinator und Journal unverändert. Neue Pläne: Zuordnen, Entfernen und Album löschen ohne Bildoperation; endgültiges Löschen mit Recovery. Recovery-Fälle aus #59 auf die neuen Abläufe übertragen (23 → 27), keiner gestrichen. |
-| R-02 NFA-05 Windows | mittel / mittel | **offen** | Galerie und Filter (#70, #74) berühren den Ladepfad. Neue Windows-Serie auf dem Abnahme-Commit; Ergebnis wird hier eingetragen. Unter 9/10 → bekannte Einschränkung, keine stille Abschwächung. |
-| R-03 Skalierung | niedrig / niedrig | niedrig / niedrig | Neue Dialoge aus #74 laufen über `FrameVaultStil.dialog` (Fix #66). Niklas meldet 43 Fenstertests bei 200 % grün; Gegenprobe in der Windows-Abnahme. |
+| R-02 NFA-05 Windows | mittel / mittel | **eingetreten** / mittel | Gültige Windows-Serie auf `0841121`: **8/10**, Median 1,80 s (v1.0: 9/10, Median 1,61 s). Eine zweite Serie (7/10) war ungültig, weil der Akku unter 40 % lag. NFA-05 ist für v1.1 auf Windows **nicht erfüllt** und steht als bekannte Einschränkung in den Release Notes. Die Ursache ist nicht untersucht; Galerie und Filter (#70, #74) berühren den Ladepfad. |
+| R-03 Skalierung | niedrig / niedrig | niedrig / niedrig | Neue Dialoge aus #74 laufen über `FrameVaultStil.dialog` (Fix #66). In der Windows-Abnahme waren alle Hinweis- und Fehlermeldungen bei 200 % vollständig lesbar; JavaFX-Opt-in mit 56 Tests grün. |
 | R-04 Manipulierte Dateien | niedrig / mittel | niedrig / mittel | Importprüfung unverändert. Neu: Eine fehlende oder ersetzte verwaltete Kopie wird beim Import nicht stillschweigend wiederverwendet (#72, Review Lennart). |
-| R-05 Termin | hoch / hoch | **mittel / hoch** | CR-1-Pflichtteile sind bis auf #74 gemergt. Offen: #74, Abnahmen, Usability-Protokoll, Tags `block-4` bis `block-6`, CR-Rückblick. |
-| R-06 v1.0-Daten in v1.1 | mittel / hoch | **niedrig / hoch** | Format v2 liest v1 ohne Umschreiben (#71); Einlesetest mit Lennarts gesichertem v1.0-Bestand und dem NFA-05-Archiv bestanden, inklusive Schreibfehler, v2-Commit und Neustart. Gegenprobe mit dem Windows-Abnahmebestand vom 01.12. folgt. |
+| R-05 Termin | hoch / hoch | **mittel / hoch** | Alle CR-1-Teile gemergt, Windows-Abnahme durchgeführt, Tags `block-4` und `block-5` gesetzt. Offen am 06.12.: macOS-Gegenprobe, Usability-Protokoll, CR-Rückblick, Tags `v1.1.0`, `block-6` und `final`. |
+| R-06 v1.0-Daten in v1.1 | mittel / hoch | **niedrig / hoch** | Format v2 liest v1 ohne Umschreiben (#71); Einlesetest mit Lennarts gesichertem v1.0-Bestand und dem NFA-05-Archiv bestanden, inklusive Schreibfehler, v2-Commit und Neustart. Gegenprobe mit dem Windows-Abnahmebestand vom 01.12. am 06.12. bestanden: vollständig gelesen, Lesen allein bytegleich, erste Änderung schreibt Format 2. |
 | R-07 Plattformen | mittel / mittel | mittel / mittel | Weiterhin je ein Windows- und ein macOS-Gerät von Hand, Linux nur CI. |
 
 ### 7.2 Neue Risiken durch CR-1
@@ -89,20 +89,21 @@ Stand: 04.12.2026, Entwurf. Gemergt: Format v2 (#71), Zuordnungen und Löschrege
 | --- | --- | --- | --- | --- | --- | --- |
 | R-08 | Produkt | **Kein Rückweg nach dem Update:** v1.1 schreibt beim ersten Speichern Formatversion 2; v1.0 lehnt Version 2 ab | mittel | hoch | Gewollt: Ablehnen statt Überschreiben schützt die Daten. Maßnahme: Release Notes fordern die Sicherung des Datenordners **vor** dem ersten Start von v1.1; Rollback nur mit dieser Sicherung (siehe 7.4). | Tom |
 | R-09 | Produkt | **Falsche Zuordnung oder verlorene Kopie** bei geteilten Fotos (eine Kopie für mehrere Alben) | niedrig | hoch | Kopie wird nur beim endgültigen Löschen eines nicht zugeordneten Fotos entfernt (GR-16, AK-CR-1.2d). Import prüft vor der Wiederverwendung die vorhandene Kopie (#72). Integrationstests mit echtem Dateisystem. | Tom |
-| R-10 | Produkt | **Veraltete Anzeige** nach Hintergrundänderungen (z. B. Import ordnet ein gerade angezeigtes nicht zugeordnetes Foto zu, Ansicht bietet weiter „Endgültig löschen“ an) | mittel | mittel | Im Review #74 auf macOS reproduziert. Der Dienst lehnt das Löschen eines zugeordneten Fotos ab (`FOTO_NOCH_ZUGEORDNET`), es entsteht also kein Datenverlust, aber eine irreführende Anzeige. Fix und JavaFX-Regressionstest in #74. | Niklas |
+| R-10 | Produkt | **Veraltete Anzeige** nach Hintergrundänderungen (z. B. Import ordnet ein gerade angezeigtes nicht zugeordnetes Foto zu, Ansicht bietet weiter „Endgültig löschen“ an) | mittel | mittel | Im Review #74 auf macOS reproduziert. Der Dienst lehnt das Löschen eines zugeordneten Fotos ab (`FOTO_NOCH_ZUGEORDNET`), es entsteht also kein Datenverlust, aber eine irreführende Anzeige. In #74 behoben (Abgleich nach Import, Regressionstest) und gemergt; in der Windows-Abnahme kein Befund dazu. | Niklas |
 | R-11 | Produkt | **Tag-Vergleich mit Sonderzeichen** (z. B. „Straße“/„STRASSE“/„STRAẞE“) umgeht die Duplikatprüfung | niedrig | niedrig | Im Review #70 gefunden und behoben; sechs Regressionstests auf allen Wegen (Vergleich, Foto, JSON, Filter, Entfernen, `tagsIn`). | Joseph |
-| R-12 | Projekt | **Pflichtnachweise unvollständig** (Usability-Protokoll, Tags `block-4` bis `block-6`, CR-Rückblick mit Ist-Aufwand) | mittel | hoch | Im Team-Chat am 04.12. benannt; Zuständigkeiten: Usability Niklas, Tags und Rückblick Tom (mit den Ist-Stunden aller). | Niklas, Tom |
+| R-12 | Projekt | **Pflichtnachweise unvollständig** (Usability-Protokoll, Tag `block-6`, CR-Rückblick mit Ist-Aufwand) | mittel | hoch | Im Team-Chat am 04.12. benannt; `block-4` und `block-5` inzwischen gesetzt. Zuständigkeiten: Usability Niklas, Tags und Rückblick Tom (mit den Ist-Stunden aller; nachträglich geschätzt, weil nicht laufend erfasst). | Niklas, Tom |
+| R-13 | Produkt | **Mehrzeiliger Titel durch Enter** im Titeldialog | mittel | niedrig | In der Windows-Abnahme gefunden: Enter fügt einen Zeilenumbruch ein, der gespeichert und in der Kachel zweizeilig angezeigt wird. GR-10 verbietet Zeilenumbrüche nicht, die Daten bleiben konsistent. Gleiche Ursache wie #65, dort ergänzt; bekannte Einschränkung für v1.1.0. | Niklas |
 
 ### 7.3 Quality Gates für v1.1.0
 
 | Gate | Kriterium | Nachweis | Status |
 | --- | --- | --- | --- |
-| QG-1 | CI grün auf Windows, macOS und Linux am Release-Commit | GitHub Checks | offen |
-| QG-2 | `verify` lokal auf Windows und macOS ohne Fehler, JavaFX-Opt-in eingeschlossen | Windows-Abnahme (Tom), macOS-Abnahme (Lennart) | offen |
-| QG-3 | NFA-05 mindestens 9/10 auf beiden Plattformen, sonst als Einschränkung dokumentiert | neue Serien auf dem Abnahme-Commit | offen |
-| QG-4 | AK von CR-1 abgenommen: AK-CR-1.1 bis 1.6, AK-02.3, AK-07.4, AK-08.1, AK-11.1, Tags und Filter; v1.0-Bestand vollständig gelesen | Abnahmeprotokolle, getrennt nach manuell und automatisiert | offen |
-| QG-5 | Keine offenen Befunde zu Datenintegrität; Bedienbefunde entschieden | #74 (R-10) behoben; #65 Enter-Taste weiter bekannte Einschränkung, sofern nicht behoben | offen |
-| QG-6 | Regression: alle v1.0-Tests grün oder begründet auf v1.1-Verhalten umgestellt | TESTING.md (#71, #72, #70), Rückverfolgung in der Impact Analysis | ✅ für #70–#72 |
+| QG-1 | CI grün auf Windows, macOS und Linux am Release-Commit | GitHub Checks am Merge-Commit von #76 | offen bis zum Merge |
+| QG-2 | `verify` lokal auf Windows und macOS ohne Fehler, JavaFX-Opt-in eingeschlossen | Windows-Abnahme (Tom), macOS-Abnahme (Lennart) | Windows ✅ 621 Tests / 0 Fehler, JavaFX-Opt-in 56 / 0 Fehler; macOS offen |
+| QG-3 | NFA-05 mindestens 9/10 auf beiden Plattformen, sonst als Einschränkung dokumentiert | neue Serien auf dem Abnahme-Commit | Windows ❌ 8/10, als Einschränkung dokumentiert (R-02); macOS offen |
+| QG-4 | AK von CR-1 abgenommen: AK-CR-1.1 bis 1.6, AK-02.3, AK-07.4, AK-08.1, AK-11.1, Tags und Filter; v1.0-Bestand vollständig gelesen | Abnahmeprotokolle, getrennt nach manuell und automatisiert | Windows ✅ von Hand; nur automatisiert: AK-CR-1.2d, Teil X von AK-07.4, AK-CR-1.6 „Album voll“ (siehe Protokoll); macOS offen |
+| QG-5 | Keine offenen Befunde zu Datenintegrität; Bedienbefunde entschieden | #74 (R-10) behoben; #65 Enter-Taste weiter bekannte Einschränkung, sofern nicht behoben | ✅ keine Datenintegritätsbefunde in der Windows-Abnahme (D6-Fehlerfall bytegleich, Originale unverändert); #65 inklusive mehrzeiligem Titel (R-13) bekannte Einschränkung |
+| QG-6 | Regression: alle v1.0-Tests grün oder begründet auf v1.1-Verhalten umgestellt | TESTING.md (#71, #72, #70, #74), Rückverfolgung in der Impact Analysis | ✅ 621 Tests grün auf `0841121` |
 
 ### 7.4 Rollout, Migration und Rollback für v1.1.0
 
@@ -116,9 +117,17 @@ Unverändert zu §5. Neu: Das KI-Eval-Set für ADR-004 liegt unter [eval/describ
 
 ### 7.6 Entscheidung v1.1.0
 
-**Offen.** Vorschlag nach der Abnahme: ja, wenn QG-1 bis QG-5 erfüllt sind; bei NFA-05 unter 9/10 auf Windows „ja, unter Bedingungen“ mit dokumentierter Einschränkung. Die Freigabe trifft das Team.
+**Vorschlag: ja, unter Bedingungen.** QG-2, QG-4, QG-5 und QG-6 sind auf Windows erfüllt; QG-3 ist auf Windows nicht erfüllt (8/10). Bedingungen:
+
+1. Die Release Notes fordern die Sicherung des Datenordners **vor** dem ersten Start von v1.1 (R-08).
+2. NFA-05 auf Windows steht als bekannte Einschränkung in den Release Notes (R-02), ohne die Anforderung abzuschwächen.
+3. #65 einschließlich mehrzeiligem Titel bleibt bekannte Einschränkung (R-13).
+4. QG-1 ist am Merge-Commit von #76 grün, bevor `v1.1.0` gesetzt wird.
+5. Die macOS-Gegenprobe wird eingetragen, sobald sie vorliegt; fehlt sie bis zur Abgabe, steht das hier offen.
+
+Die Freigabe trifft das Team.
 
 | Rolle | Name | Entscheidung |
 | --- | --- | --- |
 | Entwurf | Tom | – |
-| Freigabe | Team | offen |
+| Freigabe | Team | offen (Vorschlag am 06.12. in die Gruppe gegeben) |
