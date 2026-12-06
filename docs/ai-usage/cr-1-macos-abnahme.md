@@ -1,0 +1,7 @@
+# KI-Nachweis – CR-1 macOS-Abnahme (Lennart)
+
+- **Auftrag.** Funktionsabnahme, v1.0-Datenübernahme und D6-Wiederanlauf, Standard- und JavaFX-Verify, formale NFA-05-Zehnerserie und macOS-Gegenprobe zu #65 auf dem gemeinsamen Commit `084112142cb8ba00df481906cde064852203b144`.
+- **Werkzeug und Prompt.** OpenAI Codex (GPT-6). Auftragsvorgaben vom 06.12.2026: isolierte künstliche Bestände, exakter Windows-Prüfcommit, unveränderter Test- und Produktivcode, Java 21, formale Anzeige-/Akku-Bedingungen, Dokumentation mit getrennten Sicht- und Dateibefunden.
+- **Ergebnis.** Codex führte die Builds aus, schrieb lokale Prüftreiber für die sichtbare App, prüfte die Before-/After-Snapshots und bereitete aus den Rohbelegen das Mac-Protokoll vor. Lennart bediente den Titeldialog manuell und startete den nativen JavaFX-Lauf im freigegebenen Apple Terminal. [Mac-Abnahmeprotokoll](../pruefprotokolle/V1.1_macOS_Abnahme_2026-12-06.md)
+- **Bewertung und Entscheidung.** Der manuelle Enter-Eindruck bleibt als eigene Beobachtung im Protokoll. Die Aussage zum fokussierten Textfeld stützt sich auf das native Robot-Ereignis, den Dialogzustand und bytegleiche JSON. Die Speicherung von U+000A wurde separat in einer frischen JVM geprüft. Die vollständige JavaFX-Suite bleibt wegen ihres nativen Tooltip-Fehlschlags als fehlgeschlagen dokumentiert.
+- **Verworfen.** Die Vorab-Kalibrierung ohne Fensterfokus zählt nicht zur formalen Serie. Der zuvor fehlgeschlagene Sandbox-Build wurde samt Log erhalten und vom wiederholten Standard-Verify unterschieden.
