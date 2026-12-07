@@ -1,6 +1,7 @@
-# FrameVault – Risikoanalyse und Release-Entscheidung v1.0.0
+# FrameVault – Risikoanalyse und Release-Entscheidungen
 
-Stand: 02.12.2026 · Grundlage: `main` nach #66 (`e4e8d95`) · Entwurf von Tom, vom Team am 02.12.2026 freigegeben (§6).
+Abschnitte 1–6: Release v1.0.0, Stand 02.12.2026, Grundlage `main` nach #66 (`e4e8d95`), vom Team am 02.12.2026 freigegeben (§6). Historisch, unverändert.
+Abschnitt 7: **Aktualisierung für v1.1.0 (CR-1)**, Entwurf von Tom am 04.12.2026, Grundlage `main` nach #70 (`94a5422`); Werte aus der v1.1-Abnahme werden nach #74 eingetragen.
 
 Bewertungsskala: Wahrscheinlichkeit (W) und Auswirkung (A) jeweils **niedrig / mittel / hoch**. Die Einstufung beruht auf den verlinkten Nachweisen, nicht auf Messungen über die Abnahmen hinaus.
 
@@ -65,3 +66,79 @@ Nicht Teil der Bedingungen, aber vor `final` offen: CR-1 mit Impact Analysis (v1
 | --- | --- | --- |
 | Entwurf | Tom | – |
 | Freigabe | Lennart, Niklas, Robin, Joseph, Tom (Teamabstimmung in der Projektgruppe, 02.12.2026) | ja, unter Bedingungen |
+
+## 7. Aktualisierung für v1.1.0 (CR-1)
+
+Stand: 06.12.2026. Gemergt sind alle CR-1-Teile: Format v2 (#71), Zuordnungen und Löschregeln (#72), Tags und Filter (#70), Oberfläche (#74), Impact Analysis (#68), KI-Eval-Set (#69). Beide Abnahmen liefen auf dem Merge-Commit von #74 (`0841121`): [Windows](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md) (#76) und [macOS](docs/pruefprotokolle/V1.1_macOS_Abnahme_2026-12-06.md) (#77).
+
+### 7.1 Neubewertung der bisherigen Risiken
+
+| ID | v1.0 | v1.1 | Begründung |
+| --- | --- | --- | --- |
+| R-01 Datenverlust | niedrig / hoch | niedrig / hoch | Koordinator und Journal unverändert. Neue Pläne: Zuordnen, Entfernen und Album löschen ohne Bildoperation; endgültiges Löschen mit Recovery. Recovery-Fälle aus #59 auf die neuen Abläufe übertragen (23 → 27), keiner gestrichen. |
+| R-02 NFA-05 Windows | mittel / mittel | **eingetreten** / mittel | Gültige Windows-Serie auf `0841121`: **8/10**, Median 1,80 s (v1.0: 9/10, Median 1,61 s). Eine zweite Serie (7/10) war ungültig, weil der Akku unter 40 % lag. NFA-05 ist für v1.1 auf Windows **nicht erfüllt** und steht als bekannte Einschränkung in den Release Notes. Die Ursache ist nicht untersucht; Galerie und Filter (#70, #74) berühren den Ladepfad. |
+| R-03 Skalierung | niedrig / niedrig | niedrig / niedrig | Neue Dialoge aus #74 laufen über `FrameVaultStil.dialog` (Fix #66). In der Windows-Abnahme waren alle Hinweis- und Fehlermeldungen bei 200 % vollständig lesbar; JavaFX-Opt-in mit 56 Tests grün. |
+| R-04 Manipulierte Dateien | niedrig / mittel | niedrig / mittel | Importprüfung unverändert. Neu: Eine fehlende oder ersetzte verwaltete Kopie wird beim Import nicht stillschweigend wiederverwendet (#72, Review Lennart). |
+| R-05 Termin | hoch / hoch | **mittel / hoch** | Alle CR-1-Teile gemergt, Windows- und macOS-Abnahme durchgeführt, Tags `block-4` und `block-5` gesetzt. Offen am 06.12.: Usability-Protokoll, CR-Rückblick, Tags `v1.1.0`, `block-6` und `final`. |
+| R-06 v1.0-Daten in v1.1 | mittel / hoch | **niedrig / hoch** | Format v2 liest v1 ohne Umschreiben (#71); Einlesetest mit Lennarts gesichertem v1.0-Bestand und dem NFA-05-Archiv bestanden, inklusive Schreibfehler, v2-Commit und Neustart. Gegenprobe mit dem Windows-Abnahmebestand vom 01.12. am 06.12. bestanden: vollständig gelesen, Lesen allein bytegleich, erste Änderung schreibt Format 2. |
+| R-07 Plattformen | mittel / mittel | mittel / mittel | Weiterhin je ein Windows- und ein macOS-Gerät von Hand, Linux nur CI. Beide Geräte am 06.12. auf demselben Commit abgenommen; die NFA-05-Ergebnisse gehen weit auseinander (Windows 8/10, Median 1,80 s; macOS 10/10, Median 0,45 s). |
+
+### 7.2 Neue Risiken durch CR-1
+
+| ID | Art | Risiko | W | A | Begründung und Maßnahme | Verantwortlich |
+| --- | --- | --- | --- | --- | --- | --- |
+| R-08 | Produkt | **Kein Rückweg nach dem Update:** v1.1 schreibt beim ersten Speichern Formatversion 2; v1.0 lehnt Version 2 ab | mittel | hoch | Gewollt: Ablehnen statt Überschreiben schützt die Daten. Maßnahme: Release Notes fordern die Sicherung des Datenordners **vor** dem ersten Start von v1.1; Rollback nur mit dieser Sicherung (siehe 7.4). | Tom |
+| R-09 | Produkt | **Falsche Zuordnung oder verlorene Kopie** bei geteilten Fotos (eine Kopie für mehrere Alben) | niedrig | hoch | Kopie wird nur beim endgültigen Löschen eines nicht zugeordneten Fotos entfernt (GR-16, AK-CR-1.2d). Import prüft vor der Wiederverwendung die vorhandene Kopie (#72). Integrationstests mit echtem Dateisystem. | Tom |
+| R-10 | Produkt | **Veraltete Anzeige** nach Hintergrundänderungen (z. B. Import ordnet ein gerade angezeigtes nicht zugeordnetes Foto zu, Ansicht bietet weiter „Endgültig löschen“ an) | mittel | mittel | Im Review #74 auf macOS reproduziert. Der Dienst lehnt das Löschen eines zugeordneten Fotos ab (`FOTO_NOCH_ZUGEORDNET`), es entsteht also kein Datenverlust, aber eine irreführende Anzeige. In #74 behoben (Abgleich nach Import, Regressionstest) und gemergt; in der Windows-Abnahme kein Befund dazu. | Niklas |
+| R-11 | Produkt | **Tag-Vergleich mit Sonderzeichen** (z. B. „Straße“/„STRASSE“/„STRAẞE“) umgeht die Duplikatprüfung | niedrig | niedrig | Im Review #70 gefunden und behoben; sechs Regressionstests auf allen Wegen (Vergleich, Foto, JSON, Filter, Entfernen, `tagsIn`). | Joseph |
+| R-12 | Projekt | **Pflichtnachweise unvollständig** (Usability-Protokoll, Tag `block-6`, CR-Rückblick mit Ist-Aufwand) | mittel | hoch | Im Team-Chat am 04.12. benannt; `block-4` und `block-5` inzwischen gesetzt. Zuständigkeiten: Usability Niklas, Tags und Rückblick Tom (mit den Ist-Stunden aller; nachträglich geschätzt, weil nicht laufend erfasst). | Niklas, Tom |
+| R-13 | Produkt | **Mehrzeiliger Titel durch Enter** im Titeldialog | mittel | niedrig | In der Windows-Abnahme gefunden: Enter fügt einen Zeilenumbruch ein, der gespeichert und in der Kachel zweizeilig angezeigt wird. GR-10 verbietet Zeilenumbrüche nicht, die Daten bleiben konsistent. Gleiche Ursache wie #65, dort ergänzt; bekannte Einschränkung für v1.1.0. | Niklas |
+
+### 7.3 Quality Gates für v1.1.0
+
+| Gate | Kriterium | Nachweis | Status |
+| --- | --- | --- | --- |
+| QG-1 | CI grün auf Windows, macOS und Linux am Release-Commit | GitHub Checks am Merge-Commit von #76 | offen bis zum Merge |
+| QG-2 | `verify` lokal auf Windows und macOS ohne Fehler, JavaFX-Opt-in eingeschlossen | Windows-Abnahme (Tom), macOS-Abnahme (Lennart) | Windows ✅ 621 Tests / 0 Fehler, JavaFX-Opt-in 56 / 0 Fehler. macOS: Standard-`verify` ✅ 582 bestanden / 39 übersprungen / 0 Fehler; JavaFX-Opt-in ❌ 635 bestanden, **1 Fehlschlag** (nativer Tooltip-Test beim Austritt zum Scrollbalken, derselbe Ereignisweg war schon bei v1.0 offen), 3 übersprungen |
+| QG-3 | NFA-05 mindestens 9/10 auf beiden Plattformen, sonst als Einschränkung dokumentiert | neue Serien auf dem Abnahme-Commit | Windows ❌ 8/10, als Einschränkung dokumentiert (R-02); macOS ✅ 10/10 (421–476 ms) |
+| QG-4 | AK von CR-1 abgenommen: AK-CR-1.1 bis 1.6, AK-02.3, AK-07.4, AK-08.1, AK-11.1, Tags und Filter; v1.0-Bestand vollständig gelesen | Abnahmeprotokolle, getrennt nach manuell und automatisiert | Windows ✅ von Hand; nur automatisiert: AK-CR-1.2d, Teil X von AK-07.4, AK-CR-1.6 „Album voll“ (siehe Protokoll). macOS ✅ in sichtbaren Fenstern über die produktive Verdrahtung mit Prüftreiber, einschließlich Teil X von AK-07.4, AK-CR-1.2d und „Album voll“ mit 1.000 Fotos; v1.0-Bestand gelesen, D6-Wiederanlauf vor und nach dem Commit |
+| QG-5 | Keine offenen Befunde zu Datenintegrität; Bedienbefunde entschieden | #74 (R-10) behoben; #65 Enter-Taste weiter bekannte Einschränkung, sofern nicht behoben | ✅ keine Datenintegritätsbefunde in beiden Abnahmen (D6-Fehlerfälle ohne Teiländerung, Originale unverändert); #65 inklusive mehrzeiligem Titel (R-13, auf macOS bestätigt) bekannte Einschränkung |
+| QG-6 | Regression: alle v1.0-Tests grün oder begründet auf v1.1-Verhalten umgestellt | TESTING.md (#71, #72, #70, #74), Rückverfolgung in der Impact Analysis | ✅ 621 Tests grün auf `0841121` |
+
+### 7.4 Rollout, Migration und Rollback für v1.1.0
+
+- **Rollout:** Tag `v1.1.0` auf dem Merge-Commit des Release-PRs, GitHub-Release mit Release Notes; Start weiter über `mvnw javafx:run` mit JDK 21.
+- **Migration:** automatisch beim ersten Speichern. Lesen allein ändert die v1.0-Datei nicht; der erste Commit schreibt Version 2 mit `albumIds` und `tags`. Mehrfach vorhandene Alteinträge gleichen Inhalts werden nicht zusammengeführt (Teamentscheidung, Could entfällt).
+- **Rollback:** Der Datenordner wird vollständig ausgetauscht, nie überschrieben. Ein Zurückkopieren über den aktiven Ordner würde Dateien liegen lassen, die nur v1.1 angelegt hat (zum Beispiel ein offenes Journal `framevault-aenderung.json` oder Recovery-Dateien). Die können den Start von v1.0 sperren.
+  1. v1.1 schließen.
+  2. Den vollständigen aktiven Datenordner von v1.1 umbenennen oder an einen anderen Ort verschieben. Er bleibt als Sicherung des v2-Stands erhalten.
+  3. Die **vor dem ersten Start von v1.1 gesicherte** vollständige v1.0-Kopie an den nun freien Datenpfad kopieren.
+  4. `v1.0.0` auschecken und starten.
+
+  Was nach dem Update in v1.1 geändert wurde, fehlt danach in v1.0. Ein von v1.1 geschriebener Bestand ist mit v1.0 nicht lesbar (R-08). Originaldateien bleiben in jedem Fall unverändert.
+
+### 7.5 KI-Governance
+
+Unverändert zu §5. Neu: Das KI-Eval-Set für ADR-004 liegt unter [eval/describe-photo/](eval/describe-photo/cases.md) (#69); es ist dokumentiert, aber nicht ausgeführt, weil die KI-Funktion nicht eingebaut ist.
+
+### 7.6 Entscheidung v1.1.0
+
+**Vorschlag: ja, unter Bedingungen.** Beide Abnahmen liegen auf demselben Commit `0841121` vor. QG-4, QG-5 und QG-6 sind auf beiden Plattformen erfüllt. Zwei Gates sind nicht vollständig erfüllt:
+
+- **QG-3:** NFA-05 auf Windows 8/10, auf macOS 10/10.
+- **QG-2:** Auf macOS scheitert im JavaFX-Opt-in der native Tooltip-Test. Derselbe Ereignisweg war schon bei v1.0 offen; der Fehler betrifft die Testzustellung von Mausereignissen, nicht die CR-1-Abläufe.
+
+Ein Release trotz dieser beiden Abweichungen ist eine **Ausnahme, die das Team ausdrücklich beschließen muss**. Sie ist keine Folge der Quality Gates. Bedingungen dafür:
+
+1. Die Release Notes fordern die Sicherung des Datenordners **vor** dem ersten Start von v1.1 (R-08).
+2. NFA-05 auf Windows steht als bekannte Einschränkung in den Release Notes (R-02), ohne die Anforderung abzuschwächen.
+3. #65 einschließlich mehrzeiligem Titel bleibt bekannte Einschränkung (R-13).
+4. QG-1 ist am Merge-Commit von #76 grün, bevor `v1.1.0` gesetzt wird.
+5. Der native Tooltip-Fehlschlag auf macOS bleibt als offener Befund in der macOS-Abnahme und hier dokumentiert.
+
+Die Freigabe einschließlich der Ausnahme für QG-2 (macOS) und QG-3 (Windows) trifft das Team.
+
+| Rolle | Name | Entscheidung |
+| --- | --- | --- |
+| Entwurf | Tom | – |
+| Freigabe | Team | offen. Der Vorschlag ging am 06.12. in die Gruppe; ein Beschluss über die Ausnahme steht noch aus |
