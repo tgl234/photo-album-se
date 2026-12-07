@@ -1,5 +1,26 @@
 # FrameVault – Testprotokoll
 
+## 06.12.2026 – v1.1-Abnahme auf Windows (`0841121`)
+
+- Manuelle Abnahme der CR-1-Abläufe durch Tom auf dem Windows-Referenzgerät
+  (200 % Skalierung, Temurin 21.0.13.1) mit eigenem Datenordner, getrennt
+  vom normalen Bestand. Prüfpunkte, AK-Zuordnung und die nur automatisiert
+  abgedeckten Fälle stehen im
+  [Abnahmeprotokoll](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md).
+- v1.0-Bestand gelesen, Lesen allein bytegleich, erste Änderung schreibt
+  Format 2. Zuordnen, Entfernen, endgültiges Löschen, Album löschen, Tags
+  und Filter bestanden. D6-Speicherfehler bei laufender App: Daten
+  bytegleich, kein Journal. Originale unverändert.
+- `mvnw.cmd -B verify`: **621 Tests, 0 Fehler, 41 übersprungen**.
+  JavaFX-Opt-in mit `-DforkCount=1 -DreuseForks=false`: **56 Tests,
+  0 Fehler, 2 übersprungen**.
+- NFA-05: gültige Serie **8/10** (Median 1,80 s), damit nicht erfüllt.
+  Eine zweite Serie war ungültig (Akku unter 40 %). Das Messskript trug
+  den Commit fest ein und ermittelt ihn jetzt selbst; Einzelheiten im
+  Protokoll.
+- Befund: Enter im Titeldialog speichert einen mehrzeiligen Titel,
+  ergänzt in #65.
+
 ## 05.12.2026 – Reviewkorrektur zur Import-Zuordnung (#74)
 
 - [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/74#discussion_r4790816806)

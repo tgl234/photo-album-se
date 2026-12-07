@@ -4,18 +4,46 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
+## [1.1.0] – 2026-12-07
+
+Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album löschen lassen Fotos als „nicht zugeordnet“ bestehen, nicht zugeordnete Fotos lassen sich endgültig löschen, Fotos bekommen Tags und Alben lassen sich nach Tag filtern. Bestehende v1.0-Daten werden ohne Umwandlung gelesen und beim ersten Speichern in Formatversion 2 geschrieben.
+
+### Vor dem Update – bitte lesen
+
+- **Datenordner sichern, bevor v1.1.0 zum ersten Mal startet:** FrameVault schließen und den Datenordner kopieren – Windows `%LOCALAPPDATA%\FrameVault`, macOS `~/Library/Application Support/FrameVault`, Linux `~/.local/share/FrameVault`.
+- v1.1.0 liest v1.0-Daten (Formatversion 1) unverändert ein. **Beim ersten Speichern wird Formatversion 2 geschrieben; v1.0.0 kann diese Daten danach nicht mehr öffnen.** Zurück zu v1.0.0 geht nur mit der Sicherung: den aktiven Datenordner umbenennen, die vollständige Sicherung an seine Stelle kopieren, dann v1.0.0 starten. Die Sicherung nicht über den aktiven Ordner kopieren (siehe [Risikoanalyse §7.4](RISK_ANALYSIS.md)).
+- Mehrfach vorhandene Alteinträge mit gleichem Bildinhalt werden nicht automatisch zusammengeführt.
+
 ### Hinzugefügt
 
+- **Speicherformat 2** mit `albumIds` und `tags` je Foto; liest Formatversion 1 ohne Umschreiben, schreibt erst beim ersten Commit Version 2, Journal und Recovery decken den Übergang ab (Robin, #71, ADR-005).
 - **CR-1.1 Mehrfachzuordnung (UC-13):** `ImportService.zuAlbumHinzufuegen` ordnet ein verwaltetes Foto ohne Datei und ohne neue Kopie einem weiteren Album zu; Ablehnung bei vollem Zielalbum oder gleichem Inhalt dort (AK-CR-1.5/1.6).
 - **Import bereits verwalteter Inhalte:** legt nur eine weitere Zuordnung an statt einer zweiten Kopie (AK-CR-1.1). Bei mehreren v1.0-Einträgen gleichen Inhalts wird der mit der kleinsten Importposition gewählt (#68); `ImportErgebnis.Erfolg.neueKopie()` zeigt den Unterschied. Vorher wird die vorhandene Kopie geprüft (vorhanden, lesbar, gleicher SHA-256). Ist sie unbrauchbar, wird der Import mit `VERWALTETE_KOPIE_UNBRAUCHBAR` abgelehnt und das Zielalbum bleibt unverändert (Review #72).
 - **CR-1.2 Endgültig löschen (UC-12):** `ImportService.loescheEndgueltig` löscht ein nicht zugeordnetes Foto samt Kopie über den Koordinator; zugeordnete Fotos werden mit `FOTO_NOCH_ZUGEORDNET` abgelehnt.
-- `AlbumService.nichtZugeordnete()` und `Bestand.nichtZugeordnet()` für die Ansicht „Nicht zugeordnete Fotos“ (Oberfläche folgt, PL-05).
+- `AlbumService.nichtZugeordnete()` und `Bestand.nichtZugeordnet()` für die Ansicht „Nicht zugeordnete Fotos“.
+- **CR-1.3/1.4 Tags und Filter:** bis zu 5 Tags je Foto mit 1–20 Zeichen, Vergleich ohne Groß-/Kleinschreibung (auch ß/SS/ẞ); `ImportService.tagHinzufuegen/tagEntfernen`, `AlbumService.fotosVon(album, TagFilter)` und `tagsIn(album)` (Joseph, #70).
+- **Oberfläche (Niklas, #74):** „Zu anderem Album hinzufügen …“, Ansicht „Nicht zugeordnete Fotos“ mit „Endgültig löschen …“, Tag-Bearbeitung, Tagfilter mit Trefferzahl und Zurücksetzen. Ein per Import wieder zugeordnetes Foto verschwindet sofort aus der offenen Ansicht „Nicht zugeordnete Fotos“ samt Löschaktion (Review #74).
 
 ### Geändert
 
 - **GR-16 statt GR-15:** „Aus Album entfernen“ und „Album löschen“ entfernen nur Zuordnungen; keine Bildkopie wird mehr gelöscht. Warn- und Erfolgstexte in der Oberfläche entsprechend angepasst.
 - Der Übergangsaccessor `Photo.albumId()` aus #71 ist entfernt; alle Aufrufer verwenden `albumIds()`.
 - Koordinator: Test-Hook `vorCommit()` direkt vor dem Commitpunkt, damit auch reine Zuordnungsvorgänge im Wiederanlauf-Test unterbrochen werden können. Die 23 Recovery-Fälle aus #59 sind den neuen Abläufen zugeordnet (jetzt 27).
+
+### Tests und Nachweise
+
+- Impact Analysis vor der Umsetzung mit Rückblick ([CHANGE_REQUEST](CHANGE_REQUEST.md), #68); KI-Eval-Set für ADR-004 ([eval/describe-photo](eval/describe-photo/cases.md), #69).
+- **Windows-Abnahme** am 06.12.2026 auf `0841121` ([Protokoll](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md)): v1.0-Daten gelesen (Lesen allein bytegleich, erste Änderung schreibt Format 2), Zuordnen, Entfernen, endgültiges Löschen, Album löschen, Tags und Filter von Hand bestanden; D6-Speicherfehler bei laufender App ohne Änderung der Daten; Originale unverändert.
+- `mvnw -B verify` auf Windows: **621 Tests, 0 Fehler, 41 begründet übersprungen**. JavaFX-Fenstertests (Opt-in) bei 200 %: **56 Tests, 0 Fehler, 2 übersprungen**.
+- NFA-05 Windows: **8/10** (Median 1,80 s), siehe Bekannte Einschränkungen.
+- **macOS-Abnahme** am 06.12.2026 auf demselben Commit ([Protokoll](docs/pruefprotokolle/V1.1_macOS_Abnahme_2026-12-06.md), #77): CR-1, v1.0-Datenübernahme und D6-Wiederanlauf bestanden; `verify` 582 bestanden, 39 übersprungen, 0 Fehler; NFA-05 **10/10** (Median 448 ms). Im JavaFX-Opt-in scheitert der native Tooltip-Test (635 bestanden, 1 Fehlschlag), siehe Bekannte Einschränkungen.
+
+### Bekannte Einschränkungen
+
+- **NFA-05 auf Windows nicht erfüllt:** Auf dem Windows-Referenzgerät waren in der gültigen Serie 8 von 10 Läufen unter 2 s (verlangt: 9 von 10), Median 1,80 s, langsamster Lauf 2,30 s. In v1.0.0 waren es 9 von 10. Die Ursache ist nicht untersucht ([Risikoanalyse R-02](RISK_ANALYSIS.md)).
+- Enter im Titel- und Beschreibungsdialog fügt einen Zeilenumbruch ein und speichert nicht. Wird danach über „Speichern“ gespeichert, bleibt der Titel mehrzeilig (#65).
+- Auf macOS scheitert im JavaFX-Opt-in der native Tooltip-Test beim Austritt zum Scrollbalken. Derselbe Ereignisweg war schon bei v1.0.0 offen; die CR-1-Abläufe sind davon nicht betroffen ([Risikoanalyse QG-2](RISK_ANALYSIS.md)).
+- Keine KI-Funktion in der App (UD-08, ADR-004); Start über `mvnw javafx:run`, kein Installer; Linux nur über CI geprüft.
 
 ## [1.0.0] – 2026-12-02
 

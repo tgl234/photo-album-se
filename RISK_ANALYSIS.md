@@ -138,7 +138,10 @@ Ein Release trotz dieser beiden Abweichungen ist eine **Ausnahme, die das Team a
 
 Die Freigabe einschließlich der Ausnahme für QG-2 (macOS) und QG-3 (Windows) trifft das Team.
 
+**Teamentscheid (07.12.2026, Projektgruppe):** v1.1.0 wird **„ja, unter Bedingungen“** freigegeben, mit den beiden Ausnahmen QG-2 (macOS, nativer Tooltip-Test) und QG-3 (Windows, NFA-05 8/10). Die Bedingungen 1–5 oben gelten.
+- Ausdrücklich zugestimmt: Niklas (07.12.), Tom und Lennart. Lennart hat die Ausnahmen in seinen Reviews selbst als Teamentscheidung gefordert und #75 mit dieser Bedingung am 07.12. freigegeben.
+- Keine Einwände: Joseph (07.12., ausdrücklich), Robin (bis zur Frist 15 Uhr kein Einwand).
 | Rolle | Name | Entscheidung |
 | --- | --- | --- |
 | Entwurf | Tom | – |
-| Freigabe | Team | offen. Der Vorschlag ging am 06.12. in die Gruppe; ein Beschluss über die Ausnahme steht noch aus |
+| Freigabe | Team (Projektgruppe, 07.12.2026) | ja, unter Bedingungen, mit Ausnahme für QG-2 (macOS) und QG-3 (Windows) |
