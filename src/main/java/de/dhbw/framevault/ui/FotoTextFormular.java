@@ -67,7 +67,7 @@ final class FotoTextFormular {
         hinweis.setWrapText(true);
         hinweis.setMaxWidth(400);
         if (feld == Feld.TITEL && !startwert.equals(eingabe.getText())) {
-            hinweis.setText("Der bisherige Titel enthält Zeilenumbrüche. Beim Speichern wird er einzeilig übernommen.");
+            hinweis.setText("Beim Speichern werden Zeilenumbrüche und Tabulatoren im bisherigen Titel durch Leerzeichen ersetzt.");
         }
         hinweis.visibleProperty().bind(hinweis.textProperty().isNotEmpty());
         hinweis.managedProperty().bind(hinweis.visibleProperty());
@@ -132,7 +132,7 @@ final class FotoTextFormular {
     }
 
     private static String einzeilig(String titel) {
-        return titel.replaceAll("\\R", " ");
+        return titel.replaceAll("\\R|\\t", " ");
     }
 
     private static void speichere(Dialog<AenderungsErgebnis<Photo>> dialog, BooleanProperty speichert,

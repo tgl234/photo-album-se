@@ -53,6 +53,13 @@
   Dieselben vier JavaFX-Testklassen bei 200 %: **48 bestanden**.
   Beide Prüfungen ohne Fehler. Mac-Gegenprobe für den Folgefix offen.
 
+- Tab-Nachreview am 07.12.2026: Bei der Texteingabe und in bestehenden
+  Titeln werden Tabs im Titelfeld zu Leerzeichen. Der Hinweis erklärt
+  diese Umwandlung. Der Abbruch lässt bestehende JSON-Titel bytegleich.
+  Beide neuen Fenstertests schlugen auf dem vorherigen Stand fehl und
+  bestanden mit dem Fix. Unter Windows 11 / JDK 21.0.12.1 bestanden
+  dieselben vier JavaFX-Testklassen bei 200 % mit **50 Tests** ohne Fehler.
+
 ## 05.12.2026 – Reviewkorrektur zur Import-Zuordnung (#74)
 
 - [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/74#discussion_r4790816806)

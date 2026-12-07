@@ -8,7 +8,9 @@
 - **Übernommen:** Enter ruft die vorhandene Speichern-Schaltfläche
   auf und übernimmt damit Validierung, Hintergrundarbeit und
   Schreibsperre. Der Editor ersetzt Zeilenumbrüche bei der Anzeige
-  eines alten Titels und beim Einfügen durch Leerzeichen.
+  eines alten Titels und beim Einfügen durch Leerzeichen. Auf Toms
+  Reviewhinweis gilt dies auch für Tabs. Zwei Fenstertests belegen
+  die Eingabe und das bytegleiche Abbrechen bei einem Alttitel.
 - **Verworfen:** Zeilenumbrüche im Datenmodell verbieten oder beim
   Einlesen ersetzen. Gespeicherte v1.0-/v1.1-Titel dürfen solche
   Inhalte enthalten. Ein neues Format und eine Migration sind für

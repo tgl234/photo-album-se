@@ -961,7 +961,7 @@ class GalerieJavaFxTest {
                 TextField titel = assertInstanceOf(TextField.class, formular.lookup("#foto-text-eingabe"));
                 assertEquals("Strandtag Am Meer", titel.getText());
                 assertTrue(hatText(formular,
-                        "Der bisherige Titel enthält Zeilenumbrüche. Beim Speichern wird er einzeilig übernommen."));
+                        "Beim Speichern werden Zeilenumbrüche und Tabulatoren im bisherigen Titel durch Leerzeichen ersetzt."));
                 titel.setText("Verwerfen");
                 ((Button) formular.lookup("#foto-text-abbrechen")).fire();
                 return null;
@@ -971,6 +971,52 @@ class GalerieJavaFxTest {
             assertArrayEquals(vorher, Files.readAllBytes(metadata));
             assertEquals(Optional.of(alt), new JsonBestandSpeicher(ordner).laden().foto(fenster.jpeg.id())
                     .orElseThrow().titel());
+        }
+    }
+
+    @Test
+    void eingegebenerTabWirdBeimSpeichernZumLeerzeichen() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane formular = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fx(() -> {
+                TextField titel = assertInstanceOf(TextField.class, formular.lookup("#foto-text-eingabe"));
+                titel.setText("Strandtag");
+                titel.positionCaret(6);
+                titel.replaceSelection("\t");
+                assertEquals("Strand tag", titel.getText());
+                ((Button) formular.lookup("#foto-text-speichern")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null));
+            Photo gespeichert = new JsonBestandSpeicher(ordner).laden().foto(fenster.jpeg.id()).orElseThrow();
+            assertEquals(Optional.of(new FotoTitel("Strand tag")), gespeichert.titel());
+        }
+    }
+
+    @Test
+    void abbrechenErhaeltDenGespeichertenTitelMitTabBytegleich() throws Exception {
+        try (Fenster fenster = new Fenster(true, true, true)) {
+            fenster.uebersichtBereit(1);
+            FotoTitel alt = new FotoTitel("Strand\tAm Meer");
+            fenster.json.speichern(fenster.json.laden().mitGeaendertemFoto(fenster.jpeg.mitTitel(Optional.of(alt))));
+            Path metadata = ordner.resolve("framevault-data.json");
+            byte[] vorher = Files.readAllBytes(metadata);
+            fenster.oeffneAlbum();
+            oeffneFoto(fenster);
+            DialogPane formular = formularOeffnen(fenster, "Titel bearbeiten …", "Titel bearbeiten");
+            fx(() -> {
+                TextField titel = assertInstanceOf(TextField.class, formular.lookup("#foto-text-eingabe"));
+                assertEquals("Strand Am Meer", titel.getText());
+                assertTrue(hatText(formular,
+                        "Beim Speichern werden Zeilenumbrüche und Tabulatoren im bisherigen Titel durch Leerzeichen ersetzt."));
+                ((Button) formular.lookup("#foto-text-abbrechen")).fire();
+                return null;
+            });
+            warte(() -> fx(() -> dialog("Titel bearbeiten") == null));
+            assertEquals(0, fenster.speicheraufrufe);
+            assertArrayEquals(vorher, Files.readAllBytes(metadata));
         }
     }
 
