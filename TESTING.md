@@ -43,6 +43,13 @@
   `ImportJavaFxTest`, keine Fehler oder Skips. Die formale NFA-05-Serie
   und die Mac-Gegenprobe erfolgen auf dem gemeinsamen Stand.
 
+## 06.12.2026 – macOS-Abnahme für v1.1 (#14)
+
+- Gemeinsamer Mac-/Windows-Prüfcommit `084112142cb8ba00df481906cde064852203b144` (Merge #74), macOS 26.7.3 arm64, JBR 21.0.8 und getrennte künstliche Bestände. CR-1-Fensterabläufe einschließlich Zuordnungen, Löschen, Tags und Filter sowie der Neustart bestanden.
+- Echte v1.0-Daten sind schreibfrei lesbar. Die getrennten D6-Unterbrechungen erhalten vor Commit das bytegleiche Format 1 und nach Commit den vollständigen Format-2-Stand. Beide alten gleichhashigen Fotos und ihre verschiedenen Texte blieben erhalten.
+- Standard-Verify: 582 bestanden, 39 übersprungen. JavaFX-Opt-in: 635 bestanden, ein nativer Tooltip-Fehlschlag, drei übersprungen. Der native #65-Lauf fügte bei Fokus im Textfeld mit Enter einen Zeilenumbruch ein und änderte die JSON nicht. Ein ausdrücklich gespeicherter mehrzeiliger Titel blieb nach Neustart erhalten.
+- NFA-05 auf dem Mac 10/10 in höchstens 2.000 ms, bestanden (421,452–476,498 ms). Windows separat laut Tom: gültig 8/10 und damit nicht erfüllt, zweiter Lauf 7/10 aufgrund des Akkustands ungültig. [Mac-Abnahmeprotokoll](docs/pruefprotokolle/V1.1_macOS_Abnahme_2026-12-06.md) · [KI-Nachweis](docs/ai-usage/cr-1-macos-abnahme.md)
+
 ## 03.12.2026 – CR-1-Oberfläche auf main mit #70 und #72
 
 - Basis `main` `94a5422`. `GalerieJavaFxTest` prüft Zuordnen ohne
