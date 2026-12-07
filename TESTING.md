@@ -21,6 +21,45 @@
 - Befund: Enter im Titeldialog speichert einen mehrzeiligen Titel,
   ergänzt in #65.
 
+## 06.12.2026 – PL-05: Enter speichert den Fototitel (#65)
+
+- Im fokussierten Titelfeld löst Enter denselben Schreibablauf wie
+  „Speichern“ aus. Der Fenstertest bestätigt einen einzelnen
+  Speicheraufruf und liest das Ergebnis aus einer neuen JSON-Speicherinstanz.
+  CRLF und Unicode-Zeilentrenner beim Einfügen werden zu Leerzeichen.
+- In der Beschreibung erzeugt Enter einen Zeilenumbruch. Der Test
+  bestätigt den Schreibzugriff erst nach „Speichern“ und den inneren
+  Zeilenumbruch beim erneuten Einlesen.
+- Ein vorhandener mehrzeiliger Titel wird im Editor einzeilig dargestellt.
+  Der Dialog weist auf die Übernahme beim Speichern hin. Abbrechen
+  lässt den ursprünglichen Titel und die JSON-Datei bytegleich.
+  Der Schreibsperren-Test bei unklarem Zustand prüft weiterhin den
+  Produktionsstart und den Titeldialog mit dem neuen Eingabefeld.
+- Lokal auf Basis 0841121, Windows 11 / JDK 21.0.12.1.
+  `mvnw.cmd -o -B clean verify`: **580 bestanden, 44 übersprungen**.
+  Getrennt **48 JavaFX-Fenstertests bei 200 % bestanden** in
+  `MainJavaFxTest`, `FehlerDialogJavaFxTest`, `GalerieJavaFxTest` und
+  `ImportJavaFxTest`. Beide Läufe ohne Fehler. macOS-Gegenprobe für
+  diesen Folgefix steht aus. Die v1.1-Abnahme auf 0841121 ist separat
+  in den Release- bzw. Abnahme-PRs dokumentiert.
+
+- Für den Folge-PR auf `e0a87ef` (Merge #77) wiederholt.
+  Standard-Verify **580 bestanden, 44 übersprungen**, JavaFX bei
+  200 % **48 bestanden**, jeweils ohne Fehler.
+
+- Nach Integration des Abgabestands `af3d50e` am 07.12.2026 auf
+  Windows 11 / JDK 21.0.12.1 erneut ausgeführt.
+  `mvnw.cmd -o -B clean verify`: **580 bestanden, 44 übersprungen**.
+  Dieselben vier JavaFX-Testklassen bei 200 %: **48 bestanden**.
+  Beide Prüfungen ohne Fehler. Mac-Gegenprobe für den Folgefix offen.
+
+- Tab-Nachreview am 07.12.2026: Bei der Texteingabe und in bestehenden
+  Titeln werden Tabs im Titelfeld zu Leerzeichen. Der Hinweis erklärt
+  diese Umwandlung. Der Abbruch lässt bestehende JSON-Titel bytegleich.
+  Beide neuen Fenstertests schlugen auf dem vorherigen Stand fehl und
+  bestanden mit dem Fix. Unter Windows 11 / JDK 21.0.12.1 bestanden
+  dieselben vier JavaFX-Testklassen bei 200 % mit **50 Tests** ohne Fehler.
+
 ## 05.12.2026 – Reviewkorrektur zur Import-Zuordnung (#74)
 
 - [Reviewbefund](https://github.com/tgl234/photo-album-se/pull/74#discussion_r4790816806)

@@ -23,7 +23,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -179,7 +179,7 @@ class MainJavaFxTest {
         warte(() -> fx(() -> dialog(besitzer, "Titel bearbeiten") != null));
         Parent formular = fx(() -> dialog(besitzer, "Titel bearbeiten"));
         fx(() -> {
-            ((TextArea) formular.lookup("#foto-text-eingabe")).setText("Titel in unklarem Zustand");
+            ((TextField) formular.lookup("#foto-text-eingabe")).setText("Titel in unklarem Zustand");
             ((Button) formular.lookup("#foto-text-speichern")).fire();
             return null;
         });

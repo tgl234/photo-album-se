@@ -535,11 +535,11 @@ final class AlbumNavigation extends BorderPane {
         Photo foto = zustand.foto();
         Button titel = new Button("Titel bearbeiten …");
         titel.setId("foto-titel-bearbeiten");
-        titel.setOnAction(ereignis -> fotoTextBearbeiten("Titel", FotoTitel.MAX_LAENGE, 2,
+        titel.setOnAction(ereignis -> fotoTextBearbeiten(FotoTextFormular.Feld.TITEL,
                 foto.titel().map(FotoTitel::wert).orElse(""), text -> fototexte.aendereTitel(foto.id(), text)));
         Button beschreibung = new Button("Beschreibung bearbeiten …");
         beschreibung.setId("foto-beschreibung-bearbeiten");
-        beschreibung.setOnAction(ereignis -> fotoTextBearbeiten("Beschreibung", FotoBeschreibung.MAX_LAENGE, 5,
+        beschreibung.setOnAction(ereignis -> fotoTextBearbeiten(FotoTextFormular.Feld.BESCHREIBUNG,
                 foto.beschreibung().map(FotoBeschreibung::wert).orElse(""),
                 text -> fototexte.aendereBeschreibung(foto.id(), text)));
         FlowPane aktionen = new FlowPane(8, 8, titel, beschreibung);
@@ -614,9 +614,9 @@ final class AlbumNavigation extends BorderPane {
         }
     }
 
-    private void fotoTextBearbeiten(String feld, int grenze, int zeilen, String startwert,
+    private void fotoTextBearbeiten(FotoTextFormular.Feld feld, String startwert,
                                     Function<String, AenderungsErgebnis<Photo>> speichern) {
-        FotoTextFormular.zeigen(fenster(), feld, grenze, zeilen, startwert, schreibWorker, speichern, gesperrt,
+        FotoTextFormular.zeigen(fenster(), feld, startwert, schreibWorker, speichern, gesperrt,
                 () -> fotoSchreibsperreSetzen(AenderungsMeldungen.WIEDERHERSTELLUNG))
                 .ifPresent(ergebnis -> {
                     switch (ergebnis) {

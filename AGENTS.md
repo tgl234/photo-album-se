@@ -8,6 +8,13 @@
 - Reviewtexte nennen knapp den konkreten Prüfumfang, Befunde und tatsächlich ausgeführte Prüfungen. Keine KI-/Codex-Vorspänne, Signaturen oder pauschalen Aussagen wie „alles mit KI erledigt“. Keine menschliche Prüfung oder Autorschaft behaupten, die nicht stattgefunden hat.
 - KI-Nutzung wahrheitsgemäß in der Datei des Arbeitspakets unter [docs/ai-usage/](docs/ai-usage/) dokumentieren, direkt im zugehörigen PR. [AI_USAGE.md](AI_USAGE.md) bleibt Einstieg mit gemeinsamen Regeln; keine zentrale fortlaufende Nummerierung. Die vorgesehene Kennzeichnung `ai-assisted` bleibt erhalten.
 
+## Aktueller Arbeitsstand am 06.12.2026 – Titelfeld und Enter (#65)
+
+- Separater Folgefix zum v1.1-Abnahmestand 0841121. Einzeiliges
+  Titelfeld mit gemeinsamer Speicheraktion für Enter und Schaltfläche.
+  Beschreibung ist mehrzeilig. Abbrechen lässt vorhandene mehrzeilige
+  Titel im Bestand bytegleich erhalten. [Tests](TESTING.md).
+
 ## Aktueller Arbeitsstand am 05.12.2026 – Nachreview der CR-1-Oberfläche (#74)
 
 - Ein erfolgreicher Import ohne neue Kopie gleicht die offene Ansicht
