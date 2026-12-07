@@ -16,4 +16,4 @@
 - **Nachweis:** Drei neue JavaFX-Regressionen sowie die bestehenden
   Prüfungen einschließlich Schreibsperre in [TESTING.md](../../TESTING.md).
   Abgleich von #77 und #76 bezieht sich auf den Abnahmestand
-  0841121. Der Fix ist separat lokal vorbereitet.
+  0841121. Nach `v1.1.0` wurde #78 gegen `af3d50e` abgeglichen. Der erneute Windows-Verify und die JavaFX-Fenstertests bei 200 % sind in TESTING belegt.

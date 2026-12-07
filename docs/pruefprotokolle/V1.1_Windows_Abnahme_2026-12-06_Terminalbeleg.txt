@@ -1,0 +1,498 @@
+FrameVault v1.1 - Windows-Abnahme 06.12.2026 - Terminalbeleg zur gewerteten NFA-05-Serie 1
+
+Herkunft: Ausgabe einer einzigen, durchgehend offenen PowerShell-Sitzung im Messklon,
+von Tom aus dem Terminal kopiert und waehrend der Abnahme in den Chat eingefuegt.
+Kein automatisch erzeugtes Log. Aenderungen gegenueber der Kopie:
+  - Benutzerpfad C:\Users\<Name> durch %USERPROFILE% ersetzt
+  - mit "[... ausgelassen ...]" markierte Bereiche gekuerzt (Inhalt der serie.json
+    steht unveraendert im Evidenz-JSON)
+Die Abschnitte folgen ohne Luecke aufeinander; zwischen ihnen wurde in dieser Sitzung
+kein git-Befehl und kein Checkout ausgefuehrt.
+
+Belegt:
+  09:58  HEAD = 0841121 vor `verify` (verify baut target/classes aus diesem Stand)
+  10:01  HEAD = 0841121 direkt vor kalibrieren.ps1
+  10:03  Start messen.ps1 (Serie 1, Ordner serie-2026-12-06T09-03-38...)
+  10:06  Ende Serie 1
+  ~10:09 git status --short leer, git rev-parse HEAD = 084112142cb8...
+         Gleichzeitig zeigt Select-String die fest eingetragene Commit-Angabe 7c2cdac
+         in der damaligen messen.ps1 - die Ursache der falschen Beschriftung.
+
+==================================================================================
+(venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung
+>> git log --oneline -1
+>> .\mvnw.cmd -B verify
+(venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung
+>> git log --oneline -1
+>> .\mvnw.cmd -B verify
+0841121 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #74 from tgl234/feature/cr-1-javafx
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------------< de.dhbw:framevault >-------------------------
+[INFO] Building FrameVault 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.14:prepare-agent (default) @ framevault ---
+[INFO] argLine set to -javaagent:%USERPROFILE%\\.m2\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.14\\org.jacoco.agent-0.8.14-runtime.jar=destfile=%USERPROFILE%\\nfa05-messung\\target\\jacoco.exec
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ framevault ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ framevault ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ framevault ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 58 source files with javac [debug release 21] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ framevault ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running de.dhbw.framevault.application.AlbumServiceTagFilterTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.380 s -- in de.dhbw.framevault.application.AlbumServiceTagFilterTest
+[INFO] Running de.dhbw.framevault.application.AlbumServiceTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.233 s -- in de.dhbw.framevault.application.AlbumServiceTest
+[INFO] Running de.dhbw.framevault.application.BildAnzeigeIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.212 s -- in de.dhbw.framevault.application.BildAnzeigeIntegrationTest
+[INFO] Running de.dhbw.framevault.application.BildAnzeigeServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.121 s -- in de.dhbw.framevault.application.BildAnzeigeServiceTest
+[INFO] Running de.dhbw.framevault.application.BildAnzeigeTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in de.dhbw.framevault.application.BildAnzeigeTest
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest$Zuordnungen
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.083 s -- in de.dhbw.framevault.application.ImportServiceTest$Zuordnungen
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest$Entfernen
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in de.dhbw.framevault.application.ImportServiceTest$Entfernen
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest$Tags
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in de.dhbw.framevault.application.ImportServiceTest$Tags
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest$Texte
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in de.dhbw.framevault.application.ImportServiceTest$Texte
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest$EntscheidungstabelleHinzufuegen
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.088 s -- in de.dhbw.framevault.application.ImportServiceTest$EntscheidungstabelleHinzufuegen
+[INFO] Running de.dhbw.framevault.application.ImportServiceTest$Import
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.170 s -- in de.dhbw.framevault.application.ImportServiceTest$Import
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.483 s -- in de.dhbw.framevault.application.ImportServiceTest
+[INFO] Running de.dhbw.framevault.application.PlanTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in de.dhbw.framevault.application.PlanTest
+[INFO] Running de.dhbw.framevault.domain.AlbumNameTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in de.dhbw.framevault.domain.AlbumNameTest
+[INFO] Running de.dhbw.framevault.domain.BestandIntegritaetTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in de.dhbw.framevault.domain.BestandIntegritaetTest
+[INFO] Running de.dhbw.framevault.domain.BestandTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in de.dhbw.framevault.domain.BestandTest
+[INFO] Running de.dhbw.framevault.domain.BestandZuordnungTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.044 s -- in de.dhbw.framevault.domain.BestandZuordnungTest
+[INFO] Running de.dhbw.framevault.domain.BildPfadTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in de.dhbw.framevault.domain.BildPfadTest
+[INFO] Running de.dhbw.framevault.domain.BildRegelnTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in de.dhbw.framevault.domain.BildRegelnTest
+[INFO] Running de.dhbw.framevault.domain.FotoBeschreibungTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in de.dhbw.framevault.domain.FotoBeschreibungTest
+[INFO] Running de.dhbw.framevault.domain.FotoTagsTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in de.dhbw.framevault.domain.FotoTagsTest
+[INFO] Running de.dhbw.framevault.domain.FotoTextTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in de.dhbw.framevault.domain.FotoTextTest
+[INFO] Running de.dhbw.framevault.domain.FotoTitelTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in de.dhbw.framevault.domain.FotoTitelTest
+[INFO] Running de.dhbw.framevault.domain.TagFilterTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in de.dhbw.framevault.domain.TagFilterTest
+[INFO] Running de.dhbw.framevault.domain.TagTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in de.dhbw.framevault.domain.TagTest
+[INFO] Running de.dhbw.framevault.domain.TextRegelnTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in de.dhbw.framevault.domain.TextRegelnTest
+[INFO] Running de.dhbw.framevault.infrastructure.AlbumLoeschenIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.468 s -- in de.dhbw.framevault.infrastructure.AlbumLoeschenIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.AlbumUnklarerZustandIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.438 s -- in de.dhbw.framevault.infrastructure.AlbumUnklarerZustandIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.Cr1PersistenzIntegrationTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.112 s -- in de.dhbw.framevault.infrastructure.Cr1PersistenzIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.Cr1PlanRecoveryIntegrationTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.482 s -- in de.dhbw.framevault.infrastructure.Cr1PlanRecoveryIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.Cr1ZuordnungIntegrationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.933 s -- in de.dhbw.framevault.infrastructure.Cr1ZuordnungIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.DateiAenderungskoordinatorTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.718 s -- in de.dhbw.framevault.infrastructure.DateiAenderungskoordinatorTest
+[INFO] Running de.dhbw.framevault.infrastructure.DateiBildAblageTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.087 s -- in de.dhbw.framevault.infrastructure.DateiBildAblageTest
+[INFO] Running de.dhbw.framevault.infrastructure.DateiBildAnalyseTest
+[INFO] Tests run: 32, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.947 s -- in de.dhbw.framevault.infrastructure.DateiBildAnalyseTest
+[INFO] Running de.dhbw.framevault.infrastructure.DatenordnerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in de.dhbw.framevault.infrastructure.DatenordnerTest
+[INFO] Running de.dhbw.framevault.infrastructure.FotoEntfernenIntegrationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.073 s -- in de.dhbw.framevault.infrastructure.FotoEntfernenIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.ImportIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.417 s -- in de.dhbw.framevault.infrastructure.ImportIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.ImportSicherheitTest
+[WARNING] Tests run: 9, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.916 s -- in de.dhbw.framevault.infrastructure.ImportSicherheitTest
+[INFO] Running de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinatorTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in de.dhbw.framevault.infrastructure.InMemoryAenderungskoordinatorTest
+[INFO] Running de.dhbw.framevault.infrastructure.IntegrierteRecoveryIntegrationTest
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.49 s -- in de.dhbw.framevault.infrastructure.IntegrierteRecoveryIntegrationTest
+[INFO] Running de.dhbw.framevault.infrastructure.JsonBestandSpeicherTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.192 s -- in de.dhbw.framevault.infrastructure.JsonBestandSpeicherTest
+[INFO] Running de.dhbw.framevault.infrastructure.TagIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.408 s -- in de.dhbw.framevault.infrastructure.TagIntegrationTest
+[INFO] Running de.dhbw.framevault.MainJavaFxTest
+[WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0 s -- in de.dhbw.framevault.MainJavaFxTest
+[INFO] Running de.dhbw.framevault.performance.Nfa05DatensatzTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.286 s -- in de.dhbw.framevault.performance.Nfa05DatensatzTest
+[INFO] Running de.dhbw.framevault.performance.Nfa05LaufbestandTest
+[WARNING] Tests run: 13, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.876 s -- in de.dhbw.framevault.performance.Nfa05LaufbestandTest
+[INFO] Running de.dhbw.framevault.performance.Nfa05SichtpruefungJavaFxTest
+[WARNING] Tests run: 3, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 0 s -- in de.dhbw.framevault.performance.Nfa05SichtpruefungJavaFxTest
+[INFO] Running de.dhbw.framevault.performance.Nfa05WerkzeugTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in de.dhbw.framevault.performance.Nfa05WerkzeugTest
+[INFO] Running de.dhbw.framevault.ui.AenderungsMeldungenTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in de.dhbw.framevault.ui.AenderungsMeldungenTest
+[INFO] Running de.dhbw.framevault.ui.AlbumFormularModellTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in de.dhbw.framevault.ui.AlbumFormularModellTest
+[INFO] Running de.dhbw.framevault.ui.AlbumLoeschAblaufTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in de.dhbw.framevault.ui.AlbumLoeschAblaufTest
+[INFO] Running de.dhbw.framevault.ui.AlbumNavigationModellTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.197 s -- in de.dhbw.framevault.ui.AlbumNavigationModellTest
+[INFO] Running de.dhbw.framevault.ui.BildVorschauModellTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in de.dhbw.framevault.ui.BildVorschauModellTest
+[INFO] Running de.dhbw.framevault.ui.FehlerDialogJavaFxTest
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.001 s -- in de.dhbw.framevault.ui.FehlerDialogJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.GalerieJavaFxTest
+[WARNING] Tests run: 16, Failures: 0, Errors: 0, Skipped: 16, Time elapsed: 0 s -- in de.dhbw.framevault.ui.GalerieJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.GalerieNavigationModellTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in de.dhbw.framevault.ui.GalerieNavigationModellTest
+[INFO] Running de.dhbw.framevault.ui.ImportAblaufTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.067 s -- in de.dhbw.framevault.ui.ImportAblaufTest
+[INFO] Running de.dhbw.framevault.ui.ImportJavaFxTest
+[WARNING] Tests run: 9, Failures: 0, Errors: 0, Skipped: 9, Time elapsed: 0.001 s -- in de.dhbw.framevault.ui.ImportJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.ImportSperreIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.124 s -- in de.dhbw.framevault.ui.ImportSperreIntegrationTest
+[INFO] Running de.dhbw.framevault.ui.KachelTooltipJavaFxTest
+[WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0 s -- in de.dhbw.framevault.ui.KachelTooltipJavaFxTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 621, Failures: 0, Errors: 0, Skipped: 41
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ framevault ---
+[INFO] Building jar: %USERPROFILE%\nfa05-messung\target\framevault-1.0.0.jar
+[INFO] 
+[INFO] --- jacoco:0.8.14:report (report) @ framevault ---
+[INFO] Loading execution data file %USERPROFILE%\nfa05-messung\target\jacoco.exec
+[INFO] Analyzed bundle 'FrameVault' with 105 classes
+[WARNING] Classes in bundle 'FrameVault' do not match with execution data. For report generation the same class files must be used as at runtime.
+[WARNING] Execution data for class de/dhbw/framevault/ui/KachelGalerie does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/AlbumNavigation$4 does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/AlbumNavigation$2 does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/AlbumNavigation$3 does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/AlbumNavigation$1 does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/KachelGalerie$KachelZeile does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/KachelGalerie$Kachel does not match.
+[WARNING] Execution data for class de/dhbw/framevault/ui/AlbumNavigation does not match.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  43.437 s
+[INFO] Finished at: 2026-12-06T09:58:33+01:00
+[INFO] ------------------------------------------------------------------------
+(venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung
+>> .\mvnw.cmd -B test "-Dframevault.javafxTests=true" "-Dtest=*JavaFxTest" -DforkCount=1 -DreuseForks=false
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------------< de.dhbw:framevault >-------------------------
+[INFO] Building FrameVault 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.14:prepare-agent (default) @ framevault ---
+[INFO] argLine set to -javaagent:%USERPROFILE%\\.m2\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.14\\org.jacoco.agent-0.8.14-runtime.jar=destfile=%USERPROFILE%\\nfa05-messung\\target\\jacoco.exec
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ framevault ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ framevault ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ framevault ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running de.dhbw.framevault.MainJavaFxTest
+Dez. 06, 2026 9:59:10 AM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.290 s -- in de.dhbw.framevault.MainJavaFxTest
+[INFO] Running de.dhbw.framevault.performance.Nfa05SichtpruefungJavaFxTest
+Dez. 06, 2026 9:59:20 AM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+[WARNING] Tests run: 7, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 6.421 s -- in de.dhbw.framevault.performance.Nfa05SichtpruefungJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.FehlerDialogJavaFxTest
+Dez. 06, 2026 9:59:28 AM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.662 s -- in de.dhbw.framevault.ui.FehlerDialogJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.GalerieJavaFxTest
+Dez. 06, 2026 9:59:33 AM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.21 s -- in de.dhbw.framevault.ui.GalerieJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.ImportJavaFxTest
+Dez. 06, 2026 10:00:02 AM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.67 s -- in de.dhbw.framevault.ui.ImportJavaFxTest
+[INFO] Running de.dhbw.framevault.ui.KachelTooltipJavaFxTest
+Dez. 06, 2026 10:00:14 AM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+FX_WAIT_OK Programmgesteuerter Fokus stellt Hinweis bereit: FX[pulse=2, runLater=1, maxPulslueckeMs=19.0939, maxBedingungMs=0.035]
+FX_WAIT_OK Recycelte Kachel erhält ihren Hinweis: FX[pulse=2, runLater=1, maxPulslueckeMs=15.2896, maxBedingungMs=0.0246]
+FX_WAIT_OK Testfenster ist sichtbar, aktiv und nicht minimiert: FX[pulse=2, runLater=1, maxPulslueckeMs=79.1026, maxBedingungMs=0.0489]
+FX_WAIT_OK Aktives Fenster und vollständig sichtbare Kachel: FX[pulse=2, runLater=1, maxPulslueckeMs=15.9354, maxBedingungMs=0.7131]
+NATIVE_MOVE Soll=Point2D [x = 1357.0, y = 355.3000001639128], vorher=Point2D [x = 330.25, y = 872.25], direktDanach=Point2D [x = 1357.25, y = 355.25], SzeneVorher=0
+FX_WAIT_OK Austritt: Bewegung in Szene zugestellt, Kachel verlassen, alter Popup geschlossen: FX[pulse=2, runLater=1, maxPulslueckeMs=15.5106, maxBedingungMs=0.0588]
+NATIVE_MOVE Soll=Point2D [x = 156.45, y = 92.40000016391278], vorher=Point2D [x = 1357.25, y = 355.25], direktDanach=Point2D [x = 156.25, y = 92.25], SzeneVorher=1
+FX_WAIT_OK Eintritt: Bewegung erreicht Szene und richtige Kachel bei Point2D [x = 156.45, y = 92.40000016391278]: FX[pulse=2, runLater=1, maxPulslueckeMs=7.7045, maxBedingungMs=0.0354]
+NATIVE_MOVE Soll=Point2D [x = 187.5, y = 115.50000016391277], vorher=Point2D [x = 156.25, y = 92.25], direktDanach=Point2D [x = 187.24998474121094, y = 115.25], SzeneVorher=2
+FX_WAIT_OK Native Maus löst Hover an der richtigen Kachel aus bei Point2D [x = 187.5, y = 115.50000016391277]: FX[pulse=2, runLater=1, maxPulslueckeMs=16.2109, maxBedingungMs=0.0423]
+NATIVE_MOVE Soll=Point2D [x = 218.55, y = 138.6000001639128], vorher=Point2D [x = 187.24998474121094, y = 115.25], direktDanach=Point2D [x = 218.25, y = 138.25], SzeneVorher=3
+FX_WAIT_OK MOUSE_MOVED innerhalb der richtigen Kachel bei Point2D [x = 218.55, y = 138.6000001639128]: FX[pulse=2, runLater=1, maxPulslueckeMs=15.3713, maxBedingungMs=0.1311]
+FX_WAIT_OK Tooltip ist mit den erwarteten Fotodaten erschienen: FX[pulse=61, runLater=60, maxPulslueckeMs=16.8624, maxBedingungMs=0.0293]
+NATIVE_TOOLTIP_OK Foto=50bdea00-7c64-4656-9aca-3fb64d10453c, Fenster[sichtbar=true, minimiert=false, Fokus=true, Szenenfokus=ListView[id=galerie-zeilen, styleClass=list-view]], Hover=true, Soll=Point2D [x = 218.55, y = 138.6000001639128], vorAufruf=Point2D [x = 187.24998474121094, y = 115.25], direktNachAufruf=Point2D [x = 218.25, y = 138.25], Maus=Point2D [x = 218.25, y = 138.25], Kachel=BoundingBox [minX:83.99999999999999, minY:38.50000016391277, minZ:0.0, width:207.0, height:154.0, depth:0.0, maxX:291.0, maxY:192.50000016391277, maxZ:0.0], MOUSE_MOVED=3, Kachel[ENTERED=5, EXITED=2, Ereignisposition=Point2D [x = 218.0, y = 138.0]], Szene[MOVED=4, ENTERED=14, EXITED=4, Position=Point2D [x = 218.0, y = 138.0], Ziel=BildVorschau#null, Pick=BildVorschau#null, richtigeKachel=true], Tooltip=aktiv=false, sichtbar=true, outputScale=2.0x2.0
+FX_WAIT_OK Aktives Fenster und vollständig sichtbare Kachel: FX[pulse=2, runLater=1, maxPulslueckeMs=15.4255, maxBedingungMs=0.2989]
+NATIVE_MOVE Soll=Point2D [x = 1357.0, y = 355.3000001639128], vorher=Point2D [x = 218.25, y = 138.25], direktDanach=Point2D [x = 1357.25, y = 355.25], SzeneVorher=0
+FX_WAIT_OK Austritt: Bewegung in Szene zugestellt, Kachel verlassen, alter Popup geschlossen: FX[pulse=4, runLater=3, maxPulslueckeMs=174.6624, maxBedingungMs=0.0215]
+NATIVE_MOVE Soll=Point2D [x = 369.45000000000005, y = 92.40000016391278], vorher=Point2D [x = 1357.25, y = 355.25], direktDanach=Point2D [x = 369.2500305175781, y = 92.25], SzeneVorher=1
+FX_WAIT_OK Eintritt: Bewegung erreicht Szene und richtige Kachel bei Point2D [x = 369.45000000000005, y = 92.40000016391278]: FX[pulse=2, runLater=1, maxPulslueckeMs=5.2685, maxBedingungMs=0.0231]
+NATIVE_MOVE Soll=Point2D [x = 400.5, y = 115.50000016391277], vorher=Point2D [x = 369.2500305175781, y = 92.25], direktDanach=Point2D [x = 400.25, y = 115.25], SzeneVorher=2
+FX_WAIT_OK Native Maus löst Hover an der richtigen Kachel aus bei Point2D [x = 400.5, y = 115.50000016391277]: FX[pulse=2, runLater=1, maxPulslueckeMs=16.0246, maxBedingungMs=0.0243]
+NATIVE_MOVE Soll=Point2D [x = 431.55000000000007, y = 138.6000001639128], vorher=Point2D [x = 400.25, y = 115.25], direktDanach=Point2D [x = 431.25, y = 138.25], SzeneVorher=3
+FX_WAIT_OK MOUSE_MOVED innerhalb der richtigen Kachel bei Point2D [x = 431.55000000000007, y = 138.6000001639128]: FX[pulse=2, runLater=1, maxPulslueckeMs=16.4337, maxBedingungMs=0.1091]
+FX_WAIT_OK Tooltip ist mit den erwarteten Fotodaten erschienen: FX[pulse=61, runLater=60, maxPulslueckeMs=16.8206, maxBedingungMs=0.02]
+NATIVE_TOOLTIP_OK Foto=4915a8ea-b468-4a2d-b626-1a53b7e41433, Fenster[sichtbar=true, minimiert=false, Fokus=true, Szenenfokus=ListView[id=galerie-zeilen, styleClass=list-view]], Hover=true, Soll=Point2D [x = 431.55000000000007, y = 138.6000001639128], vorAufruf=Point2D [x = 400.25, y = 115.25], direktNachAufruf=Point2D [x = 431.25, y = 138.25], Maus=Point2D [x = 431.25, y = 138.25], Kachel=BoundingBox [minX:297.0, minY:38.50000016391277, minZ:0.0, width:207.00000000000006, height:154.0, depth:0.0, maxX:504.00000000000006, maxY:192.50000016391277, maxZ:0.0], MOUSE_MOVED=3, Kachel[ENTERED=5, EXITED=2, Ereignisposition=Point2D [x = 431.0, y = 138.0]], Szene[MOVED=4, ENTERED=11, EXITED=11, Position=Point2D [x = 431.0, y = 138.0], Ziel=BildVorschau#null, Pick=BildVorschau#null, richtigeKachel=true], Tooltip=aktiv=false, sichtbar=true, outputScale=2.0x2.0
+[WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 9.927 s -- in de.dhbw.framevault.ui.KachelTooltipJavaFxTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 56, Failures: 0, Errors: 0, Skipped: 2
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:18 min
+[INFO] Finished at: 2026-12-06T10:00:25+01:00
+[INFO] ------------------------------------------------------------------------
+(venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung
+>> (Get-CimInstance Win32_Battery).EstimatedChargeRemaining
+46
+(venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung
+>> git log --oneline -1
+>> $b = Get-CimInstance Win32_Battery; "Akku: $($b.EstimatedChargeRemaining) %  BatteryStatus: $($b.BatteryStatus) (1 = Akkubetrieb, 2 = am Netz)"
+>> .\target\skripte\kalibrieren.ps1
+0841121 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #74 from tgl234/feature/cr-1-javafx
+Akku: 46 %  BatteryStatus: 1 (1 = Akkubetrieb, 2 = am Netz)
+java.exe : openjdk version "21.0.13.1" 2026-11-17 LTS
+In %USERPROFILE%\nfa05-messung\target\skripte\kalibrieren.ps1:5 Zeichen:1
++ & java -version 2>&1 | Select-Object -First 1
++ ~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (openjdk version... 2026-11-17 LTS:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+In 3 Sekunden werden alle Fenster minimiert. Nichts anfassen, bis PowerShell wieder BUILD ... zeigt.
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------------< de.dhbw:framevault >-------------------------
+[INFO] Building FrameVault 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.14:prepare-agent (default) @ framevault ---
+[INFO] argLine set to -javaagent:%USERPROFILE%\\.m2\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.14\\org.jacoco.agent-0.8.14-runtime.jar=destfile=%USERPROFILE%\\nfa05-messung\\target\\jacoco.exec
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ framevault ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ framevault ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ framevault ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running de.dhbw.framevault.performance.Nfa05SichtpruefungJavaFxTest
+mvnw.cmd : Dez. 06, 2026 10:01:45 AM com.sun.javafx.application.PlatformImpl startup
+In %USERPROFILE%\nfa05-messung\target\skripte\kalibrieren.ps1:10 Zeichen:1
++ & .\mvnw.cmd -B "-Dtest=Nfa05SichtpruefungJavaFxTest" "-Dframevault.j ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Dez. 06, 2026 1...ormImpl startup:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @f8c1ddd'
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.134 s -- in de.dhbw.framevault.performance.Nfa05SichtpruefungJavaFxTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  10.668 s
+[INFO] Finished at: 2026-12-06T10:01:53+01:00
+[INFO] ------------------------------------------------------------------------
+(venv) PS %USERPROFILE%\nfa05-messung> (venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung
+>> $b = Get-CimInstance Win32_Battery; "Akku vorher: $($b.EstimatedChargeRemaining) %  Status: $($b.BatteryStatus)"
+>> .\target\skripte\messen.ps1
+>> $b = Get-CimInstance Win32_Battery; "Akku nachher: $($b.EstimatedChargeRemaining) %  Status: $($b.BatteryStatus)"
+Akku vorher: 44 %  Status: 1
+Akku vorher: 44 % (2026-12-06T10:03:25)
+In 3 Sekunden werden alle Fenster minimiert. Ca. 4 Minuten nichts anfassen.
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------------< de.dhbw:framevault >-------------------------
+[INFO] Building FrameVault 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.14:prepare-agent (default) @ framevault ---
+[INFO] argLine set to -javaagent:%USERPROFILE%\\.m2\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.14\\org.jacoco.agent-0.8.14-runtime.jar=destfile=%USERPROFILE%\\nfa05-messung\\target\\jacoco.exec
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ framevault ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ framevault ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ framevault ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ framevault ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running de.dhbw.framevault.performance.Nfa05WerkzeugTest
+NFA-05-Protokoll: %USERPROFILE%\nfa05-messung\target\nfa05-ergebnisse\serie-2026-12-06T09-03-38.832979400Z-184037ac\serie.json
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 194.9 s <<< FAILURE! -- in de.dhbw.framevault.performance.Nfa05WerkzeugTest
+[ERROR] de.dhbw.framevault.performance.Nfa05WerkzeugTest.werkzeug -- Time elapsed: 194.8 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: NFA-05 nicht erf³llt: 8/10; %USERPROFILE%\nfa05-messung\target\nfa05-ergebnisse\serie-2026-12-06T09-03-38.832979400Z-184037ac ==> expected: <true> but was: <false>
+        at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+        at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+        at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+        at de.dhbw.framevault.performance.Nfa05WerkzeugTest.serie(Nfa05WerkzeugTest.java:130)
+        at de.dhbw.framevault.performance.Nfa05WerkzeugTest.werkzeug(Nfa05WerkzeugTest.java:35)
+        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+        at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+        at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   Nfa05WerkzeugTest.werkzeug:35->serie:130 NFA-05 nicht erf³llt: 8/10; %USERPROFILE%\nfa05-messung\target\nfa05-ergebnisse\serie-2026-12-06T09-03-38.832979400Z-184037ac ==> expected: <true> but was: <false>
+[INFO] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  03:17 min
+[INFO] Finished at: 2026-12-06T10:06:48+01:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.2:test (default-test) on project framevault: There are test failures.
+[ERROR] 
+[ERROR] See %USERPROFILE%\nfa05-messung\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+Akku nachher: 42 % (2026-12-06T10:06:49)
+Akku nachher: 42 %  Status: 1
+(venv) PS %USERPROFILE%\nfa05-messung> cd %USERPROFILE%\nfa05-messung\target\nfa05-ergebnisse\serie-2026-12-06T09-03-38.832979400Z-184037ac
+>> Get-ChildItem
+>> Get-Content serie.json -Raw -Encoding UTF8
+
+
+    Verzeichnis: %USERPROFILE%\nfa05-messung\target\nfa05-ergebnisse\serie-2026-12-06T09-03-38.832979400Z-184037ac
+
+
+Mode                 LastWriteTime         Length Name                                                                                                             
+----                 -------------         ------ ----                                                                                                             
+d-----        06.12.2026     10:03                bestand-1                                                                                                        
+d-----        06.12.2026     10:06                bestand-10                                                                                                       
+d-----        06.12.2026     10:04                bestand-2                                                                                                        
+d-----        06.12.2026     10:04                bestand-3                                                                                                        
+d-----        06.12.2026     10:04                bestand-4                                                                                                        
+d-----        06.12.2026     10:04                bestand-5                                                                                                        
+d-----        06.12.2026     10:05                bestand-6                                                                                                        
+d-----        06.12.2026     10:05                bestand-7                                                                                                        
+d-----        06.12.2026     10:05                bestand-8                                                                                                        
+d-----        06.12.2026     10:06                bestand-9                                                                                                        
+-a----        06.12.2026     10:03            971 lauf-1.json                                                                                                      
+-a----        06.12.2026     10:03         377891 lauf-1.json.png                                                                                                  
+-a----        06.12.2026     10:03            171 lauf-1.log                                                                                                       
+-a----        06.12.2026     10:06            972 lauf-10.json                                                                                                     
+-a----        06.12.2026     10:06         377869 lauf-10.json.png                                                                                                 
+-a----        06.12.2026     10:06            171 lauf-10.log                                                                                                      
+-a----        06.12.2026     10:04            971 lauf-2.json                                                                                                      
+-a----        06.12.2026     10:04         377891 lauf-2.json.png                                                                                                  
+-a----        06.12.2026     10:04            171 lauf-2.log                                                                                                       
+-a----        06.12.2026     10:04            971 lauf-3.json                                                                                                      
+-a----        06.12.2026     10:04         379845 lauf-3.json.png                                                                                                  
+-a----        06.12.2026     10:04            171 lauf-3.log                                                                                                       
+-a----        06.12.2026     10:04            966 lauf-4.json                                                                                                      
+-a----        06.12.2026     10:04         377934 lauf-4.json.png                                                                                                  
+-a----        06.12.2026     10:04            171 lauf-4.log                                                                                                       
+-a----        06.12.2026     10:05            967 lauf-5.json                                                                                                      
+-a----        06.12.2026     10:05         377869 lauf-5.json.png                                                                                                  
+-a----        06.12.2026     10:05            171 lauf-5.log                                                                                                       
+-a----        06.12.2026     10:05            971 lauf-6.json                                                                                                      
+-a----        06.12.2026     10:05         377869 lauf-6.json.png                                                                                                  
+-a----        06.12.2026     10:05            171 lauf-6.log                                                                                                       
+-a----        06.12.2026     10:05            970 lauf-7.json                                                                                                      
+-a----        06.12.2026     10:05         377869 lauf-7.json.png                                                                                                  
+-a----        06.12.2026     10:05            171 lauf-7.log                                                                                                       
+-a----        06.12.2026     10:06            971 lauf-8.json                                                                                                      
+-a----        06.12.2026     10:06         377869 lauf-8.json.png                                                                                                  
+-a----        06.12.2026     10:06            171 lauf-8.log                                                                                                       
+-a----        06.12.2026     10:06            970 lauf-9.json                                                                                                      
+-a----        06.12.2026     10:06         377869 lauf-9.json.png                                                                                                  
+-a----        06.12.2026     10:06            171 lauf-9.log                                                                                                       
+-a----        06.12.2026     10:06          12180 serie.json                                                                                                       
+[... ausgelassen: Inhalt von serie.json, unveraendert im Evidenz-JSON ...]
+(venv) PS %USERPROFILE%\nfa05-messung\target\nfa05-ergebnisse\serie-2026-12-06T09-03-38.832979400Z-184037ac> cd %USERPROFILE%\nfa05-messung
+>> Select-String -Path .\target\skripte\messen.ps1 -Pattern "commit"
+>> git status --short
+>> git rev-parse HEAD 
+
+target\skripte\messen.ps1:12:& .\mvnw.cmd -B "-Dtest=Nfa05WerkzeugTest" "-Dframevault.nfa05=true" "-Dframevault.nfa05.modus=messen" 
+"-Dframevault.nfa05.commit=7c2cdaccc6d20c31e7eb4f98ab8d23f5bbc081d5" "-Dframevault.nfa05.rechner=Intel Core Ultra 7 155U; 32 GB; Akku; Ausbalanciert" test 2>&1 | 
+Tee-Object -FilePath $log -Append
+084112142cb8ba00df481906cde064852203b144
+

@@ -50,9 +50,11 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | D6 – Koordinatorvertrag und Fake | [d6-koordinator-vertrag.md](d6-koordinator-vertrag.md) | Kurzangaben vom 10.11.2026 |
 | Block 3 – Review des Klassendiagramms, ADR-004 | [architektur-klassendiagramm-review.md](architektur-klassendiagramm-review.md) | Toms Nachweis vom 18.11.2026 mit übernommenen, verworfenen und zurückgestellten Vorschlägen |
 | PL-05 – Fehlerdialog-Umbruch (Tom, #65) | [pl-05-fehlerdialog-umbruch.md](pl-05-fehlerdialog-umbruch.md) | Ursache und Fix für abgeschnittene Dialogtexte bei 200 % Skalierung |
+| Risikoanalyse v1.1.0 (Tom) | [risikoanalyse-v1.1.md](risikoanalyse-v1.1.md) | Fortschreibung der Risikoanalyse für CR-1 |
 | CR-1 – Zuordnungen, Löschregeln, Importsuche (Tom) | [cr-1-zuordnung-loeschregeln.md](cr-1-zuordnung-loeschregeln.md) | Schritt 2/3 der Impact Analysis |
 | CR-1 – Impact Analysis (Tom, Robin) | [cr-1-impact-analysis.md](cr-1-impact-analysis.md) | Auswirkungen, Tests, Risiken, Aufwand und Reihenfolge für v1.1.0 |
 | Release v1.0.0 – Release Notes und Risikoanalyse (Tom) | [release-v1.0.0.md](release-v1.0.0.md) | Entwurf CHANGELOG 1.0.0 und RISK_ANALYSIS.md |
+| Release v1.1.0 – Windows-Abnahme und Release Notes (Tom) | [release-v1.1.0.md](release-v1.1.0.md) | Abnahme angeleitet und ausgewertet, Abnahmeprotokoll, CHANGELOG 1.1.0 |
 | NFA-05 – Windows-Messung (Tom) | [pl-02-nfa05-windows-messung.md](pl-02-nfa05-windows-messung.md) | Toms Nachweis vom 22.11.2026 zu Messbefehlen, Kalibrierfehlern und Auswertung |
 
 ## Historischer Kontext und diese Umstellung

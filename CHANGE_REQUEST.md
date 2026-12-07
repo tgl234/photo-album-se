@@ -115,23 +115,50 @@ Grundlage: `main` nach Release v1.0.0 (`cc59f9f`). Geprüft wurden Code, Tests u
 
 | # | Schritt | Abhängig von | Verantwortlich | Schätzung (Ph) | Ist (Ph) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | ADR-005, `Photo.albumIds`/`tags`, Format v2 lesen und schreiben, v1-Einlesetest (#71) | – | Robin | 5 | |
-| 2 | `Bestand`: Zuordnungen, nicht zugeordnete Fotos, Integrität; Löschregeln (Entfernen, Album löschen, endgültig löschen) mit D6-Plänen | 1 | Tom | 6 | |
-| 3 | Import mit globaler Inhaltssuche, „Zu anderem Album hinzufügen“ | 2 | Tom | 3 | |
-| 4 | `Tag`-Regeln, Tag-Dienst, Filter (zunächst eigenständig, dann an Format v2) | 1 (nur das Einhängen) | Joseph | 5 | |
-| 5 | Oberfläche: Zuordnen, nicht zugeordnete Fotos, endgültig löschen, Tags, Filter, neue Warntexte | 2–4 (Dienst-Signaturen) | Niklas | 8 | |
-| 6 | Reviews, Einlesetest-Gegenprobe, macOS-Abnahme | 1–5 | Lennart | 4 | |
-| 7 | Windows-Abnahme mit NFA-05, Dokumente (ARCHITECTURE, Datenvertrag, TESTING, CHANGELOG), Release v1.1.0 | 1–6 | Tom | 4 | |
-| 8 | KI-Eval-Set nach ADR-004 (unabhängig) | – | Lennart | 2 | |
-| | **Summe** | | | **37** | |
+| 1 | ADR-005, `Photo.albumIds`/`tags`, Format v2 lesen und schreiben, v1-Einlesetest (#71) | – | Robin | 5 | > 5 ¹ |
+| 2 | `Bestand`: Zuordnungen, nicht zugeordnete Fotos, Integrität; Löschregeln (Entfernen, Album löschen, endgültig löschen) mit D6-Plänen | 1 | Tom | 6 | 6 ² |
+| 3 | Import mit globaler Inhaltssuche, „Zu anderem Album hinzufügen“ | 2 | Tom | 3 | (in Zeile 2) ² |
+| 4 | `Tag`-Regeln, Tag-Dienst, Filter (zunächst eigenständig, dann an Format v2) | 1 (nur das Einhängen) | Joseph | 5 | 5 |
+| 5 | Oberfläche: Zuordnen, nicht zugeordnete Fotos, endgültig löschen, Tags, Filter, neue Warntexte | 2–4 (Dienst-Signaturen) | Niklas | 8 | 8 |
+| 6 | Reviews, Einlesetest-Gegenprobe, macOS-Abnahme | 1–5 | Lennart | 4 | 4 ³ |
+| 7 | Windows-Abnahme mit NFA-05, Dokumente (ARCHITECTURE, Datenvertrag, TESTING, CHANGELOG), Release v1.1.0 | 1–6 | Tom | 4 | 6 |
+| 8 | KI-Eval-Set nach ADR-004 (unabhängig) | – | Lennart | 2 | (in Zeile 6) ³ |
+| | **Summe** | | | **37** | **> 34** ⁴ |
 
 Ablauf: Schritt 1 so früh wie möglich als eigener PR, weil alle anderen darauf aufbauen.
 
 **Zwischenstand nach Schritt 1 (eigenständig mergebar):** #71 behält den bisherigen Einzelalbum-Konstruktor von `Photo` und den Accessor `albumId()` als Übergangsschnittstelle. `albumId()` liefert nur bei genau einer Zuordnung ein Ergebnis und wirft sonst eine Ausnahme. Bis Schritt 2 gilt deshalb weiter die **v1.0-Semantik**: Die Dienste legen nur Fotos mit genau einer Zuordnung an, Entfernen und Album löschen löschen noch die Kopie. Mehrfachzuordnungen kann es in diesem Zwischenstand nur durch Format-2-Daten aus Tests geben, nicht über die Oberfläche. Damit läuft #71 mit unveränderten Aufrufern in `Bestand`, `ImportService` und den Tests grün durch die CI. **Kein Release zwischen Schritt 1 und 2:** v1.1.0 wird erst nach Schritt 2 bis 5 getaggt. Schritt 2 entfernt den Übergangsaccessor und stellt alle Aufrufer auf `albumIds` um. Joseph beginnt mit `Tag` und Filter ohne Speicherbezug und hängt sie nach Schritt 1 ein. Niklas kann mit den Ansichten gegen die geplanten Signaturen beginnen. Merge in der Reihenfolge 1 → 2 → 3/4 → 5, danach Abnahme und Release.
 
-### 6. Rückblick (nach v1.1.0 auszufüllen)
+### 6. Rückblick (07.12.2026, nach der Abnahme von v1.1.0)
 
-Vergleich der Schätzung mit dem tatsächlichen Aufwand je Schritt, Abweichungen und ihre Gründe, nicht vorhergesehene Auswirkungen.
+**Wie die Ist-Werte entstanden sind:** Die Stunden wurden während der Umsetzung nicht laufend erfasst. Jede Person hat ihren Anteil am 06./07.12. nachträglich geschätzt und selbst gemeldet. Wo keine Zahl kam, steht das so in der Tabelle in §5. Die Werte sind deshalb grob. Belastbar sind nur die Richtung der Abweichung und die Gründe.
+
+¹ Robin hat „mehr als 5 Stunden“ gemeldet, ohne genaue Zahl.
+² Tom hat Schritt 2 und 3 zusammen mit 6 h geschätzt (geplant zusammen 9 h).
+³ Lennart hat Schritt 6 und 8 zusammen mit rund 4 h geschätzt (geplant zusammen 6 h): Reviews, Gegenproben, KI-Eval-Set und macOS-Abnahme.
+⁴ Summe der genannten Werte 6 + 5 + 8 + 4 + 6 = 29 h, dazu Schritt 1 mit „mehr als 5 h“. Die Gesamtsumme liegt also über 34 h, bei geplanten 37 h. Weil Schritt 1 keine genaue Zahl hat, lässt sich nicht sagen, ob die Planung insgesamt über- oder unterschritten wurde. Sicher ist die Verteilung: Abnahme und Format v2 lagen darüber, Logik und Reviews darunter.
+
+**Abweichungen je Schritt**
+
+| Schritt | Plan → Ist (Ph) | Abweichung und Grund |
+| --- | --- | --- |
+| 1 Format v2 (Robin) | 5 → > 5 | überschritten; genauer Umfang nicht gemeldet |
+| 2 + 3 Zuordnungen, Löschregeln, Import (Tom) | 9 → 6 | unterschritten. Code und Tests entstanden mit KI-Unterstützung. Dazu kamen eine Review-Runde (vorhandene Kopie vor Wiederverwendung prüfen, `KopienPruefung`) und das Nachziehen von JavaFX-Tests, die noch v1.0-Verhalten erwarteten |
+| 4 Tags und Filter (Joseph) | 5 → 5 | wie geplant, einschließlich Tests, Anbindung an Format 2 und Review-Fix für ẞ |
+| 5 Oberfläche (Niklas) | 8 → 8 | wie geplant, einschließlich Tests und Review-Fix aus #74 |
+| 6 + 8 Reviews, macOS-Abnahme, Eval-Set (Lennart) | 6 → 4 | unterschritten |
+| 7 Windows-Abnahme, Dokumente, Release (Tom) | 4 → 6 | überschritten: zwei NFA-05-Serien (falscher Commit im Messskript, eine Serie ungültig wegen Akkustand) und zwei Review-Runden zu Risikoanalyse und Release Notes |
+
+**Nicht vorhergesehene Auswirkungen**
+
+- **Wiederverwendung einer beschädigten Kopie (Review #72):** Die globale Inhaltssuche hätte eine verwaltete Kopie wiederverwendet, ohne sie zu prüfen. Daraus entstanden der Port `KopienPruefung` und der Ablehnungsgrund `VERWALTETE_KOPIE_UNBRAUCHBAR`. Die Impact Analysis hatte diesen Fall nicht.
+- **ß/SS/ẞ beim Tag-Vergleich (Review #70):** Der Vergleich ohne Groß-/Kleinschreibung musste auch das große ẞ abdecken.
+- **Veraltete Ansicht nach Import (Review #74, R-10):** Ein wieder zugeordnetes Foto blieb in der Ansicht „Nicht zugeordnete Fotos“ mitsamt Löschaktion stehen. Behoben in #74.
+- **JavaFX-Testinfrastruktur:** Mehrere Fensterklassen in einer JVM scheitern an `Platform.exit`. Die Opt-in-Läufe brauchen deshalb `-DreuseForks=false`.
+- **NFA-05 Windows:** Die Impact Analysis hatte das Risiko richtig benannt (§4, „Reserve gering“). Eingetreten ist es mit 8/10 statt 9/10. Die Ursache ist nicht untersucht; Galerie und Filter berühren den Ladepfad (RISK_ANALYSIS R-02).
+- **Enter im Titeldialog:** Der bekannte Befund #65 hat mit CR-1 eine zweite Folge, mehrzeilige Titel (R-13). Der Fix liegt als #78 bereit und kommt nach v1.1.0.
+
+**Was wir beim nächsten Mal anders machen würden:** Stunden je Schritt laufend mitschreiben, statt sie im Nachhinein zu schätzen. Und für die Abnahme Zeit für Messwiederholungen einplanen.
 
 ## Nicht freigegebene Zusatzidee
 
