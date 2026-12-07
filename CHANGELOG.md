@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an FrameVault. Format angelehnt an [Keep a Change
 
 ## [Unveröffentlicht]
 
-## [1.1.0] – 2026-12-0X
+## [1.1.0] – 2026-12-07
 
 Change Request CR-1: Ein Foto kann in mehreren Alben liegen, Entfernen und Album löschen lassen Fotos als „nicht zugeordnet“ bestehen, nicht zugeordnete Fotos lassen sich endgültig löschen, Fotos bekommen Tags und Alben lassen sich nach Tag filtern. Bestehende v1.0-Daten werden ohne Umwandlung gelesen und beim ersten Speichern in Formatversion 2 geschrieben.
 

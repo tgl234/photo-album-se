@@ -22,3 +22,13 @@
   - Das Prüfskript für die Originale bricht jetzt bei fehlender oder unvollständiger Hashliste mit Exitcode 1 ab. Tom hat es mit Liste und mit umbenannter Liste ausgeführt.
   - macOS-Ergebnisse aus #77 und die Rollback-Anleitung sind in die Release Notes übernommen.
 - **Bewertung:** Den Beleg haben wir nur gekürzt und anonymisiert, nicht umformuliert. Die Rohdaten der Serie bleiben unverändert.
+
+## Nachtrag 07.12.2026 – CR-Rückblick, Teamentscheid, Release-Datum
+
+- **Aufgabe:** CR-Rückblick in `CHANGE_REQUEST.md` §5/§6 ausfüllen, den Teamentscheid zu den beiden Ausnahmen in `RISK_ANALYSIS.md` §7.6 festhalten und das Release-Datum setzen.
+- **Ergebnis:**
+  - Ist-Spalte mit den Stunden, die jede Person selbst gemeldet hat, samt Fußnoten zur Herkunft.
+  - Abweichungen je Schritt und die nicht vorhergesehenen Auswirkungen, belegt durch die Review-Befunde in #70, #72 und #74.
+  - Teamentscheid mit Zustimmung und Einwänden je Person.
+  - Release-Datum 07.12.2026.
+- **Verworfen:** Stunden für Teammitglieder ohne eigene Angabe zu schätzen oder einen KI-Vorschlag („12–18 h“) als gemeldete Zahl zu übernehmen. Für Robin steht seine eigene Angabe „mehr als 5 h“. Deshalb ist auch die Summe nur als Untergrenze angegeben.
