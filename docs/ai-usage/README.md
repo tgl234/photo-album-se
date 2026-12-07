@@ -55,7 +55,6 @@ Die ursprüngliche Migration enthält keine Inhalte aus fremden offenen Branches
 | Release v1.0.0 – Release Notes und Risikoanalyse (Tom) | [release-v1.0.0.md](release-v1.0.0.md) | Entwurf CHANGELOG 1.0.0 und RISK_ANALYSIS.md |
 | Release v1.1.0 – Windows-Abnahme und Release Notes (Tom) | [release-v1.1.0.md](release-v1.1.0.md) | Abnahme angeleitet und ausgewertet, Abnahmeprotokoll, CHANGELOG 1.1.0 |
 | NFA-05 – Windows-Messung (Tom) | [pl-02-nfa05-windows-messung.md](pl-02-nfa05-windows-messung.md) | Toms Nachweis vom 22.11.2026 zu Messbefehlen, Kalibrierfehlern und Auswertung |
-
 | Block 7 – Abschlusspräsentation (Niklas) | [abschluss-praesentation.md](abschluss-praesentation.md) | Acht Folien zum veröffentlichten Stand v1.1.0 |
 
 ## Historischer Kontext und diese Umstellung
