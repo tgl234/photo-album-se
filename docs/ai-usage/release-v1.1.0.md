@@ -32,3 +32,10 @@
   - Teamentscheid mit Zustimmung und Einwänden je Person.
   - Release-Datum 07.12.2026.
 - **Verworfen:** Stunden für Teammitglieder ohne eigene Angabe zu schätzen oder einen KI-Vorschlag („12–18 h“) als gemeldete Zahl zu übernehmen. Für Robin steht seine eigene Angabe „mehr als 5 h“. Deshalb ist auch die Summe nur als Untergrenze angegeben.
+
+## Nachtrag 07.12.2026 – Abgabestand in README und QG-1
+
+- **Aufgabe:** Den README-Einstieg auf den abgegebenen Stand bringen. QG-1 nach dem Merge von #76 eintragen. Anlass ist ein Prüfbericht, den Robin mit ChatGPT erstellt hat.
+- **Ergebnis:** Das README beschreibt v1.1.0 mit Startbefehl, Abnahmen und einer Tabelle der offenen Nachweise. QG-1 nennt offen, dass `v1.1.0` 55 Sekunden vor dem Ende des letzten CI-Jobs gesetzt wurde.
+- **Bewertung:** Den Tag-Zeitstempel und die CI-Endzeiten haben wir mit `git for-each-ref` und der GitHub-API selbst nachgeprüft. Die Punkte Usability, Peer-Review, „Grill me“ und Coverage stehen als nicht durchgeführt bzw. nicht neu bewertet drin.
+- **Verworfen:** Fehlende Nachweise nachträglich zu erstellen, ohne dass die zugrunde liegende Übung stattgefunden hat.

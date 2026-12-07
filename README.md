@@ -1,42 +1,35 @@
 # photo-album-se
 Gruppenprojekt Software Engineering II.1: Java-21-Anwendung zum Erstellen und Verwalten digitaler Fotoalben, von Requirements über Architektur und Tests bis zum Release.
 
-## Arbeitsgrundlage für die Umsetzung
+## Stand der Abgabe (Tag `final`, 07.12.2026)
 
-REQUIREMENTS.md, Version 2.3 vom 09.11.2026, ist die maßgebliche Arbeitsdatei,
-mit der jetzt die konkrete Umsetzung von FrameVault beginnt. Anforderungen,
-Use Cases, Geschäftsregeln und Akzeptanzkriterien werden daraus abgeleitet.
-Die übrigen Requirements-Dateien im Repository sind historische Entwürfe und
-keine parallelen Spezifikationen.
+**FrameVault 1.1.0** ist die abgegebene Version ([Release](https://github.com/tgl234/photo-album-se/releases/tag/v1.1.0), [CHANGELOG](CHANGELOG.md)). Sie enthält die Pflichtfunktionen aus v1.0.0 und den Change Request CR-1:
 
-Zuerst wird eine funktionsfähige v1.0.0 umgesetzt; anschließend folgen CR-1
-und Migration für v1.1.0. TW-01 (direkte globale Fotolöschung) bleibt bis zur
-Auftraggeberfreigabe ausgeschlossen. Issue → Branch → Pull Request → Review
-→ grüne CI → Merge bleibt der vorgesehene Arbeitsablauf. Maven-Wrapper und
-CI-Konfiguration sind vorhanden; das belegt noch keinen vollständigen Funktionsumfang.
+- Alben anlegen, öffnen, umbenennen und löschen
+- Fotos importieren (Mehrfachauswahl), anzeigen, Titel und Beschreibung pflegen
+- ein Foto in mehreren Alben, ohne zweite Kopie
+- Entfernen und Album löschen nehmen nur die Zuordnung weg; nicht zugeordnete Fotos lassen sich endgültig löschen
+- bis zu 5 Tags je Foto, Filtern eines Albums nach einem Tag
+- v1.0-Daten werden gelesen und beim ersten Speichern in Formatversion 2 geschrieben. **Vor dem ersten Start von v1.1.0 den Datenordner sichern**, siehe Release Notes.
 
-Der [Umsetzungsplan](docs/UMSETZUNGSPLAN.md) enthält die vorgeschlagene Aufgabenaufteilung auf Lennart, Tom, Robin, Joseph und Niklas, Abhängigkeiten und interne Zieltermine bis zur Abgabe. Die Verteilung ist eine Planung, kein Umsetzungsnachweis.
+**Starten** (Java 21): `.\mvnw.cmd javafx:run` (Windows) bzw. `./mvnw javafx:run` (macOS/Linux). Bauen und Tests: `mvnw verify`. Einzelheiten stehen in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
-## Aktuell ausführbar: PL-05-Navigation
+**Abnahme von v1.1.0** auf dem Commit `0841121`: [Windows](docs/pruefprotokolle/V1.1_Windows_Abnahme_2026-12-06.md) und [macOS](docs/pruefprotokolle/V1.1_macOS_Abnahme_2026-12-06.md). Die Freigabe „ja, unter Bedingungen“ und ihre Quality Gates stehen in [RISK_ANALYSIS.md](RISK_ANALYSIS.md) §7.
 
-Albumübersicht → Album mit Fotoeinträgen oder Leerhinweis → zurück zur Übersicht.
-Die Übersicht liest über den vorhandenen `AlbumService` aus dem JSON-Speicher von PL-03.
-Auswahl und Öffnen verwenden stabile Album-IDs; Ladevorgänge laufen im Hintergrund,
-Fehler werden gesondert mit Wiederholungsmöglichkeit angezeigt. Es gibt keine eingebauten
-Beispielalben mehr. Über „Neues Album …“ und „Umbenennen …“ lassen sich Alben anlegen und
-umbenennen; die Namensregeln prüft ausschließlich der `AlbumService`. Startbefehle und Prüfschritte stehen in
-[docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), die tatsächlich ausgeführten Prüfungen in
-[TESTING.md](TESTING.md).
+### Bekannte Einschränkungen und offene Nachweise
 
-Main bindet den Importdienst seit #39 ein: Mehrfachauswahl, Hintergrundimport und geordnete
-Ergebnisübersicht sind ausführbar. Import und Navigation verwenden getrennte Worker;
-AlbumService und ImportService behalten denselben Speicher und Koordinator. Der produktive
-Konstruktor ist `FrameVaultApp(AlbumService, BildAnzeigeService, ImportService, Executor, Executor)`;
-die bisherigen Aufrufer bleiben funktionsfähig. Der echte Windows-Mehrfachdialog, Dialogabbruch
-und vollständige Prozessneustart sind auf `c96955f` bestanden;
-der [Windows-Abnahmenachweis vom 18.11.2026](docs/pruefprotokolle/PL-05_Import_Windows_2026-11-18.md)
-dokumentiert die tatsächlich ausgeführten Schritte und ihre Grenzen.
-[Prüfumfang und nächste Schritte](docs/ENTWICKLUNG.md#import-oberfläche-vorbereiteter-stand-vom-17112026).
+Offen gelassen und nicht geschönt:
+
+| Punkt | Stand |
+| --- | --- |
+| NFA-05 Windows | 8/10 Läufe ≤ 2 s statt 9/10 (macOS 10/10), vom Team als Ausnahme freigegeben |
+| Nativer Tooltip-Test macOS | scheitert im JavaFX-Opt-in, vom Team als Ausnahme freigegeben |
+| #65 Enter im Titeldialog | bekannte Einschränkung, Fix in #78 nach der Abgabe |
+| Usability-Protokoll (Block 5) | **nicht durchgeführt.** Es gab keine beobachtete Sitzung mit einer Testperson außerhalb des Teams. |
+| Peer-Review durch ein anderes Team, „Grill me“-Durchlauf (Block 2) | **nicht durchgeführt**, siehe [Prototyp-Dokumentation](docs/prototyp/README.md) |
+| Coverage je Schicht | zuletzt für `9017bca` (18.11.) ausgewertet ([COVERAGE](docs/COVERAGE.md)); für den Abgabestand nicht neu bewertet |
+
+Der frühere Arbeitsstand dieser Seite (Navigation, Import-Anbindung, Umsetzungsplan) bleibt in der Git-Historie und in [docs/UMSETZUNGSPLAN.md](docs/UMSETZUNGSPLAN.md) nachvollziehbar.
 
 ## Team und Zuständigkeiten
 
