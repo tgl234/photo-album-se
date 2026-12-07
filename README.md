@@ -24,7 +24,7 @@ Offen gelassen und nicht geschönt:
 | --- | --- |
 | NFA-05 Windows | 8/10 Läufe ≤ 2 s statt 9/10 (macOS 10/10), vom Team als Ausnahme freigegeben |
 | Nativer Tooltip-Test macOS | scheitert im JavaFX-Opt-in, vom Team als Ausnahme freigegeben |
-| #65 Enter im Titeldialog | bekannte Einschränkung, Fix in #78 nach der Abgabe |
+| #65 Enter im Titeldialog | in v1.1.0 bekannte Einschränkung; nach v1.1.0 mit #78 behoben (im Tag `final` enthalten, siehe CHANGELOG „Unveröffentlicht“) |
 | Usability-Protokoll (Block 5) | **nicht durchgeführt.** Es gab keine beobachtete Sitzung mit einer Testperson außerhalb des Teams. |
 | Peer-Review durch ein anderes Team, „Grill me“-Durchlauf (Block 2) | **nicht durchgeführt**, siehe [Prototyp-Dokumentation](docs/prototyp/README.md) |
 | Coverage je Schicht | zuletzt für `9017bca` (18.11.) ausgewertet ([COVERAGE](docs/COVERAGE.md)); für den Abgabestand nicht neu bewertet |
